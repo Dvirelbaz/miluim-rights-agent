@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>זכויות במילואים</title>
+  <meta name="description" content="בודקים בכמה דקות אילו זכויות, מענקים והחזרים מגיעים לך כמשרת/ת מילואים – עם שלבים, מסמכים וקישורים להגשה.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div>
+        <h1>זכויות במילואים</h1>
+        <p class="tagline">כמה שאלות קצרות → כל מה שמגיע לך, איך מגישים ומה צריך להכין</p>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-view="interview" aria-selected="true">בדיקת זכאות</button>
+        <button role="tab" data-view="results" aria-selected="false">הזכויות שלי <span id="count-badge" class="badge" hidden></span></button>
+        <button role="tab" data-view="profile" aria-selected="false">הפרטים שלי</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="view-interview" class="view">
+      <div class="privacy">🔒 התשובות נשמרות רק בדפדפן שלך. לא מבקשים תעודת זהות ולא שומרים מסמכים.</div>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <div id="answer" class="answer"></div>
+      <div class="live" id="live-count"></div>
+    </section>
+
+    <section id="view-results" class="view" hidden>
+      <div id="results"></div>
+      <div class="ask card">
+        <h2>יש לך שאלה?</h2>
+        <p class="muted">העוזר עונה לפי המאגר שלנו ולפי הפרטים שמילאת. הוא מבוסס על מודל AI חינמי – תמיד כדאי לבדוק מול המקור.</p>
+        <form id="ask-form">
+          <textarea id="ask-q" maxlength="500" rows="2" placeholder="למשל: אשתי עצמאית והכנסתה ירדה בזמן שהייתי במילואים – מה אפשר לבקש?"></textarea>
+          <div class="row">
+            <button type="submit" id="ask-go" class="btn primary">שאל/י</button>
+            <button type="button" id="ask-stop" class="btn" hidden>עצור</button>
+            <span id="ask-status" class="muted"></span>
+          </div>
+        </form>
+        <div id="ask-answer" class="ask-answer" hidden></div>
+      </div>
+    </section>
+
+    <section id="view-profile" class="view" hidden>
+      <div class="card">
+        <h2>הפרטים שמילאת</h2>
+        <p class="muted">אפשר לשנות כל תשובה – הזכויות מתעדכנות מיד.</p>
+        <div id="profile"></div>
+        <div class="row">
+          <button id="restart" class="btn">להתחיל מחדש</button>
+          <button id="wipe" class="btn danger">מחיקת כל המידע מהדפדפן</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    המידע מבוסס על אתר המילואים של צה"ל, תקנון קרן הסיוע 2026, ביטוח לאומי, רשות המסים וכל זכות, ומעודכן ל-<span id="checked"></span>.
+    זה לא ייעוץ משפטי, והסכומים הם הערכה. לבירור רשמי: מוקד המילואים 1111 שלוחה 4 · וואטסאפ קרן הסיוע 052-3964584.
+  </footer>
+
+  <template id="tpl-right">
+    <article class="right card">
+      <button class="right-head" aria-expanded="false">
+        <span class="right-title"></span>
+        <span class="right-amount"></span>
+        <span class="tags"></span>
+      </button>
+      <div class="right-body" hidden>
+        <p class="summary"></p>
+        <dl class="facts"></dl>
+        <div class="packet" hidden></div>
+        <h3>שלבים</h3>
+        <ol class="steps"></ol>
+        <h3 class="docs-h">מסמכים להכין</h3>
+        <ul class="docs"></ul>
+        <label class="status-row">מה המצב?
+          <select class="status">
+            <option value="">עוד לא התחלתי</option>
+            <option value="collecting">אוסף/ת מסמכים</option>
+            <option value="submitted">הגשתי</option>
+            <option value="paid">התקבל ✔</option>
+          </select>
+        </label>
+        <p class="note" hidden></p>
+        <details class="sources"><summary>מקורות</summary><ul></ul></details>
+      </div>
+    </article>
+  </template>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

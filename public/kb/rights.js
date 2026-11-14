@@ -563,6 +563,36 @@ export const RIGHTS = [
   },
 ];
 
+// Where each "apply" right is submitted: the form, the topic to pick in its dropdown
+// (exact text of the IDF form), and the section of the Keren regulations to cite.
+const FORMS = {
+  keren_babysitter: [L.kerenForm, 'טיפול בילדים (בייביסיטר)', '3.3.2'],
+  keren_home_repair: [L.kerenForm, 'פיצוי עבור שירותי בעל מקצוע בעקבות תקלות בבית', '3.3.1'],
+  keren_camps: [L.kerenForm, 'השתתפות במימון קייטנות', '3.3.4'],
+  keren_spouse_income: [L.kerenForm, 'אובדן הכנסה של בן/בת זוג', '3.3.5'],
+  keren_birth_leave: [L.kerenForm, 'מענק לבת זוג שלא חזרה מחל"ד', '3.11.4'],
+  keren_moving: [L.kerenForm, 'השתתפות בעלויות מעבר דירה', '3.8'],
+  keren_pets: [L.kerenForm, 'פיצוי בגין שהות חיית מחמד בפנסיון לבעלי חיים', '3.7.3'],
+  keren_equipment: [L.kerenForm, 'החזר בגין אובדן/נזק לציוד אישי או רכבים', '3.7.1'],
+  keren_vehicle: [L.kerenForm, 'החזר בגין אובדן/נזק לציוד אישי או רכבים', '3.7.2'],
+  keren_road6: [L.kerenForm, 'השתתפות בהוצאות נסיעה - כביש 6', '3.9'],
+  keren_flights: [L.kerenForm, 'פיצוי בגין טיסות / ביטול חופשות', '3.5'],
+  keren_abroad: [L.kerenForm, 'משרתים שמרכז חייהם בחו"ל-Living abroad', '3.4'],
+  keren_lone: [L.kerenForm, 'סיוע / פיצוי אחר', '3.12'],
+  keren_mental_2026: [L.kerenTherapy, 'השתתפות מוגדלת במימון טיפולים נפשיים לשנת 2026', 'מדיניות 2026'],
+  student_tuition: [L.kerenStudents, 'השתתפות בשכר לימוד', '3.6.1'],
+  student_tutoring: [L.kerenStudents, 'סיוע בשיעורים פרטיים', '3.6.2'],
+  legacy_unemployed: [L.kerenForm, 'מענק חד"פ למשרתי המילואים שאינם עובדים', '3.11.1'],
+  legacy_unemployed_spouse: [L.kerenForm, 'מענק חד"פ לבן/בת זוג שאינו עובד', '3.11.2'],
+  legacy_spouse_self_employed: [L.kerenForm, 'מענק חדפ לבן/בת זוג עצמאי של משרתי מילואים', '3.11.5'],
+  legacy_emotional: [L.kerenTherapy, 'סיוע רגשי / זוגי', '3.10'],
+  self_employed_tax_track: [L.taxGrant, 'בקשה למענק לעוסקים משרתי מילואים', 'הוראת ביצוע – מתווה שני'],
+};
+for (const r of RIGHTS) {
+  const f = FORMS[r.id];
+  if (f) r.form = { url: f[0], topic: f[1], section: f[2] };
+}
+
 export const CATEGORY_LABEL = {
   urgent: '⏰ דחוף – הגשה עד 31.12.2026',
   automatic: '💰 תשלומים אוטומטיים מצה"ל (רק לוודא חשבון בנק)',

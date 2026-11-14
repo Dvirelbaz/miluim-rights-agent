@@ -53,8 +53,12 @@ export function nextField(p) {
   const candidates = Object.keys(FIELDS)
     .filter((f) => !skipped.has(f) && (p[f] === undefined || p[f] === null) && relevant(f, p))
     .filter((f) => FIELDS[f].priority <= 6 || score[f]);
-  candidates.sort((a, b) => (FIELDS[a].priority <= 3 ? -1 : 0) - (FIELDS[b].priority <= 3 ? -1 : 0)
-    || (score[b] || 0) - (score[a] || 0) || FIELDS[a].priority - FIELDS[b].priority);
+  // Core questions (priority ≤ 6) first in fixed order, then by how many rights each unlocks,
+  // and the expenses checklist always last.
+  const rank = (f) => (FIELDS[f].priority <= 6 ? 0 : f === 'expenses' ? 2 : 1);
+  candidates.sort((a, b) => rank(a) - rank(b)
+    || (rank(a) === 1 ? (score[b] || 0) - (score[a] || 0) : 0)
+    || FIELDS[a].priority - FIELDS[b].priority);
   return candidates[0] || null;
 }
 
@@ -117,6 +121,41 @@ export function eligibleInDisplayOrder(p) {
   const order = ['urgent', 'automatic', 'income', 'keren', 'business', 'student', 'tax', 'legacy', 'rights'];
   const key = (it) => (isUrgent(it) ? 'urgent' : it.right.category);
   return order.flatMap((k) => res.eligible.filter((it) => key(it) === k));
+}
+
+// Text the client copies into the official form. Deliberately leaves out unit, rank and role
+// (the IDF form forbids them) and never includes the ID number.
+export function submissionPacket(right, p) {
+  if (!right.form) return null;
+  const parts = [];
+  if (known(p.days2026)) parts.push(`ביצעתי ${p.days2026} ימי שמ"פ בשנת 2026`);
+  if (known(p.maxStreak2026)) parts.push(`מתוכם רצף של ${p.maxStreak2026} ימים`);
+  if (right.category === 'legacy' && known(p.tzav8Days)) parts.push(`ו-${p.tzav8Days} ימי צו 8 בין 7.10.23 ל-31.12.25`);
+  const freeText = [
+    `שלום, אני משרת/ת מילואים. ${parts.join(', ')}.`,
+    `מבקש/ת ${right.title} בהתאם לסעיף ${right.form.section} בתקנון קרן הסיוע.`,
+    'ההוצאה/הפגיעה הייתה בחפיפה לתקופת השירות. מצורפים המסמכים הנדרשים.',
+    'תודה.',
+  ].join('\n');
+  return {
+    url: right.form.url,
+    topic: right.form.topic,
+    amount: right.amount(p),
+    freeText,
+    documents: right.documents(p),
+  };
+}
+
+// Short Hebrew description of the profile, used to ground the AI answer.
+export function profileText(p) {
+  return Object.entries(FIELDS)
+    .filter(([f]) => known(p[f]))
+    .map(([f, def]) => `${def.label}: ${Array.isArray(p[f]) ? p[f].join(', ') : p[f]}`)
+    .join('; ');
+}
+
+function known(v) {
+  return v !== undefined && v !== null && v !== '' && v !== 'unknown';
 }
 
 function fmtDate(iso) {
