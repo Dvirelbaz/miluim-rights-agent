@@ -3,6 +3,7 @@
 
 import { RIGHTS, CATEGORY_LABEL, CHECKED } from './kb/rights.js';
 import { FIELDS } from './kb/fields.js';
+import { formFields } from './kb/forms.js';
 
 export function evaluateRight(right, p) {
   const conds = right.check(p);
@@ -44,6 +45,42 @@ function relevant(field, p) {
 
 // Picks the unanswered field that unlocks the most "possible" rights.
 export function nextField(p) {
+  return remainingFields(p)[0] || null;
+}
+
+// Interview stages shown in the progress bar.
+export const STAGES = [
+  { id: 'service', label: 'השירות', icon: '🎖️', fields: ['days2026', 'tier', 'maxStreak2026', 'tzav8Days', 'combatLegacy', 'days2025', 'combat2025', 'tzav8MaxStreak', 'commanderRole'] },
+  { id: 'work', label: 'עבודה ולימודים', icon: '💼', fields: ['employment', 'isStudent', 'studentDays'] },
+  { id: 'family', label: 'משפחה', icon: '👨‍👩‍👧', fields: ['partner', 'kidsUnder14', 'kidsUnder18', 'spouseWork', 'spouseIncomeHit', 'birthLeaveExtended', 'specialNeedsChild'] },
+  { id: 'special', label: 'מצבים מיוחדים', icon: '🧭', fields: ['livesAbroad', 'loneSoldier'] },
+  { id: 'expenses', label: 'הוצאות', icon: '🧾', fields: ['expenses'] },
+];
+
+// Progress = answered / (answered + still to ask), overall and per stage.
+export function progress(p, answered) {
+  const remaining = remainingFields(p);
+  const done = new Set(answered);
+  const total = done.size + remaining.length;
+  return {
+    percent: total ? Math.round((done.size / total) * 100) : 0,
+    remaining: remaining.length,
+    stages: STAGES.map((s) => {
+      const left = s.fields.filter((f) => remaining.includes(f)).length;
+      const got = s.fields.filter((f) => done.has(f)).length;
+      return { ...s, left, got, state: left === 0 ? (got ? 'done' : 'skip') : got ? 'active' : 'todo' };
+    }),
+  };
+}
+
+// Firm money value of an eligible item when its amount is a single estimate ("כ-1,250 ₪" or "1,250 ₪");
+// caps ("עד …") and ranges don't count.
+export function estimateValue(item) {
+  const m = /^(?:הערכה: )?(?:כ-)?([\d,]+) ₪/.exec(item.amount);
+  return m ? Number(m[1].replace(/,/g, '')) : 0;
+}
+
+export function remainingFields(p) {
   const skipped = new Set(p._skipped || []);
   const res = evaluate(p);
   const score = {};
@@ -59,7 +96,7 @@ export function nextField(p) {
   candidates.sort((a, b) => rank(a) - rank(b)
     || (rank(a) === 1 ? (score[b] || 0) - (score[a] || 0) : 0)
     || FIELDS[a].priority - FIELDS[b].priority);
-  return candidates[0] || null;
+  return candidates;
 }
 
 export function isUrgent(item) {
@@ -123,27 +160,44 @@ export function eligibleInDisplayOrder(p) {
   return order.flatMap((k) => res.eligible.filter((it) => key(it) === k));
 }
 
-// Text the client copies into the official form. Deliberately leaves out unit, rank and role
-// (the IDF form forbids them) and never includes the ID number.
+// Every field of the official form for this right, in order, with what to enter.
+// Deliberately leaves out unit, rank and role (the IDF form forbids them); personal details
+// (ID, name, phone, email) are marked for the client to type – we never hold them.
 export function submissionPacket(right, p) {
-  if (!right.form) return null;
+  const form = right.form && formFields(right.id);
+  if (!form) return null; // e.g. the Tax Authority grant – submitted in its own personal area
+  const freeText = draftFreeText(right, p);
+  const rows = form ? form.fields.map((f) => {
+    const row = { label: f.label, kind: f.kind, required: f.required, hint: f.hint || '' };
+    if (f.kind === 'fixed' || f.kind === 'profile') row.value = f.value(p);
+    if (f.kind === 'amount') row.value = right.amount(p);
+    if (f.kind === 'text') row.value = freeText;
+    // The general upload slot gets the full document list; dedicated slots (license, debrief…) speak for themselves.
+    if (f.kind === 'file') row.list = /^העלאת קבצים/.test(f.label) ? right.documents(p).filter((d) => !/^מספר תעודת זהות|^פרטי חשבון בנק|^אין לצרף/.test(d)) : [];
+    return row;
+  }) : null;
+  return {
+    url: form ? form.url : right.form.url,
+    formTitle: form ? form.title : right.provider,
+    topic: right.form.topic,
+    amount: right.amount(p),
+    freeText,
+    documents: right.documents(p),
+    rows,
+  };
+}
+
+function draftFreeText(right, p) {
   const parts = [];
   if (known(p.days2026)) parts.push(`ביצעתי ${p.days2026} ימי שמ"פ בשנת 2026`);
   if (known(p.maxStreak2026)) parts.push(`מתוכם רצף של ${p.maxStreak2026} ימים`);
   if (right.category === 'legacy' && known(p.tzav8Days)) parts.push(`ו-${p.tzav8Days} ימי צו 8 בין 7.10.23 ל-31.12.25`);
-  const freeText = [
+  return [
     `שלום, אני משרת/ת מילואים. ${parts.join(', ')}.`,
     `מבקש/ת ${right.title} בהתאם לסעיף ${right.form.section} בתקנון קרן הסיוע.`,
     'ההוצאה/הפגיעה הייתה בחפיפה לתקופת השירות. מצורפים המסמכים הנדרשים.',
     'תודה.',
   ].join('\n');
-  return {
-    url: right.form.url,
-    topic: right.form.topic,
-    amount: right.amount(p),
-    freeText,
-    documents: right.documents(p),
-  };
 }
 
 // Short Hebrew description of the profile, used to ground the AI answer.

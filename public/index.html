@@ -2,61 +2,124 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>זכויות במילואים</title>
-  <meta name="description" content="בודקים בכמה דקות אילו זכויות, מענקים והחזרים מגיעים לך כמשרת/ת מילואים – עם שלבים, מסמכים וקישורים להגשה.">
+  <meta name="description" content="דיסקית – עוזרת חכמה שבודקת בשיחה קצרה אילו זכויות, מענקים והחזרים מגיעים לך כמשרת/ת מילואים, מנתחת מסמכים ומכינה את הטפסים.">
+  <meta name="theme-color" content="#1f3a2b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='6' width='44' height='54' rx='14' fill='%23d9b44a'/%3E%3Ccircle cx='32' cy='15' r='4' fill='%231f3a2b'/%3E%3Cpath d='M21 37l7 7 15-16' stroke='%231f3a2b' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Secular+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-inner">
-      <div>
-        <h1>זכויות במילואים</h1>
-        <p class="tagline">כמה שאלות קצרות → כל מה שמגיע לך, איך מגישים ומה צריך להכין</p>
-      </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="tagGold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f3d98b"/><stop offset=".55" stop-color="#d9b44a"/><stop offset="1" stop-color="#a9822a"/>
+      </linearGradient>
+      <symbol id="logo" viewBox="0 0 64 64">
+        <path d="M32 2c4 0 4 6 0 6" stroke="currentColor" stroke-width="2" fill="none" opacity=".55"/>
+        <rect x="10" y="7" width="44" height="54" rx="15" fill="url(#tagGold)"/>
+        <rect x="14" y="11" width="36" height="46" rx="11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+        <circle cx="32" cy="16" r="3.6" fill="#1f3a2b"/>
+        <path class="logo-check" d="M21 37l7.5 7.5L44 28" stroke="#1f3a2b" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="app-head">
+    <div class="bg-pattern" aria-hidden="true"></div>
+    <div class="wrap head-inner">
+      <a class="brand" href="#chat" aria-label="זכויות במילואים – דף הבית">
+        <svg class="brand-logo"><use href="#logo"/></svg>
+        <span>
+          <span class="brand-name">זכויות במילואים</span>
+          <span class="brand-sub">עם <b>דיסקית</b> – העוזרת שלך לזכויות</span>
+        </span>
+      </a>
       <nav class="tabs" role="tablist">
-        <button role="tab" data-view="interview" aria-selected="true">בדיקת זכאות</button>
-        <button role="tab" data-view="results" aria-selected="false">הזכויות שלי <span id="count-badge" class="badge" hidden></span></button>
-        <button role="tab" data-view="profile" aria-selected="false">הפרטים שלי</button>
+        <button role="tab" data-view="chat" aria-selected="true">💬 שיחה</button>
+        <button role="tab" data-view="results" aria-selected="false">🎁 הזכויות שלי <span id="count-badge" class="badge" hidden></span></button>
+        <button role="tab" data-view="docs" aria-selected="false">📎 מסמכים <span id="docs-badge" class="badge soft" hidden></span></button>
+        <button role="tab" data-view="profile" aria-selected="false">👤 הפרטים שלי</button>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <section id="view-interview" class="view">
-      <div class="privacy">🔒 התשובות נשמרות רק בדפדפן שלך. לא מבקשים תעודת זהות ולא שומרים מסמכים.</div>
-      <div id="chat" class="chat" aria-live="polite"></div>
-      <div id="answer" class="answer"></div>
-      <div class="live" id="live-count"></div>
-    </section>
-
-    <section id="view-results" class="view" hidden>
-      <div id="results"></div>
-      <div class="ask card">
-        <h2>יש לך שאלה?</h2>
-        <p class="muted">העוזר עונה לפי המאגר שלנו ולפי הפרטים שמילאת. הוא מבוסס על מודל AI חינמי – תמיד כדאי לבדוק מול המקור.</p>
-        <form id="ask-form">
-          <textarea id="ask-q" maxlength="500" rows="2" placeholder="למשל: אשתי עצמאית והכנסתה ירדה בזמן שהייתי במילואים – מה אפשר לבקש?"></textarea>
-          <div class="row">
-            <button type="submit" id="ask-go" class="btn primary">שאל/י</button>
-            <button type="button" id="ask-stop" class="btn" hidden>עצור</button>
-            <span id="ask-status" class="muted"></span>
+    <!-- ───────── chat ───────── -->
+    <section id="view-chat" class="view chat-layout">
+      <aside class="side" id="side" aria-label="ההתקדמות שלך">
+        <button class="side-toggle" id="side-toggle" aria-expanded="false">
+          <svg class="ring ring-sm" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" cx="18" cy="18" r="15.5"/></svg>
+          <span class="side-mini"><b class="js-pct">0%</b> · <span class="js-count">0</span> זכויות · <span class="js-total">₪0</span></span>
+          <span class="chev">▾</span>
+        </button>
+        <div class="side-body">
+          <div class="card progress-card">
+            <div class="progress-top">
+              <svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" cx="18" cy="18" r="15.5"/></svg>
+              <div>
+                <div class="kicker">התקדמות</div>
+                <div class="big js-pct">0%</div>
+                <div class="muted js-left"></div>
+              </div>
+            </div>
+            <ol class="stages" id="stages"></ol>
           </div>
-        </form>
-        <div id="ask-answer" class="ask-answer" hidden></div>
+          <div class="card wallet">
+            <div class="kicker">מה מצאנו עד עכשיו</div>
+            <div class="wallet-total"><span class="js-total">₪0</span></div>
+            <div class="muted"><span class="js-count">0</span> זכויות · שווי משוער של תשלומים ודאיים</div>
+            <ul class="found-list" id="found-list"></ul>
+            <button class="btn ghost full" data-go="results">לכל הזכויות ←</button>
+          </div>
+          <div class="card urgent-card" id="urgent-card" hidden>⏰ <b>שימו לב:</b> בקשות על 2023–2025 נסגרות ב-<b>31.12.2026</b>.</div>
+        </div>
+      </aside>
+
+      <div class="chat-col">
+        <div id="chat" class="chat" aria-live="polite"></div>
+        <div class="composer-wrap">
+          <div id="suggest" class="suggest" aria-label="הצעות לתשובה"></div>
+          <form id="composer" class="composer">
+            <button type="button" class="icon-btn" id="attach" title="העלאת מסמך" aria-label="העלאת מסמך">📎</button>
+            <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt" hidden multiple>
+            <textarea id="msg" rows="1" maxlength="500" placeholder="כתבו תשובה, שאלה, או גררו לכאן מסמך…" aria-label="הודעה"></textarea>
+            <button type="submit" class="send" aria-label="שליחה">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 12l18-9-6 18-3-7-9-2z" fill="currentColor"/></svg>
+            </button>
+          </form>
+          <div class="composer-note">🔒 התשובות נשמרות רק בדפדפן שלך · לא מבקשים ת"ז · <span id="checked"></span></div>
+        </div>
+        <div class="drop-overlay" id="drop" hidden><div>📄 שחררו כאן – דיסקית תקרא ותנתח את המסמך</div></div>
       </div>
     </section>
 
+    <!-- ───────── results ───────── -->
+    <section id="view-results" class="view" hidden>
+      <div id="results"></div>
+    </section>
+
+    <!-- ───────── documents ───────── -->
+    <section id="view-docs" class="view" hidden>
+      <div class="card">
+        <h2>המסמכים שלי</h2>
+        <p class="muted">העלו תלוש, אישור שמ"פ, קבלה, אישור לימודים או מסמך מביטוח לאומי – דיסקית תזהה מה זה, תוציא את הנתונים החשובים ותגיד לאיזו בקשה הוא מתאים. הקובץ נקרא בדפדפן שלכם; לניתוח נשלח רק הטקסט, אחרי הסתרת מספרי ת"ז, חשבון וטלפון, והוא לא נשמר.</p>
+        <button class="dropzone" id="dropzone"><span class="dz-icon">📄</span><b>לחצו לבחירת קובץ</b> או גררו לכאן<br><span class="muted">PDF, תמונה (JPG/PNG), Word או טקסט · עד 15MB</span></button>
+      </div>
+      <div id="docs-list"></div>
+    </section>
+
+    <!-- ───────── profile ───────── -->
     <section id="view-profile" class="view" hidden>
       <div class="card">
         <h2>הפרטים שמילאת</h2>
         <p class="muted">אפשר לשנות כל תשובה – הזכויות מתעדכנות מיד.</p>
         <div id="profile"></div>
         <div class="row">
-          <button id="restart" class="btn">להתחיל מחדש</button>
+          <button id="restart" class="btn">להתחיל שיחה חדשה</button>
           <button id="wipe" class="btn danger">מחיקת כל המידע מהדפדפן</button>
         </div>
       </div>
@@ -64,38 +127,12 @@
   </main>
 
   <footer class="wrap foot">
-    המידע מבוסס על אתר המילואים של צה"ל, תקנון קרן הסיוע 2026, ביטוח לאומי, רשות המסים וכל זכות, ומעודכן ל-<span id="checked"></span>.
-    זה לא ייעוץ משפטי, והסכומים הם הערכה. לבירור רשמי: מוקד המילואים 1111 שלוחה 4 · וואטסאפ קרן הסיוע 052-3964584.
+    המידע מבוסס על אתר המילואים של צה"ל, תקנון קרן הסיוע 2026, ביטוח לאומי, רשות המסים וכל זכות. זה לא ייעוץ משפטי והסכומים הם הערכה.
+    לבירור רשמי: מוקד המילואים 1111 שלוחה 4 · וואטסאפ קרן הסיוע 052-3964584. האתר אינו אתר רשמי של צה"ל.
   </footer>
 
-  <template id="tpl-right">
-    <article class="right card">
-      <button class="right-head" aria-expanded="false">
-        <span class="right-title"></span>
-        <span class="right-amount"></span>
-        <span class="tags"></span>
-      </button>
-      <div class="right-body" hidden>
-        <p class="summary"></p>
-        <dl class="facts"></dl>
-        <div class="packet" hidden></div>
-        <h3>שלבים</h3>
-        <ol class="steps"></ol>
-        <h3 class="docs-h">מסמכים להכין</h3>
-        <ul class="docs"></ul>
-        <label class="status-row">מה המצב?
-          <select class="status">
-            <option value="">עוד לא התחלתי</option>
-            <option value="collecting">אוסף/ת מסמכים</option>
-            <option value="submitted">הגשתי</option>
-            <option value="paid">התקבל ✔</option>
-          </select>
-        </label>
-        <p class="note" hidden></p>
-        <details class="sources"><summary>מקורות</summary><ul></ul></details>
-      </div>
-    </article>
-  </template>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
 
   <script type="module" src="/app.js"></script>
 </body>

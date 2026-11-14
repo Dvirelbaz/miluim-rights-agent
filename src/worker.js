@@ -29,7 +29,8 @@ export function sanitizeProfile(raw) {
   const p = {};
   if (!raw || typeof raw !== 'object') return p;
   for (const [f, def] of Object.entries(FIELDS)) {
-    const v = raw[f];
+    let v = raw[f];
+    if (def.type === 'number' && typeof v === 'string' && /^\d{1,3}$/.test(v.trim())) v = Number(v);
     if (def.type === 'number' && Number.isFinite(v) && v >= 0 && v <= 400) p[f] = Math.round(v);
     else if (def.type === 'bool' && typeof v === 'boolean') p[f] = v;
     else if (def.type === 'choice' && def.options.includes(v)) p[f] = v;
@@ -56,12 +57,23 @@ function matchRights(question, limit, eligible = []) {
 }
 
 // Rights matching the question also carry their steps and documents, so the model can say what to do.
+// Process facts the model must not get wrong (from the official forms, mapped 2026-11-14).
+const PROCESS_FACTS = [
+  'איך מגישים לקרן הסיוע: טופס מקוון באתר (go.idf.il/AidFund; טיפולים: go.idf.il/TherapyComplete; סטודנטים: go.idf.il/StudentsComplete), בלי התחברות ובלי קוד.',
+  'בטופס ממלאים מספר ת"ז, שם, מייל כפי שרשום באתר המילואים וטלפון – אבל אסור לצרף צילום תעודת זהות או מסמך עם ת"ז.',
+  'מצרפים עד 10 קבצים, עד 10MB בסך הכל (pdf/docx/jpeg/png), מסמנים הצהרות וחותמים על המסך.',
+  'בשדה הטקסט החופשי אסור לפרט דרגה, יחידה, תפקיד או מיקום.',
+  'זמן טיפול תקני: עד 21 ימי עסקים. התשלום נכנס לחשבון הבנק הרשום באתר המילואים – צריך לוודא שהוא מעודכן.',
+  'הקרן משלימה זכויות אחרות (ביטוח לאומי, רשות המסים) ולא מחליפה אותן; התקציב מוגבל והסכומים משוערים – אין להבטיח אישור.',
+  'כל תשלומי צה"ל האוטומטיים (תגמול נוסף, מיוחד, הוצאות אישיות, משפחה, כלכלת בית, שובר, Fighter) לא דורשים הגשה.',
+];
+
 const fact = (r, p, detail) => [
   `• ${r.title} (${r.provider}): ${r.summary} | סכום: ${r.amount(p)} | מועד: ${r.deadline}${r.form ? ` | הגשה: ${r.form.url}` : ''}`,
   ...(detail ? [`  שלבים: ${r.steps(p).join('; ')}`, `  מסמכים: ${r.documents(p).join('; ')}`] : []),
 ].join('\n');
 
-export function buildPrompt(question, p) {
+export function buildPrompt(question, p, ctx = {}) {
   const res = evaluate(p);
   const eligible = res.eligible.map((x) => x.right);
   const matched = matchRights(question, 6, eligible);
@@ -72,7 +84,10 @@ export function buildPrompt(question, p) {
     'אתה עוזר לזכויות של משרתי מילואים בישראל. ענה תמיד בעברית פשוטה וברורה, בלי מילים באנגלית.',
     'ענה אך ורק לפי העובדות שלמטה. אל תמציא סכומים, תנאים או קישורים. אם התשובה לא נמצאת בעובדות, אמור שאין לך מידע על כך והפנה ל: ' + `${CONTACTS.miluimHotline}, ${CONTACTS.kerenWhatsapp}.`,
     'אם השאלה לא קשורה לזכויות מילואים – סרב בנימוס במשפט אחד.',
-    `העובדות מעודכנות ל-${CHECKED}. הזכאות נקבעה על ידי מנוע חוקים – אל תסתור אותה.`,
+    `העובדות מעודכנות ל-${CHECKED}. הזכאות נקבעה על ידי מנוע חוקים – אל תסתור אותה. אל תעריך סיכויי אישור.`,
+    '',
+    'עובדות על תהליך ההגשה:',
+    ...PROCESS_FACTS.map((f) => `- ${f}`),
     '',
     `פרטי המשרת: ${profileText(p) || 'לא מולאו'}`,
     '',
@@ -82,10 +97,95 @@ export function buildPrompt(question, p) {
     'זכויות נוספות שקשורות לשאלה (הזכאות לא נבדקה או לא התקיימה):',
     ...(extra.length ? extra.map(factOf) : ['(אין)']),
     '',
+    ...(ctx.history ? ['השיחה עד עכשיו (קצר):', ctx.history, ''] : []),
+    ...(ctx.pending ? [`השאלה שהעוזר שאל את המשרת וממתינה לתשובה: "${ctx.pending}". אם המשרת שואל עליה – הסבר בקצרה איך לברר את התשובה.`, ''] : []),
     `השאלה: ${question}`,
     '',
-    'כתוב תשובה של עד 180 מילים: מה מגיע, כמה, אילו מסמכים להכין ואיפה מגישים. השתמש ברשימה עם "- " כשיש כמה צעדים, וב-**מודגש** לשמות זכויות.',
+    'כתוב תשובה חמה כמו בצ\'אט, 4 עד 8 שורות (עד 150 מילים): מה מגיע, כמה, אילו מסמכים להכין ואיפה מגישים – כולל הקישור הרלוונטי מהעובדות. השתמש ברשימה עם "- " כשיש כמה צעדים, וב-**מודגש** לשמות זכויות.',
+    'בסוף, בשורה נפרדת שמתחילה ב-"הצעות:", כתוב 2 שאלות המשך קצרות (עד 6 מילים כל אחת) מופרדות ב-"|".',
   ].join('\n');
+}
+
+// Splits the trailing "הצעות: a | b" line off the answer.
+export function splitSuggestions(text) {
+  const m = /\n?\s*\**הצעות:?\**\s*(.+)\s*$/.exec(text);
+  if (!m) return { text, suggestions: [] };
+  const suggestions = m[1].split('|').map((s) => s.replace(/[*"]/g, '').trim()).filter((s) => s && s.length <= 60).slice(0, 3);
+  return { text: text.slice(0, m.index).trim(), suggestions };
+}
+
+const DOC_TYPES = ['תלוש שכר', 'אישור ימי שמ"פ', 'מסמך ביטוח לאומי', 'קבלה / חשבונית', 'אישור לימודים', 'אישור רו"ח / דוח עסקי', 'חוזה שכירות', 'תחקיר / אישור מפקד', 'קבלה על טיפול', 'אחר'];
+
+export function buildAnalyzePrompt(docText, guess, p) {
+  const res = evaluate(p);
+  const relevant = [...res.eligible, ...res.possible].map((x) => x.right).filter((r) => r.claim !== 'auto');
+  return [
+    'אתה עוזר לזכויות של משרתי מילואים. קיבלת טקסט שחולץ ממסמך שהמשרת העלה (מספרים מזהים הוסתרו).',
+    'נתח אותו וענה ב-JSON תקין בלבד, בעברית, לפי המבנה:',
+    '{"docType": "אחד מ: ' + DOC_TYPES.join(' / ') + '", "summary": "משפט אחד מה המסמך", ' +
+      '"facts": [{"label": "...", "value": "..."}], "rightIds": ["id", ...], ' +
+      '"conclusions": ["מסקנה קצרה ומעשית", ...], "issues": ["בעיה אפשרית במסמך", ...], ' +
+      '"updates": {"days2026": מספר, "days2025": מספר, "maxStreak2026": מספר, "kidsUnder14": מספר, "isStudent": true/false, "employment": "employee|self_employed|both|unemployed|student_only"}}',
+    'כללים: facts – עד 6 עובדות (תאריכים, סכומים, ימים, שם המנפיק – לא מספרי זהות). rightIds – רק מתוך הרשימה למטה, זכויות שהמסמך יכול לשמש כאסמכתא עבורן. ' +
+      'conclusions – עד 4, למשל "המסמך מתאים לבקשת X", "חסר עוד Y". issues – למשל תאריך מחוץ לתקופת השירות, לא על שם המשרת, חסרה חתימה. ' +
+      'updates – רק שדות שהמסמך מראה בבירור; אחרת השאר אובייקט ריק. אל תמציא.',
+    '',
+    `זיהוי ראשוני לפי מילות מפתח: ${guess}`,
+    `פרטי המשרת: ${profileText(p) || 'לא מולאו'}`,
+    '',
+    'זכויות רלוונטיות והמסמכים שהן דורשות:',
+    ...relevant.map((r) => `- ${r.id}: ${r.title} | מסמכים: ${r.documents(p).slice(0, 4).join('; ')}`),
+    '',
+    'טקסט המסמך:',
+    '"""',
+    docText,
+    '"""',
+  ].join('\n');
+}
+
+export function cleanAnalysis(data) {
+  if (!data || typeof data !== 'object') return null;
+  const ids = new Set(RIGHTS.map((r) => r.id));
+  const strList = (a, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && s.trim()).map((s) => clip(s, 200)).slice(0, n) : []);
+  return {
+    docType: clip(data.docType, 60),
+    summary: clip(data.summary, 300),
+    facts: Array.isArray(data.facts) ? data.facts.filter((f) => f && f.label && f.value)
+      .map((f) => ({ label: clip(f.label, 60), value: clip(f.value, 120) })).slice(0, 6) : [],
+    rightIds: Array.isArray(data.rightIds) ? data.rightIds.filter((id) => ids.has(id)).slice(0, 6) : [],
+    conclusions: strList(data.conclusions, 4),
+    issues: strList(data.issues, 4),
+    updates: sanitizeProfile(data.updates),
+  };
+}
+
+function parseJSON(text) {
+  const t = text.replace(/```(?:json)?/gi, '');
+  const a = t.indexOf('{');
+  const b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(t.slice(a, b + 1)); } catch { return null; }
+}
+
+async function readBody(request, max) {
+  const raw = await request.text();
+  if (raw.length > max) throw Object.assign(new Error('too_long'), { status: 413 });
+  try { return JSON.parse(raw); } catch { throw Object.assign(new Error('bad_request'), { status: 400 }); }
+}
+
+async function handleAnalyze(request, env) {
+  if (!env.AI) return json({ error: 'not_configured' }, 500);
+  let body;
+  try { body = await readBody(request, 14000); } catch (e) { return json({ error: e.message }, e.status); }
+  const text = clip(body.text, 6000);
+  if (text.length < 20) return json({ error: 'empty_doc' }, 400);
+  const prompt = buildAnalyzePrompt(text, clip(body.guess, 60), sanitizeProfile(body.profile));
+  try {
+    const out = cleanAnalysis(parseJSON(await runAI(env, prompt, 900)));
+    return out ? json({ analysis: out }) : json({ error: 'bad_answer' }, 502);
+  } catch (e) {
+    return json({ error: (e && e.code) || 'upstream_error' }, 503);
+  }
 }
 
 async function runAI(env, prompt, maxTokens) {
@@ -113,18 +213,13 @@ async function runAI(env, prompt, maxTokens) {
 async function handleAsk(request, env) {
   if (!env.AI) return json({ error: 'not_configured' }, 500);
   let body;
-  try {
-    const raw = await request.text();
-    if (raw.length > 6000) return json({ error: 'too_long' }, 413);
-    body = JSON.parse(raw);
-  } catch {
-    return json({ error: 'bad_request' }, 400);
-  }
+  try { body = await readBody(request, 8000); } catch (e) { return json({ error: e.message }, e.status); }
   const question = clip(body.question, 500);
   if (!question) return json({ error: 'bad_request' }, 400);
-  const prompt = buildPrompt(question, sanitizeProfile(body.profile));
+  const ctx = { pending: clip(body.pending, 300), history: clip(body.history, 1200) };
+  const prompt = buildPrompt(question, sanitizeProfile(body.profile), ctx);
   try {
-    return json({ text: await runAI(env, prompt, 600) });
+    return json(splitSuggestions(await runAI(env, prompt, 700)));
   } catch (e) {
     return json({ error: (e && e.code) || 'upstream_error' }, 503);
   }
@@ -136,6 +231,10 @@ export default {
     if (url.pathname === '/api/ask') {
       if (request.method !== 'POST') return json({ error: 'bad_request' }, 405);
       return handleAsk(request, env);
+    }
+    if (url.pathname === '/api/analyze') {
+      if (request.method !== 'POST') return json({ error: 'bad_request' }, 405);
+      return handleAnalyze(request, env);
     }
     return env.ASSETS.fetch(request);
   },
