@@ -237,7 +237,7 @@ function finishNode(m) {
   const total = el('div', { class: 'big' }, ils(0));
   setTimeout(() => countUp(total, m.total), 200);
   return el('div', { class: 'bubble wide hero card' },
-    el('div', { class: 'kicker' }, m.quick ? 'הבדיקה המהירה הסתיימה' : 'הבדיקה הושלמה'),
+    el('div', { class: 'kicker' }, m.welcome ? 'ברוך שובך 👋' : m.quick ? 'הבדיקה המהירה הסתיימה' : 'הבדיקה הושלמה'),
     el('h2', {}, `מגיעות לך ${m.count} זכויות 🎉`),
     total,
     el('p', {}, 'שווי משוער של התשלומים הוודאיים. בתוכנית שלך מחכה רשימה מסודרת: מה דחוף, מה להגיש ומה יגיע לבד.'),
@@ -1033,6 +1033,11 @@ function boot() {
   }
   // Users of the old version who already answered everything go straight to the full view.
   if (phase === 'quick' && !nextField(profile, 'quick') && msgs.some((m) => m.type === 'finish' && !m.quick)) phase = 'all';
+  // Returning users whose answers predate the chat transcript: greet them with their summary
+  // instead of an almost empty screen.
+  if (!msgs.some((m) => m.type === 'finish' || m.type === 'question') && !nextField(profile, phase)) {
+    addMsg({ ...summaryCard(false), welcome: true });
+  }
   const field = nextField(profile, phase);
   const last = msgs[msgs.length - 1];
   if (field && last?.type === 'question' && last.field === field) {
