@@ -65,6 +65,13 @@ test('redaction hides IDs and labeled numbers but never dates (even OCR-mangled 
   assert.equal(isSensitiveWord('0042020', false), false);    // a misread date in a table row
   assert.equal(isSensitiveWord('03/04/2026', true), false);  // a date, even on a labeled line
   assert.equal(isSensitiveWord('054-1234567', false), true); // phone
+  // A date whose slashes OCR read as 1/7 (seen in headless Chrome on the sample 3010).
+  assert.equal(isSensitiveWord('020512024', false), false);  // 02/05/2024, one slash → 1
+  assert.equal(isSensitiveWord('2810112026', false), false); // 28/01/2026, both slashes → 1
+  assert.equal(isSensitiveWord('0370472026', false), false); // 03/04/2026, slashes → 7
+  assert.equal(isSensitiveWord('020512024', true), true);    // next to an ID label it is still hidden
+  assert.equal(isSensitiveWord('012345678', false), true);
+  assert.equal(isSensitiveWord('0521234567', false), true);  // mobile number stays hidden
 });
 
 test('text fallback pairs reversed RTL dates and short years', () => {

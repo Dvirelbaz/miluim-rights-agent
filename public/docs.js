@@ -125,15 +125,32 @@ export function looksLikeDate(text) {
   return !!m && Number(m[1]) >= 1 && Number(m[1]) <= 31 && Number(m[2]) >= 1 && Number(m[2]) <= 12;
 }
 
+// OCR also reads a date's slash as a 1 or 7 ("02/05/2024" → "020512024"): 9–10 digits, the
+// length of an ID or a phone number. It is a date when dropping one or two of those 1s/7s leaves
+// day, month and a 20xx year.
+const DMY = /^(0[1-9]|[12]\d|3[01]|[1-9])(0[1-9]|1[0-2]|[1-9])(20[0-3]\d)$/;
+export function misreadDate(digits) {
+  if (digits.length < 9 || digits.length > 10) return false;
+  const cut = (s, i) => s.slice(0, i) + s.slice(i + 1);
+  for (let i = 1; i < digits.length - 4; i++) {
+    if (!/[17]/.test(digits[i])) continue;
+    const once = cut(digits, i);
+    if (DMY.test(once)) return true;
+    for (let j = i; j < once.length - 4; j++) if (/[17]/.test(once[j]) && DMY.test(cut(once, j))) return true;
+  }
+  return false;
+}
+
 // Only what is surely personal: a number next to a label ("מספר זהות", "מספר אישי", "טלפון"),
-// a 9-digit run (ID length – a date never has 9 digits) or a phone number. OCR of a photographed
-// table often turns a date into a plain run of 7–8 digits; hiding it would make the model guess
-// the date, so unlabeled shorter runs are left alone.
+// a 9-digit run (ID length) or a phone number. OCR of a photographed table often turns a date
+// into a plain run of digits; hiding it makes the model guess the date or pair the rows wrong,
+// so date-like runs are left alone unless they sit next to an ID/phone label.
 export function isSensitiveWord(text, nearLabel) {
   if (looksLikeDate(text)) return false;
   const digits = text.replace(/\D/g, '');
-  if (PHONE.test(text) || digits.length === 9 || digits.length >= 10) return true;
-  return nearLabel && digits.length >= 5;
+  if (nearLabel && digits.length >= 5) return true;
+  if (misreadDate(digits)) return false;
+  return PHONE.test(text) || digits.length === 9 || digits.length >= 10;
 }
 
 // True when the word sits at the same height as one of the boxes (same printed line), using
