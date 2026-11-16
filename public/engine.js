@@ -43,9 +43,13 @@ function relevant(field, p) {
   }
 }
 
+// The quick check: few questions that unlock most of the money, results right after.
+// Everything else is the optional extended check.
+export const QUICK = ['days2026', 'tier', 'employment', 'partner', 'kidsUnder14', 'isStudent', 'tzav8Days'];
+
 // Picks the unanswered field that unlocks the most "possible" rights.
-export function nextField(p) {
-  return remainingFields(p)[0] || null;
+export function nextField(p, phase = 'all') {
+  return remainingFields(p, phase)[0] || null;
 }
 
 // Interview stages shown in the progress bar.
@@ -57,10 +61,10 @@ export const STAGES = [
   { id: 'expenses', label: 'הוצאות', icon: '🧾', fields: ['expenses'] },
 ];
 
-// Progress = answered / (answered + still to ask), overall and per stage.
-export function progress(p, answered) {
-  const remaining = remainingFields(p);
-  const done = new Set(answered);
+// Progress = answered / (answered + still to ask) within the phase, plus per stage.
+export function progress(p, answered, phase = 'all') {
+  const remaining = remainingFields(p, phase);
+  const done = new Set(phase === 'quick' ? answered.filter((f) => QUICK.includes(f)) : answered);
   const total = done.size + remaining.length;
   return {
     percent: total ? Math.round((done.size / total) * 100) : 0,
@@ -80,15 +84,17 @@ export function estimateValue(item) {
   return m ? Number(m[1].replace(/,/g, '')) : 0;
 }
 
-export function remainingFields(p) {
+export function remainingFields(p, phase = 'all') {
   const skipped = new Set(p._skipped || []);
   const res = evaluate(p);
   const score = {};
   for (const r of res.possible) {
     for (const f of r.missing) score[f] = (score[f] || 0) + (r.right.kind === 'expense' ? 0.3 : 1);
   }
+  const open = (f) => !skipped.has(f) && (p[f] === undefined || p[f] === null) && relevant(f, p);
+  if (phase === 'quick') return QUICK.filter(open);
   const candidates = Object.keys(FIELDS)
-    .filter((f) => !skipped.has(f) && (p[f] === undefined || p[f] === null) && relevant(f, p))
+    .filter(open)
     .filter((f) => FIELDS[f].priority <= 6 || score[f]);
   // Core questions (priority ≤ 6) first in fixed order, then by how many rights each unlocks,
   // and the expenses checklist always last.

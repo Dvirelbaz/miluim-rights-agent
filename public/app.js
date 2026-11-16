@@ -2,11 +2,11 @@
 // so the client's details stay on their device. Only free-text questions and the masked text of
 // uploaded documents go to the server (Workers AI).
 
-import { evaluate, nextField, eligibleInDisplayOrder, formatSummary, submissionPacket, isUrgent, progress, estimateValue } from './engine.js';
+import { evaluate, nextField, eligibleInDisplayOrder, formatSummary, submissionPacket, isUrgent, progress, estimateValue, remainingFields, QUICK } from './engine.js';
 import { parseAnswer, looksLikeQuestion } from './nlu.js';
 import { extractText, maskSensitive, classify, quickFacts, ACCEPT } from './docs.js';
 import { FIELDS, OPTION_LABELS, TIER_LABEL } from './kb/fields.js';
-import { RIGHTS, CATEGORY_LABEL, CHECKED } from './kb/rights.js';
+import { RIGHTS, CHECKED } from './kb/rights.js';
 import { SELF_EMPLOYED_DOCS } from './kb/forms.js';
 
 // ───────── tiny DOM helpers ─────────
@@ -28,7 +28,7 @@ const ils = (n) => `₪${Math.round(n).toLocaleString('he-IL')}`;
 const fmtDate = (iso) => { const [y, m, d] = iso.split('-'); return `${Number(d)}.${Number(m)}.${y}`; };
 
 // ───────── storage (browser only) ─────────
-const KEYS = { profile: 'mr.profile', history: 'mr.history', track: 'mr.track', msgs: 'mr.msgs', docs: 'mr.docs', quota: 'mr.quota' };
+const KEYS = { profile: 'mr.profile', history: 'mr.history', track: 'mr.track', msgs: 'mr.msgs', docs: 'mr.docs', quota: 'mr.quota', phase: 'mr.phase' };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode / full */ } };
 
@@ -40,11 +40,14 @@ let docs = load(KEYS.docs, []);         // [{id, name, at, analysis}]
 let pending = null;                     // field the agent is waiting for
 let editing = null;                     // field re-asked from the profile tab
 let busy = false;
+// 'quick' = the short check (QUICK fields, then results); 'all' = the optional extended check.
+let phase = load(KEYS.phase, 'quick');
 
 function persist() {
   save(KEYS.profile, profile);
   save(KEYS.history, history);
   save(KEYS.msgs, msgs.slice(-150));
+  save(KEYS.phase, phase);
 }
 
 // ───────── labels ─────────
@@ -66,8 +69,6 @@ const PROVIDER_ICON = [[/ביטוח לאומי/, '🏛️'], [/רשות המסי
 const iconFor = (r) => (PROVIDER_ICON.find(([re]) => re.test(r.provider)) || [, '✨'])[1];
 
 // ───────── conversation content ─────────
-const INTROS = ['', 'הבנתי. ', 'מעולה, הלאה – ', 'שאלה קטנה: ', 'ועכשיו – ', 'עוד משהו: '];
-
 const NUMBER_CHIPS = {
   days2026: [10, 20, 30, 45, 60, 90], maxStreak2026: [7, 10, 14, 21, 30], tzav8Days: [0, 30, 60, 120, 240],
   days2025: [0, 10, 20, 30, 60, 90], kidsUnder14: [0, 1, 2, 3, 4], kidsUnder18: [0, 1, 2, 3, 4], studentDays: [10, 21, 50, 80], tzav8MaxStreak: [14, 21, 30, 45, 60],
@@ -88,14 +89,14 @@ const HELP = {
   tzav8Days: ['מה זה צו 8?'], employment: ['בעל חברה זה עצמאי?'], expenses: ['מה נחשב הוצאה?'],
 };
 
+// One-line confirmation of what we understood, shown on top of the next question.
 function ack(field, v) {
   switch (field) {
-    case 'days2026': return v >= 60 ? `וואו, ${v} ימים 💪 תודה על השירות.` : v >= 40 ? `${v} ימים – זה כבר פותח מענקים יפים.` : v >= 10 ? `רשמתי ${v} ימים ✔` : 'רשמתי. גם עם מעט ימים יש דברים שמגיעים.';
-    case 'tier': return v === 'unknown' ? 'אין בעיה – אציג טווחים. אפשר לברר במוקד 1111, שלוחה 4 ואז 1.' : `מדרג ${TIER_LABEL[v]} – זה קובע הרבה מהסכומים 👌`;
-    case 'employment': return { self_employed: 'עצמאים – יש מסלול מענקים מיוחד בשבילכם.', both: 'גם וגם – נבדוק את שני הצדדים.', student_only: 'סטודנטים – יש לא מעט בשבילכם 🎓' }[v] || 'רשמתי ✔';
-    case 'partner': return v === 'married' || v === 'partner' ? 'מעולה, יש גם הטבות לבני/בנות זוג.' : 'רשמתי ✔';
-    case 'kidsUnder14': return v > 0 ? `${v} ילדים – יש הטבות משפחה 👨‍👩‍👧` : 'רשמתי ✔';
-    default: return Array.isArray(v) ? (v.length ? 'רשמתי את ההוצאות ✔' : 'אין הוצאות – בסדר גמור.') : 'רשמתי ✔';
+    case 'days2026': return v >= 60 ? `${v} ימים 💪 תודה על השירות` : `${v} ימים`;
+    case 'tier': return v === 'unknown' ? 'מדרג לא ידוע – אציג טווחים' : `מדרג ${TIER_LABEL[v]}`;
+    case 'kidsUnder14': return v ? `${v} ילדים עד 14` : 'אין ילדים עד 14';
+    case 'tzav8Days': return v ? `${v} ימי צו 8` : 'בלי ימי צו 8';
+    default: return `${FIELDS[field].label}: ${valueLabel(field, v)}`;
   }
 }
 
@@ -120,6 +121,7 @@ function renderMsg(m) {
       case 'activity': return activityNode(m);
       case 'analysis': return analysisNode(m.data, m.name);
       case 'finish': return finishNode(m);
+      case 'question': return questionNode(m);
       case 'md': return el('div', { class: 'bubble' }, ...markdownLite(m.text));
       default: return el('div', { class: 'bubble' }, ...(m.q ? [m.pre ? `${m.pre}` : '', el('span', { class: 'q-text' }, m.text)] : [m.text]));
     }
@@ -152,8 +154,22 @@ async function typing(label, ms) {
 }
 
 async function say(text, opts = {}) {
-  await typing(opts.label, opts.ms ?? Math.min(1100, 380 + text.length * 9));
+  await typing(opts.label, opts.ms ?? Math.min(800, 300 + text.length * 6));
   return addMsg({ role: 'agent', type: opts.md ? 'md' : 'text', text, q: opts.q, pre: opts.pre });
+}
+
+// One compact card per question: what we just understood, "question X of Y", the short
+// question, a hint, and how many new rights the previous answer unlocked.
+function questionNode(m) {
+  return el('div', { class: 'bubble qcard' },
+    m.ack ? el('div', { class: 'q-ack' }, `✓ ${m.ack}`) : null,
+    m.kicker ? el('div', { class: 'q-kicker' }, m.kicker) : null,
+    el('div', { class: 'q-title' }, m.text),
+    m.hint ? el('div', { class: 'q-hint' }, m.hint) : null,
+    m.found?.length ? el('button', {
+      class: 'newpill', type: 'button', title: m.found.join(' · '),
+      onclick: () => go('results'),
+    }, `✨ נמצאו עוד ${m.found.length} זכויות`) : null);
 }
 
 // Live activity indicator: a message with steps that turn from spinner to ✓.
@@ -185,6 +201,13 @@ function redrawIn(api, m) {
 }
 function activityNode(m) {
   const running = m.steps.some((s) => s.state === 'run' || s.state === 'wait');
+  const failed = m.steps.some((s) => s.state === 'err');
+  // Once finished, the steps fold into one line (expandable) so the chat stays clean.
+  if (!running && !failed) {
+    return el('details', { class: 'bubble activity-done' },
+      el('summary', {}, `${m.title} · ${m.steps.length} שלבים`),
+      el('ul', { class: 'activity' }, m.steps.map((s) => el('li', { class: 'ok' }, el('span', { class: 'dot' }, '✓'), s.label))));
+  }
   return el('div', { class: 'bubble wide' },
     el('div', { class: 'activity-head' }, el('span', { class: running ? 'shimmer' : '' }, m.title)),
     el('ul', { class: 'activity' }, m.steps.filter((s) => s.state !== 'skip').map((s) => el('li', { class: s.state },
@@ -214,13 +237,13 @@ function finishNode(m) {
   const total = el('div', { class: 'big' }, ils(0));
   setTimeout(() => countUp(total, m.total), 200);
   return el('div', { class: 'bubble wide hero card' },
-    el('div', { class: 'kicker' }, 'סיכום'),
+    el('div', { class: 'kicker' }, m.quick ? 'הבדיקה המהירה הסתיימה' : 'הבדיקה הושלמה'),
     el('h2', {}, `מגיעות לך ${m.count} זכויות 🎉`),
     total,
-    el('p', {}, 'שווי משוער של התשלומים הוודאיים (בלי החזרים לפי קבלות).'),
+    el('p', {}, 'שווי משוער של התשלומים הוודאיים. בתוכנית שלך מחכה רשימה מסודרת: מה דחוף, מה להגיש ומה יגיע לבד.'),
     el('div', { class: 'row', style: 'justify-content:center' },
-      el('button', { class: 'btn primary', onclick: () => go('results') }, 'לרשימה המלאה ←'),
-      m.firstApply ? el('button', { class: 'btn gold', onclick: () => openRight(m.firstApply, true) }, '📝 להכין את הבקשה הראשונה') : null));
+      el('button', { class: 'btn primary', onclick: () => go('results') }, '📋 לתוכנית שלי ←'),
+      m.quick && m.more ? el('button', { class: 'btn ghost', onclick: startExtended }, `🔍 עוד ${m.more} שאלות – ${m.maybe ? `אולי עוד ${m.maybe} זכויות` : 'לבדיקה מלאה'}`) : null));
 }
 
 function analysisNode(a, name) {
@@ -282,8 +305,10 @@ function multiSuggestions(field) {
 
 function afterFinishSuggestions() {
   const firstApply = eligibleInDisplayOrder(profile).find((it) => it.right.claim === 'apply');
+  const more = phase === 'quick' ? remainingFields(profile, 'all').length : 0;
   return [
-    { label: '🎁 לרשימת הזכויות', kind: 'main', run: () => go('results') },
+    { label: '📋 לתוכנית שלי', kind: 'main', run: () => go('results') },
+    more ? { label: `🔍 בדיקה מורחבת (עוד ${more} שאלות)`, run: startExtended } : null,
     firstApply ? { label: `📝 להכין: ${firstApply.right.title}`, run: () => openRight(firstApply.right.id, true) } : null,
     { label: '📎 להעלות מסמך לבדיקה', run: () => $('#file').click() },
     { label: 'מה הכי דחוף אצלי?', kind: 'q', run: () => onUserText('מה הכי דחוף אצלי?') },
@@ -292,30 +317,74 @@ function afterFinishSuggestions() {
 }
 
 // ───────── the interview ─────────
-async function askNext(prefix) {
-  const field = editing || nextField(profile);
+const interviewStarted = () => msgs.some((m) => m.q || m.type === 'question');
+
+function quickCounts() {
+  const done = history.filter((h) => QUICK.includes(h.field)).length;
+  return { done, total: done + remainingFields(profile, 'quick').length };
+}
+
+// opts: ack (what we understood from the last answer), found (titles it unlocked), lead (e.g. "נחזור לשאלה").
+async function askNext(opts = {}) {
+  const field = editing || nextField(profile, phase);
   pending = field;
-  updateSide();
-  if (!field) return finish();
+  updateStatus();
+  if (!field) return phase === 'quick' && !editing ? quickDone() : finish();
   multiPicked = new Set(Array.isArray(profile[field]) ? profile[field] : []);
-  const intro = prefix ?? INTROS[history.length % INTROS.length];
-  await say(FIELDS[field].question, { q: true, pre: intro });
+  const def = FIELDS[field];
+  let kicker;
+  if (editing) kicker = 'עדכון פרט';
+  else if (phase === 'quick') { const c = quickCounts(); kicker = `שאלה ${c.done + 1} מתוך ${c.total}`; }
+  else kicker = `בדיקה מורחבת · עוד ${remainingFields(profile, 'all').length} שאלות`;
+  if (opts.lead) kicker = `${opts.lead} · ${kicker}`;
+  await typing(null, 380);
+  addMsg({ role: 'agent', type: 'question', field, text: def.short || def.question, hint: def.hint, kicker, ack: opts.ack, found: opts.found });
   setSuggest(questionSuggestions(field));
-  $('#msg').placeholder = FIELDS[field].type === 'number' ? 'אפשר לכתוב מספר, למשל "בערך 40"' : 'כתבו תשובה במילים שלכם, או שאלו שאלה…';
+  $('#msg').placeholder = def.type === 'number' ? 'אפשר גם לכתוב, למשל "בערך 40"' : 'אפשר גם לכתוב במילים שלך, או לשאול שאלה…';
+}
+
+function summaryCard(quick) {
+  const list = eligibleInDisplayOrder(profile);
+  const res = evaluate(profile);
+  return {
+    role: 'agent', type: 'finish', quick, count: list.length,
+    total: list.reduce((s, it) => s + estimateValue(it), 0),
+    more: quick ? remainingFields(profile, 'all').length : 0,
+    maybe: res.possible.filter((x) => x.right.kind !== 'expense').length,
+  };
+}
+
+async function quickDone() {
+  pending = null;
+  await typing('מסכמת', 700);
+  addMsg(summaryCard(true));
+  confetti();
+  updateStatus();
+  setSuggest(afterFinishSuggestions());
+  $('#msg').placeholder = 'שאלו כל שאלה על הזכויות, או העלו מסמך 📎';
+}
+
+function startExtended() {
+  if (busy) return;
+  phase = 'all';
+  persist();
+  go('chat');
+  setSuggest([]);
+  addMsg({ role: 'me', text: '🔍 בדיקה מורחבת' });
+  askNext({ lead: 'יאללה' });
 }
 
 async function finish() {
   pending = null;
-  const list = eligibleInDisplayOrder(profile);
-  const total = list.reduce((s, it) => s + estimateValue(it), 0);
-  const already = msgs.some((m) => m.type === 'finish');
-  if (already && !editing) {
-    await say(`עדכנתי ✔ עכשיו מגיעות לך ${list.length} זכויות.`);
+  const last = msgs[msgs.length - 1];
+  if (last?.type === 'finish') {
+    await say(`עדכנתי ✔ עכשיו מגיעות לך ${eligibleInDisplayOrder(profile).length} זכויות.`);
   } else {
-    await typing('מסכמת את כל הזכויות', 900);
-    addMsg({ role: 'agent', type: 'finish', count: list.length, total, firstApply: list.find((it) => it.right.claim === 'apply')?.right.id });
+    await typing('מסכמת את כל הזכויות', 700);
+    addMsg(summaryCard(false));
     confetti();
   }
+  updateStatus();
   setSuggest(afterFinishSuggestions());
   $('#msg').placeholder = 'שאלו כל שאלה על הזכויות, או העלו מסמך 📎';
 }
@@ -342,16 +411,10 @@ async function applyAnswer(field, result) {
   if (wasEditing) editing = null;
   persist();
 
-  await typing('בודקת זכאות מול כל הזכויות', 650);
   const fresh = evaluate(profile).eligible.filter((x) => !before.has(x.right.id));
-  if (fresh.length) {
-    addMsg({ role: 'agent', type: 'found', items: fresh.map((x) => ({ title: x.right.title, amount: x.amount })) });
-    fresh.slice(0, 2).forEach((x) => toast(`🎉 <b>${escapeHtml(x.right.title)}</b>`));
-  }
-  updateSide(fresh.map((x) => x.right.id));
+  if (fresh.length) toast(`✨ נמצאו עוד <b>${fresh.length}</b> זכויות`);
   renderResults();
-  const a = result.skip ? 'בסדר, נדלג על זה.' : ack(field, result.value);
-  await askNext(a + '\n');
+  await askNext({ ack: result.skip ? 'דילגנו – אפשר להשלים אחר כך' : ack(field, result.value), found: fresh.map((x) => x.right.title) });
 }
 
 function userAnswer(text, field, result) {
@@ -365,11 +428,11 @@ async function onUserText(raw) {
   if (!text || busy) return;
   $('#msg').value = '';
   autoGrow();
-  if (!history.length && !pending && !msgs.some((m) => m.q)) {
+  if (!history.length && !pending && !interviewStarted()) {
     // first message before the interview started
     addMsg({ role: 'me', text });
     if (looksLikeQuestion(text)) { await answerQuestion(text); }
-    return askNext('בואו נתחיל 🚀\n');
+    return askNext({ lead: 'בואו נתחיל 🚀' });
   }
   if (pending) {
     const r = parseAnswer(pending, text);
@@ -378,7 +441,7 @@ async function onUserText(raw) {
     setSuggest([]);
     if (r.question || text.length > 25 || FAQ[text]) {
       await answerQuestion(text);
-      return askNext('נחזור לשאלה – ');
+      return askNext({ lead: 'נחזור לשאלה' });
     }
     await say('לא בטוחה שהבנתי 🤔 אפשר לבחור מהאפשרויות למטה, לכתוב במילים אחרות – או לשאול אותי שאלה.');
     setSuggest(questionSuggestions(pending));
@@ -386,8 +449,7 @@ async function onUserText(raw) {
   }
   addMsg({ role: 'me', text });
   setSuggest([]);
-  await answerQuestion(text);
-  setSuggest(afterFinishSuggestions());
+  if (!(await answerQuestion(text))) setSuggest(afterFinishSuggestions());
 }
 
 function undo() {
@@ -397,9 +459,8 @@ function undo() {
   profile._skipped = (profile._skipped || []).filter((f) => f !== last.field);
   persist();
   addMsg({ role: 'me', text: '↩ חזרה לשאלה הקודמת' });
-  updateSide();
   renderResults();
-  askNext('בסדר, נחזור – ');
+  askNext({ lead: 'חזרנו אחורה' });
 }
 
 // ───────── AI questions ─────────
@@ -458,9 +519,9 @@ async function answerQuestion(q) {
     act.done('✓ בדקתי');
     addMsg({ role: 'agent', type: 'md', text: data.text });
     if (data.suggestions?.length && !pending) {
-      setSuggest(data.suggestions.map((s) => ({ label: s, kind: 'q', run: () => onUserText(s) })));
-      await sleep(10);
-      return;
+      // the AI's follow-up questions first, then the usual next steps
+      setSuggest([...data.suggestions.map((s) => ({ label: s, kind: 'q', run: () => onUserText(s) })), ...afterFinishSuggestions().slice(0, 2)]);
+      return true;
     }
   } finally {
     busy = false;
@@ -562,29 +623,33 @@ async function analyzeFile(file) {
   }
 }
 
-// ───────── side panel ─────────
+// ───────── status bar ─────────
 let lastTotal = 0;
-function updateSide(newIds = []) {
-  const prog = progress(profile, history.map((h) => h.field));
-  const pct = pending || history.length ? prog.percent : 0;
-  const done = !pending && history.length > 0;
-  const shown = done ? 100 : pct;
-  for (const n of $$('.js-pct')) n.textContent = `${shown}%`;
-  for (const c of $$('.ring-fg')) c.style.strokeDashoffset = String(97.4 * (1 - shown / 100));
-  const left = $('.js-left');
-  if (left) left.textContent = done ? 'סיימנו! 🎉' : history.length ? `עוד בערך ${prog.remaining} שאלות` : 'עוד לא התחלנו';
-  $('#stages').replaceChildren(...prog.stages.map((s) => el('li', { class: `stage ${done && s.state !== 'skip' ? 'done' : s.state}` },
-    el('span', { class: 's-icon' }, el('span', {}, s.icon)), s.label,
-    el('span', { class: 's-meta' }, s.state === 'active' ? `נשארו ${s.left}` : ''))));
+function updateStatus() {
+  const bar = $('#statusbar');
+  bar.hidden = !history.length;
+  let step;
+  let pct;
+  if (pending && !editing && phase === 'quick') {
+    const c = quickCounts();
+    step = `בדיקה מהירה · שאלה ${c.done + 1} מתוך ${c.total}`;
+    pct = c.total ? (c.done / c.total) * 100 : 0;
+  } else if (pending && !editing) {
+    const prog = progress(profile, history.map((h) => h.field));
+    step = `בדיקה מורחבת · עוד ${prog.remaining} שאלות`;
+    pct = prog.percent;
+  } else {
+    step = phase === 'quick' && remainingFields(profile, 'all').length ? '✓ הבדיקה המהירה הושלמה' : '✓ הבדיקה הושלמה';
+    pct = 100;
+  }
+  $('#sb-step').textContent = step;
+  $('#sb-fill').style.width = `${Math.round(pct)}%`;
 
   const list = eligibleInDisplayOrder(profile);
   const total = list.reduce((s, it) => s + estimateValue(it), 0);
   for (const n of $$('.js-count')) n.textContent = String(list.length);
   for (const n of $$('.js-total')) countUp(n, total, lastTotal);
   lastTotal = total;
-  $('#found-list').replaceChildren(...list.slice(0, 40).map((it) => el('li', { class: newIds.includes(it.right.id) ? 'new' : '' },
-    el('span', {}, `${iconFor(it.right)} ${it.right.title}`), el('b', {}, estimateValue(it) ? ils(estimateValue(it)) : '✓'))));
-  $('#urgent-card').hidden = !list.some(isUrgent);
   const badge = $('#count-badge');
   if (list.length && badge.textContent !== String(list.length)) { badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop'); }
   badge.hidden = !list.length;
@@ -604,60 +669,78 @@ function countUp(node, to, from = 0) {
   requestAnimationFrame(step);
 }
 
-// ───────── results ─────────
-const ORDER = ['urgent', 'automatic', 'income', 'keren', 'business', 'student', 'tax', 'legacy', 'rights'];
-let filter = 'all';
-
+// ───────── the action plan ─────────
+// Instead of one long list: 1) urgent, 2) applications to submit, 3) money that arrives by itself,
+// 4) good to know. Each application shows its main action without having to open it.
 function renderResults() {
   const root = $('#results');
   root.replaceChildren();
   if (!history.length) {
     root.append(el('div', { class: 'card hero' },
       (() => { const s = svgUse(); s.setAttribute('class', 'hero-logo'); return s; })(),
-      el('h2', {}, 'עוד לא דיברנו 🙂'),
-      el('p', {}, 'עונים על כמה שאלות בשיחה – והזכויות יופיעו כאן.'),
-      el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'btn primary', onclick: () => go('chat') }, 'לשיחה עם דיסקית ←'))));
+      el('h2', {}, 'עוד לא בדקנו 🙂'),
+      el('p', {}, '7 שאלות קצרות בשיחה – והתוכנית שלך תופיע כאן.'),
+      el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'btn primary', onclick: () => go('chat') }, 'להתחיל בדיקה ←'))));
     return;
   }
   const res = evaluate(profile);
   const list = eligibleInDisplayOrder(profile);
   const total = list.reduce((s, it) => s + estimateValue(it), 0);
-  const applyList = list.filter((it) => it.right.claim === 'apply');
-  const submitted = applyList.filter((it) => ['submitted', 'paid'].includes(track[it.right.id]?.status)).length;
-  const totalNode = el('div', { class: 'big' }, ils(total));
+  const urgent = list.filter((it) => isUrgent(it));
+  const apply = list.filter((it) => it.right.claim === 'apply' && !isUrgent(it));
+  const auto = list.filter((it) => it.right.claim === 'auto');
+  const info = list.filter((it) => !isUrgent(it) && ['info', 'auto_or_apply'].includes(it.right.claim));
+  const toSubmit = [...urgent, ...apply].filter((it) => it.right.claim === 'apply');
+  const submitted = toSubmit.filter((it) => ['submitted', 'paid'].includes(track[it.right.id]?.status)).length;
   const summaryText = formatSummary(profile);
+
   root.append(el('div', { class: 'card res-hero' },
-    el('div', { class: 'kicker', style: 'color:rgba(243,241,231,.75)' }, 'הזכויות שלך'),
+    el('div', { class: 'kicker', style: 'color:rgba(243,241,231,.75)' }, 'התוכנית שלך'),
     el('h2', {}, `מגיעות לך ${list.length} זכויות`),
-    totalNode,
-    el('div', { class: 'muted' }, `שווי משוער של תשלומים ודאיים · ${list.filter((it) => it.right.claim === 'auto').length} אוטומטיים · ${applyList.length} צריך להגיש · הגשת ${submitted} מתוך ${applyList.length}`),
+    el('div', { class: 'big' }, ils(total)),
+    el('div', { class: 'muted' }, `שווי משוער של תשלומים ודאיים${toSubmit.length ? ` · הגשת ${submitted} מתוך ${toSubmit.length} בקשות` : ''}`),
     el('div', { class: 'row' },
       el('a', { class: 'btn gold', href: `https://wa.me/?text=${encodeURIComponent(summaryText)}`, target: '_blank', rel: 'noopener' }, 'שליחה לעצמי בוואטסאפ'),
-      el('button', { class: 'btn', onclick: (e) => copy(summaryText, e.currentTarget) }, 'העתקת הסיכום'),
-      el('button', { class: 'btn', onclick: () => go('chat') }, '💬 לשאול את דיסקית'))));
+      el('button', { class: 'btn', onclick: (e) => copy(summaryText, e.currentTarget) }, 'העתקה'),
+      el('button', { class: 'btn', onclick: () => go('chat') }, '💬 שאלה לדיסקית'))));
 
-  const counts = { all: list.length, urgent: list.filter(isUrgent).length, auto: list.filter((it) => it.right.claim === 'auto').length, apply: applyList.length };
-  root.append(el('div', { class: 'filters' }, [['all', 'הכל'], ['urgent', '⏰ דחוף'], ['apply', '📝 צריך להגיש'], ['auto', '💰 אוטומטי']]
-    .filter(([k]) => counts[k] || k === 'all')
-    .map(([k, label]) => el('button', { class: 'chip', 'aria-pressed': String(filter === k), onclick: () => { filter = k; renderResults(); } }, `${label} (${counts[k]})`))));
+  let n = 0;
+  const section = (title, sub, nodes) => {
+    n += 1;
+    return el('section', { class: 'plan-sec' }, el('h2', {}, el('span', { class: 'num' }, String(n)), title), sub ? el('p', {}, sub) : null, nodes);
+  };
 
-  const pass = (it) => filter === 'all' || (filter === 'urgent' && isUrgent(it)) || (filter === 'auto' && it.right.claim === 'auto') || (filter === 'apply' && it.right.claim === 'apply');
-  for (const key of ORDER) {
-    const items = list.filter((it) => (isUrgent(it) ? 'urgent' : it.right.category) === key && pass(it));
-    if (!items.length) continue;
-    root.append(el('section', { class: 'group' }, el('h2', {}, CATEGORY_LABEL[key]), items.map((it, i) => rightCard(it, i))));
+  if (urgent.length) {
+    root.append(section('⏰ דחוף – לפני 31.12.2026', 'אחרי התאריך הזה כבר לא אפשר להגיש על 2023–2025.', urgent.map((it, i) => rightCard(it, i, true))));
+  }
+  if (apply.length) {
+    root.append(section('📝 בקשות שכדאי להגיש', 'לכל בקשה הכנו את הטופס שדה-אחרי-שדה. מגישים בעצמכם, בערך 5 דקות לבקשה.', apply.map((it, i) => rightCard(it, i, true))));
+  }
+  if (auto.length) {
+    const autoTotal = auto.reduce((s, it) => s + estimateValue(it), 0);
+    root.append(section('💰 יגיע אליך לבד', 'לא צריך להגיש כלום – רק לוודא שחשבון הבנק מעודכן.', el('div', { class: 'card' },
+      el('ul', { class: 'auto-list' }, auto.map((it) => el('li', {},
+        el('span', {}, `${iconFor(it.right)} ${it.right.title}`),
+        el('b', {}, estimateValue(it) ? ils(estimateValue(it)) : it.amount.replace(/^הערכה: /, ''))))),
+      autoTotal ? el('div', { class: 'muted', style: 'margin-top:8px' }, `סה"כ משוער: ${ils(autoTotal)} · רוב התשלומים מגיעים עד 1.5.2027 (כלכלת בית – בספטמבר)`) : null,
+      el('div', { class: 'bank-check' }, '🏦', el('span', {}, 'לוודא שחשבון הבנק מעודכן באזור האישי ב',
+        el('a', { href: 'https://www.miluim.idf.il/', target: '_blank', rel: 'noopener' }, 'אתר המילואים'), '. התשלומים נכנסים לחשבון הרשום שם.')))));
+  }
+  if (info.length) {
+    root.append(section('ℹ️ טוב לדעת', null, info.map((it, i) => rightCard(it, i, false))));
   }
 
   const maybe = res.possible.filter((it) => it.right.kind !== 'expense');
-  if (maybe.length && filter === 'all') {
-    root.append(el('section', { class: 'group card' },
-      el('h2', {}, '🔍 ייתכן שמגיע לך גם…'),
-      el('ul', {}, maybe.map((it) => el('li', {}, el('b', {}, it.right.title), ` – חסר: ${it.needs.join(', ')} `,
-        el('button', { class: 'btn link', onclick: () => reAsk(it.missing[0]) }, 'להשלים בשיחה'))))));
+  const more = remainingFields(profile, 'all').length;
+  if (more || maybe.length) {
+    root.append(el('div', { class: 'card more-card' },
+      el('h2', {}, '🔍 אולי מגיע לך עוד'),
+      el('p', {}, maybe.length ? `עוד ${maybe.length} זכויות תלויות בפרטים שעוד לא שאלנו (בייביסיטר, אובדן הכנסה של בן/בת הזוג, טיפולים ועוד).` : 'כמה שאלות נוספות יכולות לחשוף החזרים על הוצאות.'),
+      el('button', { class: 'btn primary', onclick: startExtended }, more ? `לבדיקה מורחבת – עוד ${more} שאלות` : 'להשלמת פרטים')));
   }
 }
 
-function rightCard(it, i) {
+function rightCard(it, i, actionable = false) {
   const r = it.right;
   const t = track[r.id] || {};
   const body = el('div', { class: 'right-body', hidden: true });
@@ -677,7 +760,13 @@ function rightCard(it, i) {
     head.setAttribute('aria-expanded', String(open));
     if (open && !body.childElementCount) fillBody(body, it);
   });
-  return el('article', { class: 'right card', id: `r-${r.id}`, style: `animation-delay:${Math.min(i, 8) * 50}ms` }, head, body);
+  // Applications show their main action right away – no need to open the card first.
+  const cta = actionable && r.claim === 'apply' ? el('div', { class: 'action-cta' },
+    submissionPacket(r, profile)
+      ? el('button', { class: 'btn primary sm', onclick: () => openRight(r.id, true) }, '📝 הכנת הטופס')
+      : el('button', { class: 'btn primary sm', onclick: () => openRight(r.id, false) }, '👀 מה צריך לעשות'),
+    el('span', { class: 'muted' }, `📅 ${r.deadline}`)) : null;
+  return el('article', { class: 'right card', id: `r-${r.id}`, style: `animation-delay:${Math.min(i, 8) * 50}ms` }, head, cta, body);
 }
 
 function fillBody(body, it) {
@@ -758,13 +847,13 @@ function formPreview(r, p) {
 
 function openRight(id, withForm) {
   go('results');
-  filter = 'all';
   renderResults();
   setTimeout(() => {
     const card = document.getElementById(`r-${id}`);
     if (!card) return;
     const head = $('.right-head', card);
     if (head.getAttribute('aria-expanded') !== 'true') head.click();
+    $('.action-cta', card)?.remove();
     if (withForm) $('.right-body .btn.primary', card)?.click();
     card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }, 60);
@@ -776,7 +865,7 @@ function reAsk(field) {
   persist();
   go('chat');
   setSuggest([]);
-  askNext('נשלים פרט אחד – ');
+  askNext({ lead: 'נשלים פרט אחד' });
 }
 
 // ───────── docs tab ─────────
@@ -897,11 +986,6 @@ function wire() {
   $('#attach').addEventListener('click', () => $('#file').click());
   $('#dropzone').addEventListener('click', () => $('#file').click());
   $('#file').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f); });
-  $('#side-toggle').addEventListener('click', () => {
-    const open = !$('#side').classList.contains('open');
-    $('#side').classList.toggle('open', open);
-    $('#side-toggle').setAttribute('aria-expanded', String(open));
-  });
   // drag & drop anywhere on the page
   let depth = 0;
   window.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types?.includes('Files')) { depth++; $('#drop').hidden = false; $('#dropzone').classList.add('over'); } });
@@ -916,13 +1000,13 @@ function wire() {
   });
   $('#restart').addEventListener('click', () => {
     if (!confirm('להתחיל שיחה חדשה? התשובות הקודמות יימחקו (המסמכים והמעקב יישארו).')) return;
-    profile = {}; history = []; msgs = []; editing = null; pending = null; persist(); boot();
+    profile = {}; history = []; msgs = []; editing = null; pending = null; phase = 'quick'; persist(); boot();
     go('chat');
   });
   $('#wipe').addEventListener('click', () => {
     if (!confirm('למחוק את כל המידע (תשובות, שיחה, מסמכים ומעקב) מהדפדפן הזה?')) return;
     for (const k of Object.values(KEYS)) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
-    profile = {}; history = []; msgs = []; docs = []; track = {}; editing = null; pending = null; boot();
+    profile = {}; history = []; msgs = []; docs = []; track = {}; editing = null; pending = null; phase = 'quick'; boot();
     go('chat');
   });
   $('#checked').textContent = `מעודכן ל-${fmtDate(CHECKED)}`;
@@ -936,27 +1020,28 @@ function boot() {
   } else {
     addMsg({ role: 'agent', type: 'hero' });
   }
-  updateSide();
+  updateStatus();
   renderResults();
   renderDocs();
-  if (!history.length && !msgs.some((m) => m.q)) {
+  if (!history.length && !interviewStarted()) {
     setSuggest([
-      { label: '🚀 בואו נתחיל', kind: 'main', run: () => { addMsg({ role: 'me', text: 'בואו נתחיל' }); setSuggest([]); askNext(''); } },
+      { label: '🚀 בואו נתחיל (7 שאלות)', kind: 'main', run: () => { addMsg({ role: 'me', text: 'בואו נתחיל' }); setSuggest([]); askNext(); } },
       { label: '📎 יש לי מסמך – תבדקי אותו', run: () => $('#file').click() },
       { label: 'מה זה מדרג?', kind: 'q', run: () => onUserText('מה זה מדרג?') },
-      { label: 'מה הכי דחוף עכשיו?', kind: 'q', run: () => onUserText('מה הכי דחוף עכשיו?') },
     ]);
     return;
   }
-  const field = nextField(profile);
+  // Users of the old version who already answered everything go straight to the full view.
+  if (phase === 'quick' && !nextField(profile, 'quick') && msgs.some((m) => m.type === 'finish' && !m.quick)) phase = 'all';
+  const field = nextField(profile, phase);
   const last = msgs[msgs.length - 1];
-  if (field && last?.q && last.text === FIELDS[field].question) {
+  if (field && last?.type === 'question' && last.field === field) {
     // the question is already the last thing on screen – just wait for the answer
     pending = field;
-    updateSide();
+    updateStatus();
     setSuggest(questionSuggestions(field));
-  } else if (field) askNext('נמשיך מאיפה שעצרנו 👋\n');
-  else { pending = null; updateSide(); setSuggest(afterFinishSuggestions()); }
+  } else if (field) askNext({ lead: 'נמשיך מאיפה שעצרנו 👋' });
+  else { pending = null; updateStatus(); setSuggest(afterFinishSuggestions()); }
 }
 
 wire();

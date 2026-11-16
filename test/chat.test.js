@@ -4,7 +4,7 @@ import { parseAnswer } from '../public/nlu.js';
 import { submissionPacket, progress, estimateValue, evaluate, nextField } from '../public/engine.js';
 import { RIGHTS } from '../public/kb/rights.js';
 import { RIGHT_FORMS } from '../public/kb/forms.js';
-import { cleanAnalysis, splitSuggestions } from '../src/worker.js';
+import { cleanAnalysis, splitSuggestions, parseJSON, aiText } from '../src/worker.js';
 
 const byId = (id) => RIGHTS.find((r) => r.id === id);
 
@@ -78,4 +78,18 @@ test('follow-up suggestions are split off the answer', () => {
   const r = splitSuggestions('תשובה כלשהי.\nהצעות: איך מגישים? | מה המסמכים?');
   assert.equal(r.text, 'תשובה כלשהי.');
   assert.deepEqual(r.suggestions, ['איך מגישים?', 'מה המסמכים?']);
+});
+
+test('AI JSON with Hebrew abbreviations (שמ"פ) is repaired', () => {
+  const raw = '```json\n{"docType": "אישור ימי שמ"פ", "facts": [{"label": "סה\\"כ", "value": "62"}], "updates": {"days2026": 62}}\n```';
+  const j = parseJSON(raw);
+  assert.equal(j.docType, 'אישור ימי שמ"פ');
+  assert.equal(j.updates.days2026, 62);
+});
+
+test('text is read from all Workers AI response shapes', () => {
+  assert.equal(aiText({ response: 'א' }), 'א');
+  assert.equal(aiText({ choices: [{ message: { content: 'ב' } }] }), 'ב');
+  assert.equal(aiText({ output: [{ type: 'reasoning' }, { type: 'message', content: [{ text: 'ג' }] }] }), 'ג');
+  assert.equal(aiText({ choices: [{ message: { content: null } }] }), '');
 });

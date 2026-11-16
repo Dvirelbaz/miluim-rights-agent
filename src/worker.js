@@ -8,11 +8,15 @@ import { RIGHTS, CHECKED } from '../public/kb/rights.js';
 import { FIELDS } from '../public/kb/fields.js';
 import { CONTACTS } from '../public/kb/sources.js';
 
-// Tried in order; if one is retired or fails, the next answers.
+// Tried in order; if one is retired or fails, the next answers. Chosen 2026-11-16 by
+// scripts/bench-models.mjs on Hebrew rights questions: Gemma 4 was accurate on all three and is
+// the cheapest (~47 neurons/question ≈ 200 questions/day on the free 10k). gemma-3-12b is no
+// longer available to this account; Kimi/DeepSeek/GLM need the paid plan; gpt-oss-120b made a
+// calculation error.
 const MODELS = [
-  '@cf/google/gemma-3-12b-it',
-  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  '@cf/meta/llama-3.1-8b-instruct',
+  '@cf/google/gemma-4-26b-a4b-it',
+  '@cf/mistralai/mistral-small-3.1-24b-instruct',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
 ];
 
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
@@ -81,7 +85,7 @@ export function buildPrompt(question, p, ctx = {}) {
   const extra = matched.filter((r) => !eligible.includes(r));
   const factOf = (r) => fact(r, p, top.has(r) || (eligible.includes(r) && r.claim === 'apply'));
   return [
-    'אתה עוזר לזכויות של משרתי מילואים בישראל. ענה תמיד בעברית פשוטה וברורה, בלי מילים באנגלית.',
+    'את "דיסקית", עוזרת לזכויות של משרתי מילואים בישראל. דברי בלשון נקבה על עצמך ("אני בודקת"), ופני למשתמש בלשון ניטרלית או זכר. ענה תמיד בעברית פשוטה וברורה, בלי מילים באנגלית ובלי פתיחות מתנצלות.',
     'ענה אך ורק לפי העובדות שלמטה. אל תמציא סכומים, תנאים או קישורים. אם התשובה לא נמצאת בעובדות, אמור שאין לך מידע על כך והפנה ל: ' + `${CONTACTS.miluimHotline}, ${CONTACTS.kerenWhatsapp}.`,
     'אם השאלה לא קשורה לזכויות מילואים – סרב בנימוס במשפט אחד.',
     `העובדות מעודכנות ל-${CHECKED}. הזכאות נקבעה על ידי מנוע חוקים – אל תסתור אותה. אל תעריך סיכויי אישור.`,
@@ -121,7 +125,7 @@ export function buildAnalyzePrompt(docText, guess, p) {
   const relevant = [...res.eligible, ...res.possible].map((x) => x.right).filter((r) => r.claim !== 'auto');
   return [
     'אתה עוזר לזכויות של משרתי מילואים. קיבלת טקסט שחולץ ממסמך שהמשרת העלה (מספרים מזהים הוסתרו).',
-    'נתח אותו וענה ב-JSON תקין בלבד, בעברית, לפי המבנה:',
+    'נתח אותו וענה ב-JSON תקין בלבד, בעברית, לפי המבנה. בקיצורים כתוב גרשיים עבריים (שמ״פ, רו״ח) ולא מירכאות רגילות:',
     '{"docType": "אחד מ: ' + DOC_TYPES.join(' / ') + '", "summary": "משפט אחד מה המסמך", ' +
       '"facts": [{"label": "...", "value": "..."}], "rightIds": ["id", ...], ' +
       '"conclusions": ["מסקנה קצרה ומעשית", ...], "issues": ["בעיה אפשרית במסמך", ...], ' +
@@ -159,12 +163,15 @@ export function cleanAnalysis(data) {
   };
 }
 
-function parseJSON(text) {
+export function parseJSON(text) {
   const t = text.replace(/```(?:json)?/gi, '');
   const a = t.indexOf('{');
   const b = t.lastIndexOf('}');
   if (a < 0 || b <= a) return null;
-  try { return JSON.parse(t.slice(a, b + 1)); } catch { return null; }
+  const body = t.slice(a, b + 1);
+  try { return JSON.parse(body); } catch { /* try the repair below */ }
+  // Hebrew abbreviations (שמ"פ, רו"ח, צה"ל) put a raw quote between two letters and break the JSON.
+  try { return JSON.parse(body.replace(/([֐-׿])"(?=[֐-׿])/g, '$1\\"')); } catch { return null; }
 }
 
 async function readBody(request, max) {
@@ -181,25 +188,50 @@ async function handleAnalyze(request, env) {
   if (text.length < 20) return json({ error: 'empty_doc' }, 400);
   const prompt = buildAnalyzePrompt(text, clip(body.guess, 60), sanitizeProfile(body.profile));
   try {
-    const out = cleanAnalysis(parseJSON(await runAI(env, prompt, 900)));
-    return out ? json({ analysis: out }) : json({ error: 'bad_answer' }, 502);
+    const raw = await runAI(env, prompt, 900);
+    const out = cleanAnalysis(parseJSON(raw));
+    if (out) return json({ analysis: out });
+    return json({ error: 'bad_answer', ...(env.ALLOW_MODEL_PARAM === '1' ? { raw: raw.slice(0, 1500) } : {}) }, 502);
   } catch (e) {
     return json({ error: (e && e.code) || 'upstream_error' }, 503);
   }
 }
 
-async function runAI(env, prompt, maxTokens) {
+// gpt-oss models take the OpenAI Responses format; the rest take chat messages.
+function aiInput(model, prompt, maxTokens) {
+  if (model.includes('gpt-oss')) return { input: prompt, reasoning: { effort: 'low' } };
+  const base = { messages: [{ role: 'user', content: prompt }], max_tokens: maxTokens, temperature: 0.3 };
+  // Reasoning models spend the token budget thinking unless told not to.
+  if (/gemma-4|qwen3|nemotron/.test(model)) return { ...base, max_tokens: maxTokens + 2500, chat_template_kwargs: { enable_thinking: false } };
+  return base;
+}
+
+// Pulls the text out of the three response shapes Workers AI models use.
+export function aiText(r) {
+  if (!r) return '';
+  if (typeof r.response === 'string') return r.response;
+  if (r.response && typeof r.response === 'object') return JSON.stringify(r.response);
+  const choice = r.choices?.[0]?.message?.content;
+  if (typeof choice === 'string') return choice;
+  if (typeof r.output_text === 'string') return r.output_text;
+  if (Array.isArray(r.output)) {
+    return r.output.filter((o) => o.type === 'message')
+      .flatMap((o) => o.content || []).map((c) => c.text || '').join('');
+  }
+  return '';
+}
+
+// Strips reasoning that some models leak into the answer.
+const stripThinking = (t) => t.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+
+async function runAI(env, prompt, maxTokens, only) {
   let lastErr;
-  for (const model of MODELS) {
+  for (const model of only ? [only] : MODELS) {
     try {
-      const r = await env.AI.run(model, {
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: maxTokens,
-        temperature: 0.3,
-      });
-      const res = r && r.response;
-      const text = typeof res === 'string' ? res : res ? JSON.stringify(res) : '';
-      if (text.trim()) return text.trim();
+      const raw = await env.AI.run(model, aiInput(model, prompt, maxTokens));
+      const text = stripThinking(aiText(raw));
+      if (text) return text;
+      if (only) throw new Error(`empty; raw=${JSON.stringify(raw).slice(0, 250)}`);
     } catch (e) {
       const msg = String((e && e.message) || e);
       // Daily free allocation used up: no point trying other models.
@@ -218,9 +250,14 @@ async function handleAsk(request, env) {
   if (!question) return json({ error: 'bad_request' }, 400);
   const ctx = { pending: clip(body.pending, 300), history: clip(body.history, 1200) };
   const prompt = buildPrompt(question, sanitizeProfile(body.profile), ctx);
+  // Model override is for local benchmarking only (ALLOW_MODEL_PARAM in .dev.vars, never in production).
+  const only = env.ALLOW_MODEL_PARAM === '1' && typeof body.model === 'string' ? body.model : undefined;
   try {
-    return json(splitSuggestions(await runAI(env, prompt, 700)));
+    const t0 = Date.now();
+    const out = splitSuggestions(await runAI(env, prompt, 700, only));
+    return json(only ? { ...out, ms: Date.now() - t0, promptChars: prompt.length } : out);
   } catch (e) {
+    if (only) return json({ error: (e && e.code) || 'upstream_error', detail: String((e && e.message) || e).slice(0, 300) }, 503);
     return json({ error: (e && e.code) || 'upstream_error' }, 503);
   }
 }

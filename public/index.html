@@ -39,10 +39,10 @@
         </span>
       </a>
       <nav class="tabs" role="tablist">
-        <button role="tab" data-view="chat" aria-selected="true">💬 שיחה</button>
-        <button role="tab" data-view="results" aria-selected="false">🎁 הזכויות שלי <span id="count-badge" class="badge" hidden></span></button>
+        <button role="tab" data-view="chat" aria-selected="true">💬 בדיקה</button>
+        <button role="tab" data-view="results" aria-selected="false">📋 התוכנית שלי <span id="count-badge" class="badge" hidden></span></button>
         <button role="tab" data-view="docs" aria-selected="false">📎 מסמכים <span id="docs-badge" class="badge soft" hidden></span></button>
-        <button role="tab" data-view="profile" aria-selected="false">👤 הפרטים שלי</button>
+        <button role="tab" data-view="profile" aria-selected="false">👤 פרטים</button>
       </nav>
     </div>
   </header>
@@ -50,36 +50,14 @@
   <main class="wrap">
     <!-- ───────── chat ───────── -->
     <section id="view-chat" class="view chat-layout">
-      <aside class="side" id="side" aria-label="ההתקדמות שלך">
-        <button class="side-toggle" id="side-toggle" aria-expanded="false">
-          <svg class="ring ring-sm" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" cx="18" cy="18" r="15.5"/></svg>
-          <span class="side-mini"><b class="js-pct">0%</b> · <span class="js-count">0</span> זכויות · <span class="js-total">₪0</span></span>
-          <span class="chev">▾</span>
-        </button>
-        <div class="side-body">
-          <div class="card progress-card">
-            <div class="progress-top">
-              <svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" cx="18" cy="18" r="15.5"/></svg>
-              <div>
-                <div class="kicker">התקדמות</div>
-                <div class="big js-pct">0%</div>
-                <div class="muted js-left"></div>
-              </div>
-            </div>
-            <ol class="stages" id="stages"></ol>
-          </div>
-          <div class="card wallet">
-            <div class="kicker">מה מצאנו עד עכשיו</div>
-            <div class="wallet-total"><span class="js-total">₪0</span></div>
-            <div class="muted"><span class="js-count">0</span> זכויות · שווי משוער של תשלומים ודאיים</div>
-            <ul class="found-list" id="found-list"></ul>
-            <button class="btn ghost full" data-go="results">לכל הזכויות ←</button>
-          </div>
-          <div class="card urgent-card" id="urgent-card" hidden>⏰ <b>שימו לב:</b> בקשות על 2023–2025 נסגרות ב-<b>31.12.2026</b>.</div>
-        </div>
-      </aside>
-
       <div class="chat-col">
+        <div class="statusbar" id="statusbar" hidden>
+          <div class="sb-top">
+            <span class="sb-step" id="sb-step"></span>
+            <button class="sb-found" data-go="results"><b class="js-total">₪0</b> · <span class="js-count">0</span> זכויות ←</button>
+          </div>
+          <div class="sb-track"><div class="sb-fill" id="sb-fill"></div></div>
+        </div>
         <div id="chat" class="chat" aria-live="polite"></div>
         <div class="composer-wrap">
           <div id="suggest" class="suggest" aria-label="הצעות לתשובה"></div>
