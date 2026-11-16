@@ -69,14 +69,15 @@ const BrowserTrack: React.FC = () => {
     [docEv.duration - 0.3, r(S.followup.from + S.followup.dur - 75)],
   ]);
   const f = useCurrentFrame();
-  const fast = f >= r(S.vision.from) && f < computeAt;
-  const speed = Math.round(((READ - 0.3 - UPLOAD - 9) * 30) / (computeAt - r(S.vision.from)));
+  const speed0 = ((READ - 0.3 - UPLOAD - 9) * 30) / (computeAt - r(S.vision.from));
+  const fast = speed0 >= 1.5 && f >= r(S.vision.from) && f < computeAt;
+  const speed = Math.round(speed0);
   const zoom = [
     { at: 0, x: 640, y: 360, scale: 1 },
     { at: 40, x: 640, y: 420, scale: 1.25 },
     { at: computeAt - 10, x: 640, y: 420, scale: 1.25 },
-    { at: computeAt + 15, x: 640, y: 170, scale: 1.55 },
-    { at: updateAt - 10, x: 640, y: 170, scale: 1.55 },
+    { at: computeAt + 15, x: 640, y: 200, scale: 1.5 },
+    { at: updateAt - 10, x: 640, y: 200, scale: 1.5 },
     { at: updateAt + 15, x: 640, y: 360, scale: 1 },
   ];
   return (

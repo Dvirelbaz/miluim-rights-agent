@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
 import { Background, Captions, Card, ease, H1, Kicker, Logo, Pill, Pop, Soundtrack, useSpring } from "../components/core";
-import { BrowserFrame, Cursor, Footage, Focus, footageToFrame, Phone } from "../components/media";
+import { BrowserFrame, Cursor, Footage, Focus, footageToFrame, Phone, Still } from "../components/media";
 import { Scene, segmentsFor } from "../components/scene";
 import { C, ltr, rubik, SITE_URL } from "../theme";
 import { buildTimeline, lineAt, SceneT } from "../timeline";
@@ -338,8 +338,10 @@ const Docs: React.FC<{ s: SceneT }> = ({ s }) => {
   const seg = segmentsFor([
     [Math.max(0, upload - 0.6), l1],
     [read - 0.3, l2],
-    [read + 3.6, s.dur],
+    [read + 0.42, l2 + 12],
   ]);
+  // then hold on the "עדכנתי אצלך" moment (doc-updated.png is that same frame)
+  const holdAt = l2 + 12;
   // the photo of the form flies into the browser
   const fly = ease(f, l1 - 18, l1 + 4);
   const photoIn = useSpring(6);
@@ -364,10 +366,18 @@ const Docs: React.FC<{ s: SceneT }> = ({ s }) => {
       </div>
       {f >= l1 - 12 ? (
         <div style={{ position: "absolute", left: 260, top: 36, opacity: Math.min(1, browserIn * 1.4), transform: `scale(${0.9 + 0.1 * browserIn})` }}>
-          <BrowserFrame width={1400} zoom={[{ at: 0, x: 640, y: 380, scale: 1.12 }]}>
+          <BrowserFrame
+            width={1400}
+            zoom={[
+              { at: 0, x: 640, y: 380, scale: 1.12 },
+              { at: holdAt, x: 640, y: 380, scale: 1.12 },
+              { at: holdAt + 20, x: 640, y: 210, scale: 1.45 },
+            ]}
+          >
             <Footage src="footage/doc.mp4" segments={seg} />
+            {f >= holdAt ? <Still src="stills/doc-updated.png" /> : null}
           </BrowserFrame>
-          {f >= l1 + 4 && f < l2 ? (
+          {f >= l1 + 4 && f < l2 && speed >= 1.5 ? (
             <div style={{ position: "absolute", top: 80, left: 40 }}>
               <Pill size={30} bg="rgba(19,16,58,.8)">⏩ ×{ltr(Math.round(speed))}</Pill>
             </div>
