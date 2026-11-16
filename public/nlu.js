@@ -41,6 +41,14 @@ const CHOICES = {
   spouseWork: [
     [/עצמאי|עצמאית|עסק/, 'self_employed'], [/לא עובד|לא עובדת|בבית|מובטל|אבטלה|חל"ת/, 'not_working'], [/שכיר|שכירה|עובד|עובדת/, 'employee'],
   ],
+  combat2025: [
+    [/תומך|תומכת|תו"?ל/, 'combat_support'], [/הגמ"?ר|הגנה מרחבית/, 'hagmar'],
+    [/עורף|עורפי|מטה|ג'?ובניק|משרד|לוגיסטיקה|אחר/, 'rear'], [/לוחם|לוחמת|קרבי|קרבית|לחימה/, 'combat'],
+  ],
+  combatLegacy: [
+    [/הגמ"?ר|הגנה מרחבית/, 'hagmar'], [/עורף|עורפי|מטה|ג'?ובניק|משרד|אחר/, 'rear'],
+    [/לוחם|לוחמת|קרבי|קדמי|תומך|תומכת|מערך לוחם/, 'combat'],
+  ],
   commanderRole: [
     // סמ"פ must be tested before מ"פ, and סמג"ד before מג"ד.
     [/סמ"?פ|מ"?מ\b|מפקד מחלקה/, 'samap_mm'], [/סמג"?ד|מ"?פ\b|מפקד פלוגה/, 'samagad_mp'], [/מג"?ד|מפקד גדוד/, 'magad'], [/^לא|אין|לוחם|לא מפקד/, 'none'],
@@ -79,7 +87,7 @@ export function parseAnswer(field, text) {
     return { unclear: true };
   }
   if (def.type === 'choice') {
-    if (field === 'tier' && /לא יודע|לא יודעת|לא בטוח/.test(t)) return { value: 'unknown' };
+    if (def.options.includes('unknown') && /לא יודע|לא יודעת|לא בטוח/.test(t)) return { value: 'unknown' };
     for (const [re, v] of CHOICES[field] || []) if (hb(re).test(t)) return { value: v };
     return { unclear: true };
   }

@@ -25,6 +25,15 @@ const hasKids14 = (p) => atLeast(p, 'kidsUnder14', 1, 'ילד עד גיל 14');
 const hasPartner = (p) => oneOf(p, 'partner', ['married', 'partner', 'ex_with_child'], 'בן/בת זוג (או גרוש/ה עם ילד משותף)');
 const spent = (p, key, label) => [Array.isArray(p.expenses) ? p.expenses.includes(key) : null, label, 'expenses'];
 const byTier = (p, table) => (known(p.tier) ? table[p.tier] : undefined);
+// Role answers: 'combat' | 'combat_support' | 'hagmar' | 'rear' | 'unknown' (true/false from older versions).
+const isCombat = (v) => v === true || v === 'combat';
+const combatCond = (p, field, label, supportCounts) => {
+  const v = p[field];
+  if (!known(v)) return [null, label, field];
+  if (isCombat(v)) return [true, label, field];
+  if (v === 'combat_support') return [supportCounts ? true : null, label, field];
+  return [false, label, field];
+};
 
 const KEREN_COMMON_DOCS = [
   'מספר תעודת זהות, שם ומייל כפי שמופיעים באתר המילואים (לטופס – לא לשלוח לנו)',
@@ -218,7 +227,8 @@ export const RIGHTS = [
     title: 'נקודות זיכוי במס הכנסה ללוחמי מילואים',
     category: 'tax', provider: 'רשות המסים', claim: 'apply',
     summary: 'לוחם/ת ששירת 30 ימים לפחות ב-2025 – נקודות זיכוי בשנת המס 2026 (30–39 ימים 0.5 נק\'; כל 5 ימים נוספים +0.25; 110+ ימים 4 נק\'). נקודה = 2,904 ₪ בשנה. שירות 2026 מזכה בשנת המס 2027.',
-    check: (p) => [atLeast(p, 'days2025', 30, '30 ימי מילואים ב-2025'), isTrue(p, 'combat2025', 'שירות כלוחם/תומך לחימה (לפי אישור צה"ל)')],
+    // Law: service "כלוחם" per army orders. For תומכי לחימה it depends on the IDF certificate → "possible".
+    check: (p) => [atLeast(p, 'days2025', 30, '30 ימי מילואים ב-2025'), combatCond(p, 'combat2025', 'שירות כלוחם לפי אישור צה"ל (תומכי לחימה – לברר מול מוקד 1111)', false)],
     amount: (p) => {
       const d = p.days2025;
       if (!known(d) || d < 30) return 'עד 4 נקודות (11,616 ₪ בשנה)';
@@ -509,7 +519,7 @@ export const RIGHTS = [
     title: 'מענק לבן/בת זוג עצמאי/ת של לוחם (4,800 / 6,500 ₪)',
     category: 'legacy', provider: 'קרן הסיוע', claim: 'apply',
     summary: 'המשרת במערך הלוחם עשה 120 ימי צו 8 (4,800 ₪) או 240 ימים (6,500 ₪) בין 7.10.23 ל-31.12.25, ובן/בת הזוג העצמאי/ת קיבל/ה פיצוי מהקרן על ירידת מחזורים.',
-    check: (p) => [isTrue(p, 'combatLegacy', 'מערך לוחם'), atLeast(p, 'tzav8Days', 120, '120 ימי צו 8'), oneOf(p, 'spouseWork', ['self_employed'], 'בן/בת זוג עצמאי/ת')],
+    check: (p) => [combatCond(p, 'combatLegacy', 'מערך לוחם', true), atLeast(p, 'tzav8Days', 120, '120 ימי צו 8'), oneOf(p, 'spouseWork', ['self_employed'], 'בן/בת זוג עצמאי/ת')],
     amount: (p) => (p.tzav8Days >= 240 ? '6,500 ₪' : '4,800 ₪'),
     steps: () => kerenSteps(L.kerenForm),
     documents: () => ['אישור ניכוי מס במקור (המענק חייב במס)', ...KEREN_COMMON_DOCS],
@@ -524,8 +534,8 @@ export const RIGHTS = [
     summary: '30 ימי צו 8 בין 7.10.23 ל-31.12.25. החזר על טיפולים רגשיים (פסיכולוגיה, CBT, אומנות, עיסוי, יוגה טיפולית, אימון ועוד) וזוגיים (ייעוץ זוגי, סדנאות, ריטריט). עם 60 ימים (30 מהם ב-2025) – "סיוע משולב" עד 2,500 ₪ ללוחם / 1,000 ₪ לאחרים. לוחמים עם 120 ימים – טיפול נפשי עד 5,280 ₪ (עם ילדים עד 18) או 3,600 ₪.',
     check: (p) => [atLeast(p, 'tzav8Days', 30, '30 ימי צו 8 בין 7.10.23 ל-31.12.25')],
     amount: (p) => {
-      if (p.combatLegacy && p.tzav8Days >= 120) return `טיפול נפשי עד ${(p.kidsUnder18 || 0) > 0 ? '5,280' : '3,600'} ₪ + סיוע רגשי/זוגי`;
-      if (p.tzav8Days >= 60) return `סיוע משולב עד ${p.combatLegacy ? '2,500' : '1,000'} ₪ (אם 30 ימים מתוכם ב-2025)`;
+      if (isCombat(p.combatLegacy) && p.tzav8Days >= 120) return `טיפול נפשי עד ${(p.kidsUnder18 || 0) > 0 ? '5,280' : '3,600'} ₪ + סיוע רגשי/זוגי`;
+      if (p.tzav8Days >= 60) return `סיוע משולב עד ${isCombat(p.combatLegacy) ? '2,500' : '1,000'} ₪ (אם 30 ימים מתוכם ב-2025)`;
       return 'לפי קבלות, בתקרות התקנון';
     },
     steps: () => kerenSteps(L.kerenTherapy),

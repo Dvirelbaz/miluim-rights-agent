@@ -5,6 +5,7 @@
 import { evaluate, nextField, eligibleInDisplayOrder, formatSummary, submissionPacket, isUrgent, progress, estimateValue, remainingFields, QUICK } from './engine.js';
 import { parseAnswer, looksLikeQuestion } from './nlu.js';
 import { extractText, maskSensitive, classify, quickFacts, ACCEPT } from './docs.js';
+import { periodsFromText, mergePeriods, updatesFromPeriods, describePeriods } from './service.js';
 import { FIELDS, OPTION_LABELS, TIER_LABEL } from './kb/fields.js';
 import { RIGHTS, CHECKED } from './kb/rights.js';
 import { SELF_EMPLOYED_DOCS } from './kb/forms.js';
@@ -52,7 +53,9 @@ function persist() {
 
 // ───────── labels ─────────
 function choiceLabel(field, o) {
-  if (field === 'tier') return o === 'unknown' ? 'לא יודע/ת' : `מדרג ${TIER_LABEL[o]}`;
+  if (o === 'unknown') return 'לא יודע/ת';
+  if (field === 'tier') return `מדרג ${TIER_LABEL[o]}`;
+  if (field === 'combatLegacy') return { combat: 'מערך לוחם', hagmar: 'הגמ"ר', rear: 'עורף / מטה' }[o];
   if (o === 'none') return field === 'partner' ? 'רווק/ה' : 'לא';
   return OPTION_LABELS[o] || o;
 }
@@ -122,6 +125,8 @@ function renderMsg(m) {
       case 'analysis': return analysisNode(m.data, m.name);
       case 'finish': return finishNode(m);
       case 'question': return questionNode(m);
+      case 'rights': return rightsNode(m);
+      case 'donecheck': return donecheckNode();
       case 'md': return el('div', { class: 'bubble' }, ...markdownLite(m.text));
       default: return el('div', { class: 'bubble' }, ...(m.q ? [m.pre ? `${m.pre}` : '', el('span', { class: 'q-text' }, m.text)] : [m.text]));
     }
@@ -280,7 +285,7 @@ function questionSuggestions(field) {
   else if (def.type === 'choice') items = def.options.map((o) => send(choiceLabel(field, o), o));
   else if (def.type === 'number') items = (NUMBER_CHIPS[field] || []).map((n) => send(String(n), n));
   else if (def.type === 'multi') return multiSuggestions(field);
-  if (def.type !== 'choice' || field !== 'tier') items.push({ label: 'לא יודע/ת', kind: 'q-skip', run: () => userAnswer('לא יודע/ת', field, { skip: true }) });
+  if (!def.options?.includes('unknown')) items.push({ label: 'לא יודע/ת', kind: 'q-skip', run: () => userAnswer('לא יודע/ת', field, { skip: true }) });
   for (const q of HELP[field] || []) items.push({ label: q, kind: 'q', run: () => onUserText(q) });
   if (history.length) items.push({ label: '↩ חזרה', kind: 'q-back', run: undo });
   return items;
@@ -304,7 +309,7 @@ function multiSuggestions(field) {
 }
 
 function afterFinishSuggestions() {
-  const firstApply = eligibleInDisplayOrder(profile).find((it) => it.right.claim === 'apply');
+  const firstApply = eligibleInDisplayOrder(profile).find((it) => it.right.claim === 'apply' && !isDone(it.right.id));
   const more = phase === 'quick' ? remainingFields(profile, 'all').length : 0;
   return [
     { label: '📋 לתוכנית שלי', kind: 'main', run: () => go('results') },
@@ -359,9 +364,18 @@ async function quickDone() {
   await typing('מסכמת', 700);
   addMsg(summaryCard(true));
   confetti();
+  await askDone();
   updateStatus();
   setSuggest(afterFinishSuggestions());
   $('#msg').placeholder = 'שאלו כל שאלה על הזכויות, או העלו מסמך 📎';
+}
+
+// After the summary: let the client tick what they already submitted, once.
+async function askDone() {
+  if (msgs.some((m) => m.type === 'donecheck')) return;
+  if (!eligibleInDisplayOrder(profile).some((it) => it.right.claim === 'apply')) return;
+  await typing(null, 400);
+  addMsg({ role: 'agent', type: 'donecheck' });
 }
 
 function startExtended() {
@@ -383,6 +397,7 @@ async function finish() {
     await typing('מסכמת את כל הזכויות', 700);
     addMsg(summaryCard(false));
     confetti();
+    await askDone();
   }
   updateStatus();
   setSuggest(afterFinishSuggestions());
@@ -593,34 +608,125 @@ async function analyzeFile(file) {
         note: 'ניתוח בסיסי לפי מילות מפתח.',
       };
     }
-    act.run(5);
+    // Update the answers automatically: service periods are counted here, other fields come from the AI.
+    act.run(5, 'מעדכנת את הפרטים שלך');
+    const periods = analysis.periods?.length ? analysis.periods : periodsFromText(masked.text);
+    profile._periods = mergePeriods(profile._periods, periods);
+    const { updates: dayUps, summary } = updatesFromPeriods(profile._periods, profile);
+    const aiUps = Object.fromEntries(Object.entries(analysis.updates || {})
+      .filter(([f]) => FIELDS[f] && !DAY_FIELDS.includes(f) && (profile[f] === undefined || profile[f] === null)));
+    const ups = { ...aiUps, ...dayUps };
+    const before = eligibleIds();
+    applyUpdates(ups);
     const eligible = eligibleIds();
+    const fresh = [...eligible].filter((id) => !before.has(id));
     const possible = new Set(evaluate(profile).possible.map((x) => x.right.id));
     const related = [...new Set([...(analysis.rightIds || []), ...(DOC_RIGHTS[guess.id] || [])])]
       .filter((id) => eligible.has(id) || possible.has(id)).slice(0, 5);
     analysis = { ...analysis, icon: guess.icon, rightIds: related };
-    await sleep(300);
-    act.done('✓ סיימתי לנתח');
+    act.done('✓ קראתי את המסמך ועדכנתי');
     addMsg({ role: 'agent', type: 'analysis', data: analysis, name: file.name });
     docs.unshift({ id: Date.now(), name: file.name, at: new Date().toISOString(), analysis });
     save(KEYS.docs, docs.slice(0, 30));
     renderDocs();
-    renderResults();
 
-    const updates = Object.entries(analysis.updates || {}).filter(([f, v]) => FIELDS[f] && profile[f] !== v);
-    const sugg = [];
-    for (const [f, v] of updates) {
-      sugg.push({ label: `✔ לעדכן ${FIELDS[f].label}: ${valueLabel(f, v)}`, kind: 'main', run: () => userAnswer(`עדכון לפי המסמך: ${FIELDS[f].label} = ${valueLabel(f, v)}`, f, { value: v }) });
+    // What changed, in plain words.
+    const lines = [];
+    if (periods.length) lines.push(`זיהיתי ${periods.length === 1 ? 'תקופת שירות אחת' : `${periods.length} תקופות שירות`}: ${describePeriods(periods).join(' · ')}`);
+    if (Object.keys(ups).length) {
+      lines.push('', '**עדכנתי אצלך:**', ...Object.entries(ups).map(([f, v]) => `- ${FIELDS[f].label}: ${valueLabel(f, v)}`));
+    } else if (periods.length) {
+      lines.push('', 'הפרטים שלך כבר כוללים את הימים האלה (או יותר), אז לא שיניתי כלום.');
     }
-    for (const id of related.filter((x) => eligible.has(x)).slice(0, 2)) {
-      const r = RIGHTS.find((x) => x.id === id);
-      if (r.claim === 'apply') sugg.push({ label: `📝 להכין: ${r.title}`, run: () => openRight(id, true) });
-    }
-    if (updates.length) await say(`מצאתי במסמך פרטים שאפשר לעדכן אצלך – רוצה שאעדכן?`);
-    setSuggest(sugg.length ? [...sugg, ...(pending ? questionSuggestions(pending) : afterFinishSuggestions())] : (pending ? questionSuggestions(pending) : afterFinishSuggestions()));
+    if (periods.length && summary.byYear[2026]) lines.push('', 'אישור שירות (כמו טופס 3010) מכסה בדרך כלל קריאה אחת – אם עשית עוד מילואים, אפשר להעלות גם את שאר הטפסים ואחבר את הכל.');
+    if (fresh.length) lines.push('', `✨ בזכות המסמך נפתחו ${fresh.length} זכויות חדשות.`);
+    if (lines.length) addMsg({ role: 'agent', type: 'md', text: lines.join('\n') });
+
+    // The rights as they stand now, then any questions still needed.
+    if (evaluate(profile).eligible.length) addMsg(rightsSnapshot());
+    await continueAfterDocument();
   } finally {
     busy = false;
   }
+}
+
+const DAY_FIELDS = ['days2026', 'days2025', 'maxStreak2026', 'tzav8Days', 'tzav8MaxStreak'];
+
+// Sets answers that came from a document, as if the client had answered them.
+function applyUpdates(ups) {
+  for (const [f, v] of Object.entries(ups)) {
+    profile[f] = v;
+    profile._skipped = (profile._skipped || []).filter((x) => x !== f);
+    history = history.filter((h) => h.field !== f);
+    history.push({ field: f, value: v, skipped: false, src: 'doc' });
+  }
+  persist();
+  renderResults();
+  updateStatus();
+}
+
+async function continueAfterDocument() {
+  const next = editing || nextField(profile, phase);
+  if (next) {
+    const left = phase === 'quick' ? remainingFields(profile, 'quick').length : remainingFields(profile, 'all').length;
+    await say(left > 1 ? `כדי להשלים את התמונה אני צריכה עוד ${left} פרטים קצרים 👇` : 'עוד פרט אחד ואני מסיימת 👇');
+    pending = null;
+    return askNext();
+  }
+  pending = null;
+  updateStatus();
+  if (!msgs.some((m) => m.type === 'donecheck')) addMsg({ role: 'agent', type: 'donecheck' });
+  setSuggest(afterFinishSuggestions());
+}
+
+// A snapshot of the plan for the chat: urgent / to submit / automatic, with amounts.
+function rightsSnapshot() {
+  const list = eligibleInDisplayOrder(profile);
+  const pick = (f) => list.filter(f).map((it) => ({ id: it.right.id, title: it.right.title, amount: it.amount.replace(/^הערכה: /, '') }));
+  return {
+    role: 'agent', type: 'rights',
+    total: list.reduce((s, it) => s + estimateValue(it), 0),
+    count: list.length,
+    groups: [
+      ['⏰ דחוף', pick((it) => isUrgent(it) && !isDone(it.right.id))],
+      ['📝 להגיש', pick((it) => !isUrgent(it) && it.right.claim === 'apply' && !isDone(it.right.id))],
+      ['💰 יגיע לבד', pick((it) => it.right.claim === 'auto')],
+    ].filter(([, items]) => items.length),
+  };
+}
+
+function rightsNode(m) {
+  return el('div', { class: 'bubble wide rights-card' },
+    el('div', { class: 'rc-head' }, el('b', {}, `מגיעות לך ${m.count} זכויות`), el('span', { class: 'rc-total' }, ils(m.total))),
+    m.groups.map(([title, items]) => el('div', { class: 'rc-group' },
+      el('div', { class: 'rc-title' }, title),
+      el('ul', {}, items.slice(0, 6).map((it) => el('li', {}, el('button', { class: 'rc-item', onclick: () => openRight(it.id, false) }, it.title), el('span', {}, it.amount)))),
+      items.length > 6 ? el('div', { class: 'muted' }, `ועוד ${items.length - 6}…`) : null)),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary sm', onclick: () => go('results') }, '📋 לתוכנית המלאה')));
+}
+
+// ───────── "what did I already do" ─────────
+const isDone = (id) => ['done', 'submitted', 'paid'].includes(track[id]?.status);
+function setDone(id, done) {
+  (track[id] ||= {}).status = done ? 'done' : '';
+  save(KEYS.track, track);
+  renderResults();
+}
+
+function donecheckNode() {
+  const items = eligibleInDisplayOrder(profile).filter((it) => it.right.claim === 'apply');
+  if (!items.length) return el('div', { class: 'bubble' }, 'אין בקשות שצריך להגיש – כל מה שמגיע לך משולם אוטומטית 🎉');
+  return el('div', { class: 'bubble wide donecheck' },
+    el('div', { class: 'q-kicker' }, 'שלב אחרון'),
+    el('div', { class: 'q-title' }, 'יש משהו שכבר הגשת או קיבלת?'),
+    el('div', { class: 'q-hint' }, 'סמן/י – וזה יוצא מהתוכנית שלך. אפשר לשנות בכל רגע.'),
+    el('ul', { class: 'dc-list' }, items.map((it) => {
+      const cb = el('input', { type: 'checkbox' });
+      cb.checked = isDone(it.right.id);
+      cb.addEventListener('change', () => { setDone(it.right.id, cb.checked); if (!pending) setSuggest(afterFinishSuggestions()); });
+      return el('li', {}, el('label', {}, cb, el('span', {}, `${iconFor(it.right)} ${it.right.title}`)));
+    })),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: () => go('results') }, '✓ סיימתי – לתוכנית שלי')));
 }
 
 // ───────── status bar ─────────
@@ -686,12 +792,15 @@ function renderResults() {
   const res = evaluate(profile);
   const list = eligibleInDisplayOrder(profile);
   const total = list.reduce((s, it) => s + estimateValue(it), 0);
-  const urgent = list.filter((it) => isUrgent(it));
-  const apply = list.filter((it) => it.right.claim === 'apply' && !isUrgent(it));
+  // Anything the client marked as already submitted/received leaves the work sections.
+  const open = (it) => !(it.right.claim === 'apply' && isDone(it.right.id));
+  const urgent = list.filter((it) => isUrgent(it) && open(it));
+  const apply = list.filter((it) => it.right.claim === 'apply' && !isUrgent(it) && open(it));
   const auto = list.filter((it) => it.right.claim === 'auto');
   const info = list.filter((it) => !isUrgent(it) && ['info', 'auto_or_apply'].includes(it.right.claim));
-  const toSubmit = [...urgent, ...apply].filter((it) => it.right.claim === 'apply');
-  const submitted = toSubmit.filter((it) => ['submitted', 'paid'].includes(track[it.right.id]?.status)).length;
+  const handled = list.filter((it) => !open(it));
+  const toSubmit = list.filter((it) => it.right.claim === 'apply');
+  const submitted = handled.length;
   const summaryText = formatSummary(profile);
 
   root.append(el('div', { class: 'card res-hero' },
@@ -729,6 +838,16 @@ function renderResults() {
   if (info.length) {
     root.append(section('ℹ️ טוב לדעת', null, info.map((it, i) => rightCard(it, i, false))));
   }
+  if (!urgent.length && !apply.length && toSubmit.length) {
+    root.prepend(el('div', { class: 'card all-done' }, '🎉 סימנת שהגשת את כל הבקשות. נשאר רק לחכות לתשובות – ולוודא שחשבון הבנק מעודכן.'));
+  }
+  if (handled.length) {
+    root.append(el('details', { class: 'card handled' },
+      el('summary', {}, el('b', {}, `✅ כבר טיפלת (${handled.length})`)),
+      el('ul', { class: 'auto-list' }, handled.map((it) => el('li', {},
+        el('span', {}, `${iconFor(it.right)} ${it.right.title}`),
+        el('button', { class: 'btn link', onclick: () => { setDone(it.right.id, false); toast('הוחזר לתוכנית'); } }, '↩ להחזיר לתוכנית'))))));
+  }
 
   const maybe = res.possible.filter((it) => it.right.kind !== 'expense');
   const more = remainingFields(profile, 'all').length;
@@ -753,7 +872,7 @@ function rightCard(it, i, actionable = false) {
       el('span', { class: 'tag' }, r.provider),
       r.claim === 'auto' ? el('span', { class: 'tag auto' }, 'אוטומטי') : r.claim === 'apply' ? el('span', { class: 'tag' }, 'צריך להגיש') : null,
       r.urgent ? el('span', { class: 'tag urgent' }, 'עד 31.12.2026') : null,
-      t.status ? el('span', { class: 'tag status' }, { collecting: 'אוסף מסמכים', submitted: 'הוגש', paid: 'התקבל ✔' }[t.status]) : null));
+      isDone(r.id) ? el('span', { class: 'tag status' }, '✅ טופל') : t.status === 'collecting' ? el('span', { class: 'tag status' }, 'בתהליך') : null));
   head.addEventListener('click', () => {
     const open = body.hidden;
     body.hidden = !open;
@@ -765,6 +884,7 @@ function rightCard(it, i, actionable = false) {
     submissionPacket(r, profile)
       ? el('button', { class: 'btn primary sm', onclick: () => openRight(r.id, true) }, '📝 הכנת הטופס')
       : el('button', { class: 'btn primary sm', onclick: () => openRight(r.id, false) }, '👀 מה צריך לעשות'),
+    el('button', { class: 'btn ghost sm', onclick: () => { setDone(r.id, true); toast(`✅ <b>${escapeHtml(r.title)}</b> יצא מהתוכנית`); } }, '✓ כבר הגשתי'),
     el('span', { class: 'muted' }, `📅 ${r.deadline}`)) : null;
   return el('article', { class: 'right card', id: `r-${r.id}`, style: `animation-delay:${Math.min(i, 8) * 50}ms` }, head, cta, body);
 }
@@ -807,15 +927,9 @@ function fillBody(body, it) {
     })));
   }
   if (r.claim === 'apply') {
-    const sel = el('select', {}, ...[['', 'עוד לא התחלתי'], ['collecting', 'אוסף/ת מסמכים'], ['submitted', 'הגשתי'], ['paid', 'התקבל ✔']].map(([v, l]) => el('option', { value: v }, l)));
-    sel.value = t.status || '';
-    sel.addEventListener('change', () => {
-      (track[r.id] ||= {}).status = sel.value;
-      save(KEYS.track, track);
-      if (sel.value === 'paid') confetti();
-      toast(sel.value ? `עודכן: <b>${escapeHtml(sel.selectedOptions[0].text)}</b>` : 'עודכן');
-    });
-    body.append(el('label', { class: 'status-row' }, 'מה המצב?', sel));
+    body.append(el('div', { class: 'status-row' }, isDone(r.id)
+      ? el('button', { class: 'btn ghost', onclick: () => { setDone(r.id, false); toast('הוחזר לתוכנית'); } }, '↩ עוד לא הגשתי – להחזיר לתוכנית')
+      : el('button', { class: 'btn ghost', onclick: () => { setDone(r.id, true); confetti(); toast(`✅ <b>${escapeHtml(r.title)}</b> יצא מהתוכנית`); } }, '✓ הגשתי / קיבלתי – להוציא מהתוכנית')));
   }
   if (r.notes) body.append(el('p', { class: 'note' }, `⚠️ ${r.notes}`));
   body.append(el('details', { class: 'sources' }, el('summary', {}, 'מקורות'),

@@ -69,12 +69,13 @@ export const FIELDS = {
     short: "כמה ימי צו 8 עשית במלחמה?",
     hint: "בין 7.10.23 ל-31.12.25 · ההגשה עליהם נסגרת ב-31.12.26",
   },
+  // Keren regulations (2023–2025) and the 2025 payments split service by מערך: לוחם / הגמ"ר / עורפי.
   combatLegacy: {
-    priority: 9, type: 'bool',
-    label: 'מערך לוחם ב-2023–2025',
-    question: 'בתקופה 2023–2025 שירתת במערך הלוחם?',
-    short: "שירתת במערך הלוחם ב-2023–2025?",
-    hint: "",
+    priority: 9, type: 'choice', options: ['combat', 'hagmar', 'rear', 'unknown'],
+    label: 'מערך בשירות 2023–2025',
+    question: 'באיזה מערך שירתת בצו 8 בין 2023 ל-2025?',
+    short: "באיזה מערך שירתת ב-2023–2025?",
+    hint: "מערך לוחם = יחידה קדמית, כולל תומכי לחימה בה. ההגדרה הרשמית לפי צה\"ל.",
   },
   days2025: {
     priority: 10, type: 'number',
@@ -83,12 +84,13 @@ export const FIELDS = {
     short: "כמה ימי מילואים עשית ב-2025?",
     hint: "קובע נקודות זיכוי במס ב-2026",
   },
+  // Tax credit points (סעיף 39ב) are for service "כלוחם" per army orders, confirmed by an IDF certificate.
   combat2025: {
-    priority: 10.5, type: 'bool',
-    label: 'לוחם/תומך לחימה ב-2025',
-    question: 'ב-2025 שירתת כלוחם/ת או תומך/ת לחימה (לפי אישור צה"ל)?',
-    short: "ב-2025 היית לוחם/ת או תומך/ת לחימה?",
-    hint: "לפי אישור צה\"ל",
+    priority: 10.5, type: 'choice', options: ['combat', 'combat_support', 'hagmar', 'rear', 'unknown'],
+    label: 'תפקיד במילואים ב-2025',
+    question: 'מה היה התפקיד שלך במילואים ב-2025?',
+    short: "מה היה התפקיד שלך במילואים ב-2025?",
+    hint: "נקודות הזיכוי במס ניתנות ללוחמים לפי אישור צה\"ל",
   },
   tzav8MaxStreak: {
     priority: 11, type: 'number',
@@ -170,5 +172,6 @@ export const OPTION_LABELS = {
   samap_mm: 'סמ"פ/מ"מ', unknown: 'לא ידוע', babysitter: 'בייביסיטר', homeRepair: 'בעל מקצוע לבית',
   camps: 'קייטנות', moved: 'מעבר דירה', pets: 'פנסיון לחיות', equipment: 'נזק לציוד אישי',
   vehicle: 'מצבר/פנצ\'ר', road6: 'כביש 6', flights: 'טיסה/חופשה שבוטלה', therapy: 'טיפול רגשי',
-  tutoring: 'שיעורים פרטיים',
+  tutoring: 'שיעורים פרטיים', combat: 'לוחם/ת', combat_support: 'תומך/ת לחימה', hagmar: 'הגמ"ר',
+  rear: 'עורף / מטה / תפקיד אחר',
 };

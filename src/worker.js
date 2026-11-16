@@ -129,10 +129,12 @@ export function buildAnalyzePrompt(docText, guess, p) {
     '{"docType": "אחד מ: ' + DOC_TYPES.join(' / ') + '", "summary": "משפט אחד מה המסמך", ' +
       '"facts": [{"label": "...", "value": "..."}], "rightIds": ["id", ...], ' +
       '"conclusions": ["מסקנה קצרה ומעשית", ...], "issues": ["בעיה אפשרית במסמך", ...], ' +
-      '"updates": {"days2026": מספר, "days2025": מספר, "maxStreak2026": מספר, "kidsUnder14": מספר, "isStudent": true/false, "employment": "employee|self_employed|both|unemployed|student_only"}}',
+      '"periods": [{"from": "DD/MM/YYYY", "to": "DD/MM/YYYY", "days": מספר, "tzav8": true/false/null}], ' +
+      '"updates": {"kidsUnder14": מספר, "isStudent": true/false, "employment": "employee|self_employed|both|unemployed|student_only"}}',
     'כללים: facts – עד 6 עובדות (תאריכים, סכומים, ימים, שם המנפיק – לא מספרי זהות). rightIds – רק מתוך הרשימה למטה, זכויות שהמסמך יכול לשמש כאסמכתא עבורן. ' +
       'conclusions – עד 4, למשל "המסמך מתאים לבקשת X", "חסר עוד Y". issues – למשל תאריך מחוץ לתקופת השירות, לא על שם המשרת, חסרה חתימה. ' +
-      'updates – רק שדות שהמסמך מראה בבירור; אחרת השאר אובייקט ריק. אל תמציא.',
+      'periods – אם זה אישור שירות מילואים (למשל טופס 3010 או אישור שמ"פ): כל תקופת שירות שמופיעה, עם תאריך התחלה וסיום כפי שכתוב, מספר הימים אם כתוב, ו-tzav8=true רק אם כתוב צו 8 / סעיף 8 / שירות חירום (false אם כתוב סוג אחר, null אם לא כתוב). אחרת רשימה ריקה. ' +
+      'updates – רק שדות שהמסמך מראה בבירור; אחרת השאר אובייקט ריק. את ימי השירות אל תסכם – רק periods. אל תמציא.',
     '',
     `זיהוי ראשוני לפי מילות מפתח: ${guess}`,
     `פרטי המשרת: ${profileText(p) || 'לא מולאו'}`,
@@ -159,8 +161,21 @@ export function cleanAnalysis(data) {
     rightIds: Array.isArray(data.rightIds) ? data.rightIds.filter((id) => ids.has(id)).slice(0, 6) : [],
     conclusions: strList(data.conclusions, 4),
     issues: strList(data.issues, 4),
+    periods: cleanPeriods(data.periods),
     updates: sanitizeProfile(data.updates),
   };
+}
+
+// Service periods as the model read them; totals are computed in the browser, not by the model.
+const DATE = /^\d{1,2}[./-]\d{1,2}[./-](?:20)?\d{2}$/;
+export function cleanPeriods(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((x) => x && DATE.test(String(x.from).trim()) && DATE.test(String(x.to).trim())).slice(0, 40).map((x) => ({
+    from: String(x.from).trim(),
+    to: String(x.to).trim(),
+    days: Number.isFinite(Number(x.days)) && Number(x.days) > 0 && Number(x.days) <= 400 ? Math.round(Number(x.days)) : null,
+    tzav8: x.tzav8 === true ? true : x.tzav8 === false ? false : null,
+  }));
 }
 
 export function parseJSON(text) {
