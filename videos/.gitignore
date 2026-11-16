@@ -1,0 +1,8 @@
+node_modules/
+build/
+out/
+.cache/
+public/audio/
+public/footage/*.webm
+*.log
+.env
