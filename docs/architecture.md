@@ -2,6 +2,8 @@
 
 מעודכן ל-16.11.2026. גרסה מלאה עם תרשים: [מסמך הארכיטקטורה](https://claude.ai/artifact/4f9RqEiTmYWAr59QcvWhmS).
 
+English version: [Architecture – Reservist Rights Agent](https://claude.ai/artifact/48gqRMmJL1mUkjkLNkSo33).
+
 **בקצרה:** השיחה, מנוע הזכאות והזיכרון רצים בדפדפן. השרת (Cloudflare Worker) מגיש את האתר ומתווך ל-AI חינמי (Workers AI) בשלוש נקודות קצה. אין מסד נתונים; את הבקשות המשתמש מגיש בעצמו בטפסים הרשמיים.
 
 ```
