@@ -43,3 +43,15 @@ test('role question: combat qualifies for tax points, combat support is "possibl
   assert.deepEqual(parseAnswer('combat2025', 'תומך לחימה'), { value: 'combat_support' });
   assert.deepEqual(parseAnswer('combatLegacy', 'תומך לחימה'), { value: 'combat' });
 });
+
+test('a summary range on a 3010 is not counted as continuous service', async () => {
+  const { isRange } = await import('../public/service.js');
+  const range = { from: '07/10/2023', to: '16/11/2026', days: null, tzav8: null };
+  assert.equal(isRange(range), true);
+  assert.equal(isRange({ from: '07/10/2023', to: '16/11/2026', days: 210, tzav8: null }), true);
+  assert.equal(isRange({ from: '07/10/2023', to: '20/01/2024', days: null, tzav8: true }), false); // long war call-up
+  const s = summarizePeriods([range, { from: '05/01/2026', to: '28/01/2026', days: 24, tzav8: null }]);
+  assert.equal(s.byYear[2026], 24);
+  assert.equal(s.byYear[2024], undefined);
+  assert.equal(s.ranges.length, 1);
+});

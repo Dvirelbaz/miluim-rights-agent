@@ -36,6 +36,14 @@ export function mergePeriods(existing = [], added = []) {
 }
 
 const overlap = (a, b, from, to) => Math.max(0, Math.floor((Math.min(b, to) - Math.max(a, from)) / DAY) + 1);
+const spanDays = (p) => Math.floor((parseDate(p.to) - parseDate(p.from)) / DAY) + 1;
+
+// A summary range (e.g. "7.10.23–16.11.26" on a 3010 listing several call-ups) is not continuous
+// service: counting its calendar days would wildly overstate. Such ranges are reported, not counted.
+export function isRange(p) {
+  const span = spanDays(p);
+  return p.days ? span > p.days * 1.5 + 2 : span > 180;
+}
 
 // Totals per year, longest streak in 2026, and צו 8 days in the war period.
 export function summarizePeriods(periods) {
@@ -44,7 +52,8 @@ export function summarizePeriods(periods) {
   let tzav8Days = 0;
   let tzav8MaxStreak = 0;
   let tzav8Known = false;
-  for (const p of periods) {
+  const ranges = periods.filter(isRange);
+  for (const p of periods.filter((x) => !isRange(x))) {
     const a = parseDate(p.from);
     const b = parseDate(p.to);
     const span = Math.floor((b - a) / DAY) + 1;
@@ -63,7 +72,7 @@ export function summarizePeriods(periods) {
       tzav8MaxStreak = Math.max(tzav8MaxStreak, d);
     }
   }
-  return { byYear, maxStreak2026, tzav8Days, tzav8MaxStreak, tzav8Known, count: periods.length };
+  return { byYear, maxStreak2026, tzav8Days, tzav8MaxStreak, tzav8Known, count: periods.length - ranges.length, ranges };
 }
 
 // Answers to set. Day counts never go down: a single 3010 covers one call-up, so an earlier,

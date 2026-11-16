@@ -5,7 +5,7 @@
 import { evaluate, nextField, eligibleInDisplayOrder, formatSummary, submissionPacket, isUrgent, progress, estimateValue, remainingFields, QUICK } from './engine.js';
 import { parseAnswer, looksLikeQuestion } from './nlu.js';
 import { extractText, maskSensitive, classify, quickFacts, ACCEPT } from './docs.js';
-import { periodsFromText, mergePeriods, updatesFromPeriods, describePeriods } from './service.js';
+import { periodsFromText, mergePeriods, updatesFromPeriods, describePeriods, isRange } from './service.js';
 import { FIELDS, OPTION_LABELS, TIER_LABEL } from './kb/fields.js';
 import { RIGHTS, CHECKED } from './kb/rights.js';
 import { SELF_EMPLOYED_DOCS } from './kb/forms.js';
@@ -632,7 +632,11 @@ async function analyzeFile(file) {
 
     // What changed, in plain words.
     const lines = [];
-    if (periods.length) lines.push(`זיהיתי ${periods.length === 1 ? 'תקופת שירות אחת' : `${periods.length} תקופות שירות`}: ${describePeriods(periods).join(' · ')}`);
+    const counted = periods.filter((p) => !isRange(p));
+    if (counted.length) lines.push(`זיהיתי ${counted.length === 1 ? 'תקופת שירות אחת' : `${counted.length} תקופות שירות`}: ${describePeriods(counted).join(' · ')}`);
+    for (const r of periods.filter(isRange)) {
+      lines.push(`בטופס מופיע טווח כולל ${describePeriods([r])[0]} – זה לא שירות רצוף, ולכן לא אחלק אותו לשנים לבד. אשאל אותך כמה ימים היו בכל שנה.`);
+    }
     if (Object.keys(ups).length) {
       lines.push('', '**עדכנתי אצלך:**', ...Object.entries(ups).map(([f, v]) => `- ${FIELDS[f].label}: ${valueLabel(f, v)}`));
     } else if (periods.length) {
