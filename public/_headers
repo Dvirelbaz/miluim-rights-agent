@@ -1,0 +1,4 @@
+# Always revalidate (ETag) so a new deploy reaches every visitor immediately – without this,
+# browsers kept running cached JS modules after an update.
+/*
+  Cache-Control: no-cache

@@ -168,14 +168,44 @@ export function cleanAnalysis(data) {
 
 // Service periods as the model read them; totals are computed in the browser, not by the model.
 const DATE = /^\d{1,2}[./-]\d{1,2}[./-](?:20)?\d{2}$/;
+const dateValue = (s) => {
+  const [d, m, y] = String(s).trim().split(/[./-]/).map(Number);
+  return Date.UTC(y < 100 ? 2000 + y : y, m - 1, d);
+};
+
 export function cleanPeriods(list) {
   if (!Array.isArray(list)) return [];
-  return list.filter((x) => x && DATE.test(String(x.from).trim()) && DATE.test(String(x.to).trim())).slice(0, 40).map((x) => ({
-    from: String(x.from).trim(),
-    to: String(x.to).trim(),
-    days: Number.isFinite(Number(x.days)) && Number(x.days) > 0 && Number(x.days) <= 400 ? Math.round(Number(x.days)) : null,
-    tzav8: x.tzav8 === true ? true : x.tzav8 === false ? false : null,
-  }));
+  return list.filter((x) => x && DATE.test(String(x.from).trim()) && DATE.test(String(x.to).trim())).slice(0, 40).map((x) => {
+    let from = String(x.from).trim();
+    let to = String(x.to).trim();
+    // Right-to-left tables often get the columns swapped: the earlier date is always the start.
+    if (dateValue(from) > dateValue(to)) [from, to] = [to, from];
+    return {
+      from,
+      to,
+      days: Number.isFinite(Number(x.days)) && Number(x.days) > 0 && Number(x.days) <= 400 ? Math.round(Number(x.days)) : null,
+      tzav8: x.tzav8 === true ? true : x.tzav8 === false ? false : null,
+    };
+  });
+}
+
+// A call-up row is consistent when its day count fits its dates (continuous service; a little
+// slack for half days).
+export function rowConsistent(p) {
+  if (!p.days) return true;
+  const span = Math.round((dateValue(p.to) - dateValue(p.from)) / 86400000) + 1;
+  return p.days <= span + 1 && p.days >= span - Math.max(2, Math.round(span * 0.15));
+}
+
+// How well a reading agrees with itself: rows vs their dates, and the printed total vs the sum.
+export function periodsScore(periods, totalDays) {
+  const sum = periods.reduce((s, p) => s + (p.days || 0), 0);
+  const consistent = periods.filter(rowConsistent).length;
+  const totalOk = !totalDays || Math.abs(sum - totalDays) <= 2;
+  return {
+    score: consistent * 2 + (totalDays && totalOk ? 10 : 0) - (periods.length - consistent) * 3,
+    trusted: periods.length > 0 && consistent === periods.length && totalOk,
+  };
 }
 
 export function parseJSON(text) {
@@ -210,6 +240,66 @@ async function handleAnalyze(request, env) {
   } catch (e) {
     return json({ error: (e && e.code) || 'upstream_error' }, 503);
   }
+}
+
+// ───────── reading service periods straight from an image (form 3010 etc.) ─────────
+// Hebrew OCR of a photographed table is too noisy to find the dates, so a vision model looks at
+// the picture itself. The browser blacks out ID/phone numbers before sending; nothing is stored.
+const VISION_MODELS = [
+  '@cf/google/gemma-4-26b-a4b-it',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
+  '@cf/mistralai/mistral-small-3.1-24b-instruct',
+];
+
+// (Not exported: a Worker's main module may only export handlers and functions.)
+const VISION_PROMPT = [
+  'זו תמונה של מסמך צבאי ישראלי בעברית – בדרך כלל "אישור על שירות מילואים" (טופס 3010) או אישור שמ"פ.',
+  'משימה: קרא את טבלת תקופות השירות. לכל שורה בטבלה (כל סבב/קריאה) החזר תאריך התחלה, תאריך סיום ומספר ימים כפי שכתובים.',
+  'שים לב: המסמך מימין לשמאל; העמודה "מתאריך" היא ההתחלה ו"עד תאריך" הסיום. אם שני תאריכים בשורה – המוקדם הוא ההתחלה.',
+  'tzav8: true רק אם בשורה כתוב צו 8 / סעיף 8 / חירום; false אם כתוב סוג אחר (אימון, תעסוקה מבצעית, צו 9 וכו\'); null אם לא כתוב.',
+  'אל תמציא שורות. אל תחזיר טווח כולל של כל התקופות – רק את השורות עצמן. אם מופיע סה"כ ימים, החזר אותו ב-totalDays.',
+  'ענה ב-JSON תקין בלבד, בלי טקסט נוסף, במבנה:',
+  '{"docType": "טופס 3010 / אישור שמ\\"פ / אחר", "periods": [{"from": "DD/MM/YYYY", "to": "DD/MM/YYYY", "days": מספר או null, "type": "סוג השירות כפי שכתוב או null", "tzav8": true/false/null}], "totalDays": מספר או null}',
+].join('\n');
+
+const DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const publicReading = (b, only) => ({ periods: b.periods, docType: b.docType, totalDays: b.totalDays, trusted: b.trusted, ...(only ? { model: b.model } : {}) });
+
+async function handleReadService(request, env) {
+  if (!env.AI) return json({ error: 'not_configured' }, 500);
+  let body;
+  try { body = await readBody(request, 4_500_000); } catch (e) { return json({ error: e.message }, e.status); }
+  const image = String(body.image || '');
+  if (!DATA_URL.test(image)) return json({ error: 'bad_request' }, 400);
+  const only = env.ALLOW_MODEL_PARAM === '1' && typeof body.model === 'string' ? body.model : undefined;
+  let lastErr;
+  let best = null;
+  // Readings vary between runs, so Gemma gets a second look before falling back to other models.
+  const attempts = only ? [only] : [VISION_MODELS[0], VISION_MODELS[0], ...VISION_MODELS.slice(1)];
+  for (const model of attempts) {
+    try {
+      const r = await env.AI.run(model, {
+        messages: [{ role: 'user', content: [{ type: 'text', text: VISION_PROMPT }, { type: 'image_url', image_url: { url: image } }] }],
+        max_tokens: /gemma-4/.test(model) ? 3500 : 1500,
+        temperature: 0,
+        ...(/gemma-4/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+      });
+      const data = parseJSON(stripThinking(aiText(r)));
+      const periods = cleanPeriods(data?.periods);
+      const totalDays = Number.isFinite(Number(data?.totalDays)) && Number(data.totalDays) > 0 ? Number(data.totalDays) : null;
+      const { score, trusted } = periodsScore(periods, totalDays);
+      const reading = { periods, docType: clip(data?.docType, 40), totalDays, score, trusted, model };
+      if (!best || reading.score > best.score) best = reading;
+      // Stop as soon as every row fits its dates and the rows add up to the printed total.
+      if (only || trusted) break;
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (/4006|neuron|allocation|quota|limit/i.test(msg)) return best?.periods.length ? json(publicReading(best, only)) : json({ error: 'busy' }, 503);
+      lastErr = msg;
+    }
+  }
+  if (best && (best.periods.length || only)) return json(publicReading(best, only));
+  return json({ error: 'no_periods', ...(env.ALLOW_MODEL_PARAM === '1' && lastErr ? { detail: lastErr.slice(0, 300) } : {}) }, 422);
 }
 
 // gpt-oss models take the OpenAI Responses format; the rest take chat messages.
@@ -283,6 +373,10 @@ export default {
     if (url.pathname === '/api/ask') {
       if (request.method !== 'POST') return json({ error: 'bad_request' }, 405);
       return handleAsk(request, env);
+    }
+    if (url.pathname === '/api/read-service') {
+      if (request.method !== 'POST') return json({ error: 'bad_request' }, 405);
+      return handleReadService(request, env);
     }
     if (url.pathname === '/api/analyze') {
       if (request.method !== 'POST') return json({ error: 'bad_request' }, 405);

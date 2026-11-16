@@ -55,3 +55,22 @@ test('a summary range on a 3010 is not counted as continuous service', async () 
   assert.equal(s.byYear[2024], undefined);
   assert.equal(s.ranges.length, 1);
 });
+
+test('redaction hides IDs and labeled numbers but never dates (even OCR-mangled ones)', async () => {
+  const { looksLikeDate, isSensitiveWord } = await import('../public/docs.js');
+  assert.equal(looksLikeDate('03/04/2026'), true);
+  assert.equal(looksLikeDate('03042026'), true);
+  assert.equal(isSensitiveWord('012345678', false), true);   // 9 digits = ID length
+  assert.equal(isSensitiveWord('7654321', true), true);      // next to "מספר אישי"
+  assert.equal(isSensitiveWord('0042020', false), false);    // a misread date in a table row
+  assert.equal(isSensitiveWord('03/04/2026', true), false);  // a date, even on a labeled line
+  assert.equal(isSensitiveWord('054-1234567', false), true); // phone
+});
+
+test('text fallback pairs reversed RTL dates and short years', () => {
+  const ps = periodsFromText('1 28/12/2023 07/10/2023 83 צו חירום 8\n3 28.01.26 05.01.26 24 תעסוקה מבצעית');
+  assert.deepEqual(ps.map((p) => [p.from, p.to, p.days, p.tzav8]), [
+    ['07/10/2023', '28/12/2023', 83, true],
+    ['05/01/2026', '28/01/2026', 24, null],
+  ]);
+});

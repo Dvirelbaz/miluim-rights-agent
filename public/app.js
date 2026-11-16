@@ -4,7 +4,7 @@
 
 import { evaluate, nextField, eligibleInDisplayOrder, formatSummary, submissionPacket, isUrgent, progress, estimateValue, remainingFields, QUICK } from './engine.js';
 import { parseAnswer, looksLikeQuestion } from './nlu.js';
-import { extractText, maskSensitive, classify, quickFacts, ACCEPT } from './docs.js';
+import { extractText, pdfPageImage, maskSensitive, classify, quickFacts, ACCEPT } from './docs.js';
 import { periodsFromText, mergePeriods, updatesFromPeriods, describePeriods, isRange } from './service.js';
 import { FIELDS, OPTION_LABELS, TIER_LABEL } from './kb/fields.js';
 import { RIGHTS, CHECKED } from './kb/rights.js';
@@ -562,55 +562,74 @@ async function analyzeFile(file) {
   busy = true;
   setSuggest([]);
   addMsg({ role: 'me', text: `📎 ${file.name}` });
-  const act = activity('דיסקית מנתחת את המסמך', ['קוראת את הקובץ', 'מחלצת טקסט', 'מסתירה מספרי ת"ז, חשבון וטלפון', 'מזהה את סוג המסמך', 'מנתחת עם AI', 'מצליבה מול הזכויות שלך']);
+  const act = activity('דיסקית קוראת את המסמך', ['קוראת את הקובץ', 'מחלצת טקסט', 'מסתירה מספרי ת"ז, חשבון וטלפון', 'מזהה את סוג המסמך', 'קוראת את תאריכי סבבי השירות', 'מנתחת את המסמך', 'מעדכנת את הפרטים שלך']);
   try {
     act.run(0);
     await sleep(250);
     act.run(1);
-    let text;
+    let read;
     try {
-      text = await extractText(file, (s) => act.label(1, s));
+      read = await extractText(file, (s) => act.label(1, s));
     } catch (e) {
       act.fail(1, { too_big: 'הקובץ גדול מדי (עד 15MB)', unsupported: 'סוג קובץ לא נתמך' }[e.message] || 'לא הצלחתי לקרוא את הקובץ');
       await say('לא הצלחתי לקרוא את הקובץ 😕 נסו PDF, תמונה ברורה (JPG/PNG), Word או טקסט.');
       return;
     }
-    if (!text || text.replace(/\s/g, '').length < 20) {
+    const text = read.text || '';
+    if (text.replace(/\s/g, '').length < 20 && !read.image) {
       act.fail(1, 'לא נמצא טקסט במסמך');
       await say('לא מצאתי טקסט קריא במסמך. אם זו תמונה – נסו צילום חד וישר יותר.');
       return;
     }
     act.run(2);
     const masked = maskSensitive(text);
-    act.label(2, masked.count ? `הוסתרו ${masked.count} מספרים רגישים` : 'לא נמצאו מספרים רגישים');
-    await sleep(300);
+    const hiddenCount = masked.count + (read.hidden || 0);
+    act.label(2, hiddenCount ? `הוסתרו ${hiddenCount} מספרים רגישים` : 'לא נמצאו מספרים רגישים');
+    await sleep(250);
     act.run(3);
     const guess = classify(masked.text);
     act.label(3, `נראה כמו: ${guess.label}`);
-    await sleep(300);
-    act.run(4);
-    let analysis = null;
-    if (/^https?:$/.test(location.protocol) && quotaLeft() > 0) {
-      const { _skipped, ...clean } = profile;
-      const res = await fetch('/api/analyze', {
+    const online = /^https?:$/.test(location.protocol) && quotaLeft() > 0;
+    const { _skipped, _periods, ...clean } = profile;
+
+    // The document analysis (type, facts, other details) runs while the dates are being read.
+    const analysisCall = online && masked.text.replace(/\s/g, '').length >= 20
+      ? fetch('/api/analyze', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text: masked.text.slice(0, 6000), guess: guess.label, profile: clean }),
-      }).catch(() => null);
-      const data = res ? await res.json().catch(() => ({})) : {};
-      if (res && res.ok && data.analysis) { analysis = data.analysis; useQuota(); }
+      }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+      : Promise.resolve({});
+
+    // Service dates: a photo/scan goes to a vision model; a text PDF with no dates in its text too.
+    act.run(4);
+    let periods = periodsFromText(masked.text);
+    let image = read.image;
+    let usedImage = false;
+    if (!image && read.pdf && !periods.length && guess.id === 'service') image = await pdfPageImage(read.pdf, (s) => act.label(4, s)).catch(() => null);
+    if (image && online) {
+      act.label(4, 'מסתכלת על הטבלה ומזהה את תאריכי הסבבים (עד חצי דקה)');
+      const v = await fetch('/api/read-service', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image }),
+      }).then((r) => r.json()).catch(() => ({}));
+      if (v.periods?.length) { periods = v.periods; useQuota(); usedImage = true; }
     }
+    act.label(4, periods.length ? `נמצאו ${periods.length} סבבי שירות` : 'לא נמצאו תאריכי שירות במסמך');
+
+    act.run(5);
+    const data = await analysisCall;
+    let analysis = data.analysis || null;
+    if (analysis) useQuota();
     if (!analysis) {
-      act.label(4, 'ה-AI לא זמין – ניתוח לפי מילות מפתח');
       const qf = quickFacts(masked.text);
       analysis = {
         docType: guess.label, summary: '', conclusions: [], issues: [], updates: {}, rightIds: [],
-        facts: [...qf.dates.slice(0, 2).map((v) => ({ label: 'תאריך', value: v })), ...qf.amounts.slice(0, 2).map((v) => ({ label: 'סכום', value: v })), ...qf.days.slice(0, 2).map((v) => ({ label: 'ימים', value: v }))],
-        note: 'ניתוח בסיסי לפי מילות מפתח.',
+        facts: [...qf.dates.slice(0, 2).map((v) => ({ label: 'תאריך', value: v })), ...qf.amounts.slice(0, 2).map((v) => ({ label: 'סכום', value: v }))],
       };
     }
+    if (!periods.length && analysis.periods?.length) periods = analysis.periods;
+
     // Update the answers automatically: service periods are counted here, other fields come from the AI.
-    act.run(5, 'מעדכנת את הפרטים שלך');
-    const periods = analysis.periods?.length ? analysis.periods : periodsFromText(masked.text);
+    act.run(6);
     profile._periods = mergePeriods(profile._periods, periods);
     const { updates: dayUps, summary } = updatesFromPeriods(profile._periods, profile);
     const aiUps = Object.fromEntries(Object.entries(analysis.updates || {})
@@ -633,7 +652,7 @@ async function analyzeFile(file) {
     // What changed, in plain words.
     const lines = [];
     const counted = periods.filter((p) => !isRange(p));
-    if (counted.length) lines.push(`זיהיתי ${counted.length === 1 ? 'תקופת שירות אחת' : `${counted.length} תקופות שירות`}: ${describePeriods(counted).join(' · ')}`);
+    if (counted.length) lines.push(`**זיהיתי ${counted.length === 1 ? 'סבב שירות אחד' : `${counted.length} סבבי שירות`}:**`, ...describePeriods(counted).map((d) => `- ${d}`));
     for (const r of periods.filter(isRange)) {
       lines.push(`בטופס מופיע טווח כולל ${describePeriods([r])[0]} – זה לא שירות רצוף, ולכן לא אחלק אותו לשנים לבד. אשאל אותך כמה ימים היו בכל שנה.`);
     }
@@ -642,7 +661,8 @@ async function analyzeFile(file) {
     } else if (periods.length) {
       lines.push('', 'הפרטים שלך כבר כוללים את הימים האלה (או יותר), אז לא שיניתי כלום.');
     }
-    if (periods.length && summary.byYear[2026]) lines.push('', 'אישור שירות (כמו טופס 3010) מכסה בדרך כלל קריאה אחת – אם עשית עוד מילואים, אפשר להעלות גם את שאר הטפסים ואחבר את הכל.');
+    if (counted.length === 1) lines.push('', 'בטופס הזה יש סבב אחד – אם עשית עוד מילואים, אפשר להעלות גם את שאר הטפסים ואחבר את הכל.');
+    if (usedImage) lines.push('', '🔒 כדי לקרוא את הטבלה שלחתי את התמונה לניתוח, אחרי שהשחרתי בה מספרי זהות. היא לא נשמרת.');
     if (fresh.length) lines.push('', `✨ בזכות המסמך נפתחו ${fresh.length} זכויות חדשות.`);
     if (lines.length) addMsg({ role: 'agent', type: 'md', text: lines.join('\n') });
 

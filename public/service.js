@@ -13,12 +13,24 @@ export function parseDate(s) {
   return Number.isNaN(t) ? null : t;
 }
 
-// Fallback when the AI is unavailable: "05/01/2026 עד 28/01/2026 - 24 ימים" style lines.
+// Fallback without AI: every line with two dates is a period (table rows, "X עד Y", reversed RTL
+// order alike); a 1–3 digit number on the same line is taken as its day count when it fits.
+const DATE_RE = /(?<![\d/.])(\d{1,2})[./-](\d{1,2})[./-]((?:20)?\d{2})(?![\d/.])/g;
 export function periodsFromText(text) {
   const out = [];
-  const re = /(\d{1,2}[./]\d{1,2}[./](?:20)?\d{2})\s*(?:-|–|עד|ועד|עד ל-?)\s*(\d{1,2}[./]\d{1,2}[./](?:20)?\d{2})(?:[^\d\n]{0,12}(\d{1,3})\s*ימי?ם?)?/g;
-  for (const m of String(text).matchAll(re)) {
-    out.push({ from: m[1], to: m[2], days: m[3] ? Number(m[3]) : null, tzav8: null });
+  for (const line of String(text).split(/\n/)) {
+    const dates = [...line.matchAll(DATE_RE)].map((m) => `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3].length === 2 ? `20${m[3]}` : m[3]}`)
+      .filter((d) => parseDate(d) !== null && Number(d.slice(6)) >= 2020);
+    if (dates.length < 2 || dates.length % 2) continue;
+    for (let i = 0; i < dates.length; i += 2) {
+      let [from, to] = [dates[i], dates[i + 1]];
+      if (parseDate(from) > parseDate(to)) [from, to] = [to, from];
+      const span = Math.floor((parseDate(to) - parseDate(from)) / DAY) + 1;
+      // a standalone small number that fits the span, e.g. "24" or "24 ימים"
+      const nums = line.replace(DATE_RE, ' ').match(/(?<![\d.])\d{1,3}(?![\d.])/g) || [];
+      const days = nums.map(Number).find((n) => n > 0 && n <= span + 1 && n >= span * 0.5) ?? null;
+      out.push({ from, to, days, tzav8: /צו\s*8|סעיף\s*8|חירום/.test(line) ? true : null });
+    }
   }
   return out;
 }
@@ -94,5 +106,5 @@ export function updatesFromPeriods(periods, profile) {
 const fmt = (t) => { const d = new Date(t); return `${d.getUTCDate()}.${d.getUTCMonth() + 1}.${d.getUTCFullYear()}`; };
 export function describePeriods(periods) {
   return periods.slice().sort((x, y) => parseDate(x.from) - parseDate(y.from))
-    .map((p) => `${fmt(parseDate(p.from))}–${fmt(parseDate(p.to))}${p.days ? ` (${p.days} ימים)` : ''}${p.tzav8 ? ' · צו 8' : ''}`);
+    .map((p) => `${fmt(parseDate(p.from))} עד ${fmt(parseDate(p.to))}${p.days ? ` · ${p.days} ימים` : ''}${p.tzav8 ? ' · צו 8' : ''}`);
 }
