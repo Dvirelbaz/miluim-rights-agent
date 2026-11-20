@@ -6,3 +6,6 @@ public/audio/
 public/footage/*.webm
 *.log
 .env
+
+# raw voice recordings for cloning (personal, keep off GitHub)
+recordings/
