@@ -132,7 +132,28 @@ function pauseFinder(file) {
   };
 }
 
+// A long video is read in a few takes, split between scenes. eleven_v3 silently stops speaking
+// after about 3 minutes (seen at ~2,100 Hebrew characters), so keep each take near 1,400.
+// A short video (like the promo) stays one take.
+const TAKE_MAX = 1400;
 async function elevenVideo(video, scenes, voice) {
+  const groups = [[]];
+  let size = 0;
+  for (const entry of Object.entries(scenes)) {
+    const len = entry[1].reduce((n, l) => n + l.say.length + 1, 2);
+    if (size && size + len > TAKE_MAX) { groups.push([]); size = 0; }
+    groups.at(-1).push(entry);
+    size += len;
+  }
+  const out = {};
+  for (const [n, g] of groups.entries()) {
+    if (groups.length > 1) console.log(`[${video}] take ${n + 1} of ${groups.length}`);
+    Object.assign(out, await elevenTake(video, Object.fromEntries(g), voice));
+  }
+  return out;
+}
+
+async function elevenTake(video, scenes, voice) {
   // Lines in a scene flow on with a space; scenes are separate paragraphs (a longer pause).
   let text = "";
   const spans = []; // [scene, i, start, end) char offsets of each line in `text`
@@ -190,6 +211,11 @@ async function elevenVideo(video, scenes, voice) {
   });
 
   fs.writeFileSync(path.join(cdir, "cuts.json"), JSON.stringify(timed.map((l) => [`${l.scene}-${l.i}`, l.cutFrom, l.cutTo])));
+  // A truncated take leaves the last lines with (almost) no audio: fail loudly, don't cut silence.
+  const short = timed.filter((l) => l.cutTo - l.cutFrom < Math.max(0.6, (l.to - l.from) * 0.03));
+  if (short.length) {
+    throw new Error(`Take looks truncated (${short.map((l) => `${l.scene}-${l.i}`).join(", ")} have no speech). Lower TAKE_MAX and re-run.`);
+  }
   const out = {};
   for (const l of timed) {
     const clip = path.join(cdir, `${l.scene}-${l.i}.mp3`);

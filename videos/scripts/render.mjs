@@ -14,6 +14,7 @@ const VIDEOS = [
   ["B-Architecture", "explainer-b-architecture.mp4"],
   ["C-Documents", "explainer-c-documents.mp4"],
   ["D-KnowledgeBase", "explainer-d-knowledge-base.mp4"],
+  ["E-ArchitectureDoc", "explainer-e-architecture-doc.mp4"],
 ];
 const only = process.argv.slice(2);
 const stamp = () => new Date().toLocaleTimeString("he-IL");
