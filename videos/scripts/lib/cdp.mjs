@@ -198,7 +198,9 @@ export function encode(ffmpeg, dir, outFile, end, fps = 30) {
       "-y", "-hide_banner", "-loglevel", "error",
       "-f", "concat", "-safe", "0", "-i", concat,
       "-fps_mode", "cfr", "-r", String(fps), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
-      "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-movflags", "+faststart",
+      // dense keyframes, no B-frames: the videos play this footage sped up, and sparse
+      // keyframes made Remotion show stale frames
+      "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-g", "10", "-bf", "0", "-movflags", "+faststart",
       outFile,
     ], { stdio: "inherit" });
     p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`))));

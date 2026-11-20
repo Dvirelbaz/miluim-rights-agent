@@ -182,6 +182,12 @@ try {
     const rec = recorder(cdp, path.join(FOOT, "doc"));
     await rec.start({ maxWidth: 1920, maxHeight: 1080 });
     await sleep(1500);
+    // Glide down to the chat first: otherwise the upload makes the site jump-scroll,
+    // which looks like a cut once the footage is sped up.
+    const down = await h.evaluate("document.documentElement.scrollHeight - innerHeight - scrollY");
+    if (down > 0) await smoothScroll(down, 1800);
+    await sleep(1000);
+    rec.mark("scrolled");
     const p = await h.rectOf("#attach");
     rec.mark("click", { x: p.x, y: p.y, label: "attach" });
     await sleep(400);
