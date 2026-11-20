@@ -37,6 +37,7 @@ const resolveVoice = (v) => {
 const only = process.argv.slice(2);
 const duration = (file) =>
   Number(execFileSync(FFPROBE, ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString().trim());
+const plain = (s) => s.replace(/[֑-ׇ]/g, ""); // strip niqqud / cantillation
 const hash = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 16);
 
 // ───────── Edge: one clip per line ─────────
@@ -226,12 +227,13 @@ for (const [video, scenes] of Object.entries(NARRATION)) {
       const { src, words } = clips[scene][i];
       const rel = `audio/${video}/${scene}-${i}.mp3`;
       fs.copyFileSync(src, path.join(ROOT, "public", rel));
+      // Niqqud in `say` only steers pronunciation (e.g. "מוֹנֶה", masculine); captions show plain text.
       return {
         file: rel,
         dur: Number(duration(src).toFixed(3)),
         say: line.say,
-        cap: line.cap || line.say,
-        words: line.cap ? [] : words,
+        cap: line.cap || plain(line.say),
+        words: line.cap ? [] : words.map((w) => ({ ...w, w: plain(w.w) })),
       };
     });
   }

@@ -335,8 +335,12 @@ const Docs: React.FC<{ s: SceneT }> = ({ s }) => {
   const l2 = lineAt(s, 2);
   const upload = evT(docEv, "upload");
   const read = evT(docEv, "read-done");
+  // The footage starts as soon as the browser shows up (no empty frame), and only after the
+  // site's instant scroll to the uploaded file (~0.6 s after upload): sped up, that scroll
+  // looked like a jump cut.
+  const footStart = upload + 0.7;
   const seg = segmentsFor([
-    [Math.max(0, upload - 0.6), l1],
+    [footStart, l1 - 12],
     [read - 0.3, l2],
     [read + 0.42, l2 + 12],
   ]);
@@ -346,7 +350,7 @@ const Docs: React.FC<{ s: SceneT }> = ({ s }) => {
   const fly = ease(f, l1 - 18, l1 + 4);
   const photoIn = useSpring(6);
   const browserIn = useSpring(l1 - 10);
-  const speed = ((read - upload) * 30) / Math.max(1, l2 - l1);
+  const speed = ((read - 0.3 - footStart) * 30) / Math.max(1, l2 - (l1 - 12));
   return (
     <AbsoluteFill>
       <div
