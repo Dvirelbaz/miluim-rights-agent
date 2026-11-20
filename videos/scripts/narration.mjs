@@ -4,7 +4,7 @@
 // After editing: `npm run tts` (regenerates audio + src/generated/narration.json).
 
 export const VOICES = {
-  promo: "he-IL-HilaNeural",
+  promo: "eleven", // ElevenLabs "Dorian – Expressive Young man" (ELEVENLABS_VOICE_ID in .env)
   howItWorks: "he-IL-AvriNeural",
   architecture: "he-IL-AvriNeural",
   documents: "he-IL-HilaNeural",
