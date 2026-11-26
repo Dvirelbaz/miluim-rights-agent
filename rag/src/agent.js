@@ -6,6 +6,7 @@
 import { chat, availableChain } from './llm.js';
 import { TOOL_DEFS, runTool, Citations } from './tools.js';
 import { redactPII } from './text.js';
+import { extractProfile, isPersonal } from './profile.js';
 
 const MAX_STEPS = 5;
 const MAX_CALLS_PER_STEP = 3;
@@ -102,10 +103,20 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
 
   // Retrieval first: the model starts with passages for the question itself, so a simple question
   // needs one model call (half the tokens) and a weak model can't skip the search.
+  const pre = async (id, name, args) => {
+    messages.push({ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
+    messages.push(await call(name, args, id));
+  };
+  // An uploaded form is read (and applied to the profile) before anything else, in every mode.
+  const docTurn = !!state.doc && /העליתי|טופס 3010|המסמך ש/.test(q);
+  if (docTurn) await pre('pre_document', 'read_document', {});
   if (mode === 'prefetch') {
-    const id = 'pre_search';
-    messages.push({ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name: 'search_sources', arguments: JSON.stringify({ query: q }) } }] });
-    messages.push(await call('search_sources', { query: q }, id));
+    await pre('pre_search', 'search_sources', { query: q });
+    // Personal facts in the question ("עשיתי 45 ימים, שכיר, נשוי…") go straight to the engine,
+    // so personal amounts come from code even if the model doesn't call the tool itself.
+    const facts = isPersonal(q) ? extractProfile(q) : {};
+    if (Object.keys(facts).length || docTurn) await pre('pre_eligibility', 'check_eligibility', facts);
+    if (/דחוף|דדליין|מועד אחרון|עד סוף השנה|לפני שנסגר|נסגר|מה צריך להגיש עכשיו/.test(q)) await pre('pre_deadlines', 'deadlines', {});
   }
 
   let final = '';

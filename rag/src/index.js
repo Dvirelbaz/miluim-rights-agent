@@ -18,6 +18,7 @@ import { sanitizeProfile } from './tools.js';
 import { hybridSearch, vectorSearch, keywordSearch } from './search.js';
 import { ftsQuery } from './text.js';
 import { describePeriods } from '../../public/service.js';
+import { cleanPeriods } from '../../src/worker.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
@@ -106,9 +107,13 @@ async function handle(request, env) {
   if (post && path === '/api/document') {
     let b;
     try { b = await readJSON(request, 4_500_000); } catch (e) { return json({ error: e.message }, e.status); }
-    if (!SID.test(String(b.sid)) || !DATA_URL.test(String(b.image || ''))) return json({ error: 'bad_request' }, 400);
+    if (!SID.test(String(b.sid))) return json({ error: 'bad_request' }, 400);
+    // A PDF with a text layer is parsed in the browser; only its periods (dates and day counts) arrive.
+    const fromText = Array.isArray(b.periods) ? cleanPeriods(b.periods) : null;
+    if (!fromText && !DATA_URL.test(String(b.image || ''))) return json({ error: 'bad_request' }, 400);
     try {
-      const reading = await readServiceImage(env, b.image);
+      const reading = fromText ? { periods: fromText, docType: 'מסמך PDF', totalDays: null, trusted: false } : await readServiceImage(env, b.image);
+      if (!reading.periods.length) throw Object.assign(new Error('no_periods'), { code: 'no_periods' });
       const clean = { periods: reading.periods, docType: reading.docType, totalDays: reading.totalDays, trusted: reading.trusted };
       await stub(env, b.sid).fetch('https://do/document', { method: 'POST', body: JSON.stringify({ reading: clean }) });
       return json({ ...clean, lines: describePeriods(clean.periods) });
