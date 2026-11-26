@@ -2,6 +2,7 @@
 // citations as links with source chips, and reads form 3010 (redacted in the browser first).
 import { extractText } from './docs.js';
 import { periodsFromText } from './service.js';
+import { savePlan, openPlan, hasPlan } from './plan-view.js';
 
 const $ = (s) => document.querySelector(s);
 const log = $('#log');
@@ -111,6 +112,7 @@ function setChips(options = []) {
     b.addEventListener('click', () => {
       if (controller) return;
       if (o.kind === 'upload') { $('#file').click(); return; }
+      if (o.kind === 'plan') { openPlan(); return; }
       ask(o.message || o.label, o.answer);
     });
     return b;
@@ -187,6 +189,8 @@ async function ask(message, answer) {
           target.innerHTML = questionHtml(ev);
           setChips(ev.options);
           input.placeholder = 'אפשר ללחוץ על תשובה, לכתוב במילים שלך, או לשאול שאלה…';
+        } else if (ev.type === 'plan') {
+          savePlan(ev.plan);
         } else if (ev.type === 'options') {
           setChips(ev.options);
           input.placeholder = 'שאלה על זכויות במילואים…';
@@ -309,3 +313,10 @@ $('#reset').addEventListener('click', async () => {
   log.querySelectorAll('.msg:not(.intro), .notice').forEach((el) => el.remove());
   setChips(START);
 });
+
+// The work plan from the last eligibility check stays available from the header.
+const planBtn = $('#plan-open');
+const showPlanBtn = () => { planBtn.hidden = !hasPlan(); };
+planBtn.addEventListener('click', openPlan);
+document.addEventListener('plan-ready', showPlanBtn);
+showPlanBtn();

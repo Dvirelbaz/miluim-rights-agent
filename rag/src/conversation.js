@@ -10,8 +10,9 @@ import { QUICK } from './core/engine.js';
 import { ELIGIBILITY_INTENT, EXTENDED_INTENT, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, ack } from './interview.js';
 import { understand, SMALLTALK_RE } from './understand.js';
 import { looksLikeQuestion } from './core/nlu.js';
+import { buildSummary, buildPlan } from './plan.js';
+import { Citations } from './tools.js';
 
-const SUMMARY_QUESTION = 'סכם לי את כל הזכויות שמגיעות לי לפי הפרטים שמסרתי.';
 
 export async function converse({ env, state, message, answer, emit, chainSpec }) {
   const q = redactPII(String(message || '').slice(0, 1500));
@@ -34,7 +35,13 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     state.interview.done = true;
     emit({ type: 'status', text: 'מסכמת מה מגיע לך…' });
     if (ackText) emit({ type: 'notice', text: `✓ ${ackText}` });
-    await runAgent({ env, state, question: SUMMARY_QUESTION, emit, chainSpec, summary: true });
+    // Built by code from the eligibility engine: exact amounts and dates, one line per right,
+    // grouped by what to do – and the work plan that goes with it.
+    const cites = new Citations();
+    const text = buildSummary(state, cites);
+    remember(text.replace(/[d+]/g, '').slice(0, 1200));
+    emit({ type: 'final', text, sources: cites.list.map(({ n, url, title, source }) => ({ n, url, title, source })) });
+    emit({ type: 'plan', plan: buildPlan(state) });
     emit({ type: 'options', options: afterSummaryOptions(state) });
   };
 

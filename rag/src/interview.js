@@ -119,9 +119,9 @@ export function applyAnswer(state, text, answer) {
 export function afterSummaryOptions(state) {
   const more = state.interview?.phase === 'quick' ? remainingFields(state.profile, 'all').length : 0;
   return [
+    { label: '📋 תכנית העבודה שלי', kind: 'plan' },
     more ? { label: `🔍 בדיקה מורחבת (עוד ${more} שאלות)`, kind: 'main' } : null,
     { label: '📎 להעלות טופס 3010', kind: 'upload' },
-    { label: 'מה הכי דחוף להגיש?', kind: 'q' },
     { label: 'איך מגישים לקרן הסיוע?', kind: 'q' },
   ].filter(Boolean);
 }

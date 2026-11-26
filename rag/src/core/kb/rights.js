@@ -28,6 +28,20 @@ const hasKids14 = (p) => atLeast(p, 'kidsUnder14', 1, 'ילד עד גיל 14');
 const hasPartner = (p) => oneOf(p, 'partner', ['married', 'partner', 'ex_with_child'], 'בן/בת זוג (או גרוש/ה עם ילד משותף)');
 const spent = (p, key, label) => [Array.isArray(p.expenses) ? p.expenses.includes(key) : null, label, 'expenses'];
 const byTier = (p, table) => (known(p.tier) ? table[p.tier] : undefined);
+
+// 2026 policy (miluim.idf.il, "מדיניות 2026"): for the 40-day grants and the 60-day special
+// payment, צו 8 days between 7.10.23 and 31.12.25 count toward the threshold. So the 2026 days are
+// counted after the war days: with 379 war days, every 2026 day is already "day 380 onward".
+const war = (p) => (known(p.tzav8Days) ? p.tzav8Days : 0);
+function thresholdWithWar(p, n, label) {
+  const d = p.days2026;
+  if (!known(d)) return [null, label, 'days2026'];
+  if (d >= n) return [true, label, 'days2026'];
+  if (!known(p.tzav8Days)) return [null, label, 'tzav8Days'];
+  return [d > 0 && d + p.tzav8Days >= n, label, 'tzav8Days'];
+}
+// 2026 days paid "from day N" when counting continues from the war days.
+const paidDaysFrom = (p, startDay) => Math.max(0, Math.min(p.days2026, p.days2026 + war(p) - (startDay - 1)));
 // Role answers: 'combat' | 'combat_support' | 'hagmar' | 'rear' | 'unknown' (true/false from older versions).
 const isCombat = (v) => v === true || v === 'combat';
 const combatCond = (p, field, label, supportCounts) => {
@@ -75,15 +89,15 @@ export const RIGHTS = [
   // ───────────── תשלומים אוטומטיים מצה"ל (מופת) ─────────────
   {
     id: 'tagmul_nosaf',
-    title: 'תגמול נוסף (שנתי, פטור ממס)',
+    title: 'תגמול נוסף על שירות 2026 (שנתי, פטור ממס)',
     category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
-    summary: 'תגמול שנתי למי שעשה 10 ימי שמ"פ ומעלה בשנה. לפי 2025: 10–14.5 ימים 1,452 ₪; 15–19.5 ימים 2,904 ₪; 20–36.5 ימים 4,356 ₪; 37+ ימים 5,808 ₪. משולם ב-1 במאי בשנה שאחרי.',
-    check: (p) => [atLeast(p, 'days2026', 10, '10 ימי שמ"פ ומעלה בשנה')],
+    summary: 'תגמול שנתי למי שעשה 10 ימי שמ"פ ומעלה בשנה; משולם עד 1 במאי בשנה שאחרי (על 2026 – ב-1.5.2027). הסכום לפי הטבלה האחרונה שפורסמה: 10–14.5 ימים 1,452 ₪; 15–19.5 ימים 2,904 ₪; 20–36.5 ימים 4,356 ₪; 37+ ימים 5,808 ₪.',
+    check: (p) => [atLeast(p, 'days2026', 10, '10 ימי שמ"פ ומעלה ב-2026')],
     amount: (p) => {
       const d = p.days2026;
       if (!known(d)) return 'עד 5,808 ₪';
       const v = d >= 37 ? 5808 : d >= 20 ? 4356 : d >= 15 ? 2904 : 1452;
-      return `כ-${ils(v)} (לפי טבלת 2025; ישולם ב-1.5.2027)`;
+      return `כ-${ils(v)}`;
     },
     steps: () => ['תשלום אוטומטי לחשבון הבנק הרשום בצה"ל – לוודא שהוא מעודכן באתר המילואים', `אם הסכום לא תואם – ${C.miluimHotline}`],
     documents: () => [],
@@ -92,17 +106,24 @@ export const RIGHTS = [
   },
   {
     id: 'tagmul_meyuhad',
-    title: 'תגמול מיוחד (מהיום ה-32 בשנה)',
+    title: 'תגמול מיוחד על שירות 2026',
     category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
-    summary: 'מעל 31 ימי שמ"פ בשנה: 133.33 ₪ ליום על הימים 32–60. ב-2026 משולם גם מהיום ה-61 ואילך בכל סוג צו, לפי מדרג: א\'+ 133, א\' 113, ב\' 86, ג\' 60, ד\' 40, ה\' 30 ₪ ליום. ימי צו 8 מ-7.10.23 נספרים למניין 60 הימים.',
-    check: (p) => [atLeast(p, 'days2026', 32, 'יותר מ-31 ימי שמ"פ ב-2026')],
+    summary: 'מעל 31 ימי שמ"פ: 133.33 ₪ ליום על הימים 32–60. ב-2026 משולם גם מהיום ה-61 ואילך בכל סוג צו, לפי מדרג: א\'+ 133, א\' 113, ב\' 86, ג\' 60, ד\' 40, ה\' 30 ₪ ליום. ימי צו 8 מ-7.10.23 עד 31.12.25 נספרים למניין 60 הימים. ישולם ב-1.5.2027.',
+    check: (p) => [thresholdWithWar(p, 32, 'יותר מ-31 ימי שמ"פ (2026, יחד עם ימי צו 8 מהמלחמה)')],
     amount: (p) => {
       const d = p.days2026;
-      if (!known(d) || d < 32) return 'לפי מספר הימים';
-      const base = (Math.min(d, 60) - 31) * 133.33;
+      if (!known(d)) return 'לפי מספר הימים';
       const rate = byTier(p, { 'A+': 133, A: 113, B: 86, C: 60, D: 40, E: 30 });
-      const extra = d > 60 && rate ? (d - 60) * rate : 0;
-      return `הערכה: כ-${ils(base + extra)}${d > 60 && !rate ? ' + תוספת לפי מדרג על הימים מעל 60' : ''} (ישולם ב-1.5.2027; החישוב המדויק לפי צה"ל)`;
+      // Day by day, counting on from the war days: 32–60 → 133.33, 61+ → by tier.
+      let sum = 0;
+      let missingRate = false;
+      for (let i = 1; i <= d; i++) {
+        const pos = war(p) + i;
+        if (pos >= 32 && pos <= 60) sum += 133.33;
+        else if (pos > 60) { if (rate) sum += rate; else missingRate = true; }
+      }
+      if (!sum && !missingRate) return 'לפי מספר הימים';
+      return `כ-${ils(sum)}${missingRate ? ' + תוספת לפי מדרג' : ''} (הערכה)`;
     },
     steps: () => ['תשלום אוטומטי ב-1.5.2027 לחשבון הבנק הרשום בצה"ל', `אם לא תואם לימי השירות – ${C.miluimHotline}`],
     documents: () => [],
@@ -110,16 +131,54 @@ export const RIGHTS = [
     notes: 'יש אי-בהירות במקורות לגבי שיעור הימים 32–60 במדרגים נמוכים מא\'+ – ההערכה מחושבת לפי 133.33 ₪ לימים אלו.',
     sources: [S.policy2026, S.kzSpecial],
   },
+  // Payments for 2025 service were due by 1.5.2026 – shown as "should already have arrived".
+  {
+    id: 'tagmul_nosaf_2025',
+    title: 'תגמול נוסף על שירות 2025',
+    category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
+    summary: 'על 10 ימי שמ"פ ומעלה ב-2025: 10–14.5 ימים 1,452 ₪; 15–19.5 ימים 2,904 ₪; 20–36.5 ימים 4,356 ₪; 37+ ימים 5,808 ₪ (אחרי מס). שולם עד 1.5.2026.',
+    check: (p) => [atLeast(p, 'days2025', 10, '10 ימי שמ"פ ומעלה ב-2025')],
+    amount: (p) => {
+      const d = p.days2025;
+      if (!known(d)) return 'עד 5,808 ₪';
+      return ils(d >= 37 ? 5808 : d >= 20 ? 4356 : d >= 15 ? 2904 : 1452);
+    },
+    steps: () => ['לבדוק בחשבון הבנק שהתשלום נכנס (עד 1.5.2026)', `לא נכנס או הסכום לא תואם? ${C.miluimHotline}`],
+    documents: () => [],
+    deadline: 'שולם עד 1.5.2026',
+    sources: [S.kzExtra],
+  },
+  {
+    id: 'tagmul_meyuhad_2025',
+    title: 'תגמול מיוחד על שירות 2025',
+    category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
+    summary: 'על יותר מ-31 ימי שמ"פ ב-2025: 133.33 ₪ ליום על הימים 32–60; בצו 8 גם מעבר ל-60 ימים – לוחם 133.33, הגמ"ר 60, עורף 40 ₪ ליום. שולם עד 1.5.2026.',
+    check: (p) => [atLeast(p, 'days2025', 32, 'יותר מ-31 ימי שמ"פ ב-2025')],
+    amount: (p) => {
+      const d = p.days2025;
+      if (!known(d) || d < 32) return 'לפי מספר הימים';
+      const base = (Math.min(d, 60) - 31) * 133.33;
+      const role = p.combat2025;
+      const rate = isCombat(role) || role === 'combat_support' ? 133.33 : role === 'hagmar' ? 60 : role === 'rear' ? 40 : null;
+      const beyond = d > 60 && war(p) > 0 ? d - 60 : 0;
+      return `כ-${ils(base + (rate ? beyond * rate : 0))}${beyond && !rate ? ' + תוספת על הימים מעל 60 לפי התפקיד' : ''} (הערכה)`;
+    },
+    steps: () => ['לבדוק בחשבון הבנק שהתשלום נכנס (עד 1.5.2026)', `לא נכנס או הסכום לא תואם? ${C.miluimHotline}`],
+    documents: () => [],
+    deadline: 'שולם עד 1.5.2026',
+    sources: [S.kzSpecial],
+  },
   {
     id: 'personal_expenses',
     title: 'מענק הוצאות אישיות (40+ ימים ב-2026)',
     category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
-    summary: '40 ימי שירות ומעלה ב-2026 בכל סוג צו (ימי צו 8 מהמלחמה נספרים לסף). משולם יומית מהיום ה-31 לפי מדרג: א\'+ 46, א\' 39, ב\' 31, ג\' 31, ד\' 18, ה\' 11 ₪. פחות מ-40 ימים – אין זכאות כלל.',
-    check: (p) => [atLeast(p, 'days2026', 40, '40 ימי שירות ומעלה ב-2026')],
+    summary: '40 ימי שירות ומעלה ב-2026 בכל סוג צו – ימי צו 8 מ-7.10.23 עד 31.12.25 נספרים לסף. משולם יומית אחרי צבירת 40 ימים, החל מהיום ה-31, לפי מדרג: א\'+ 46, א\' 39, ב\' 31, ג\' 31, ד\' 18, ה\' 11 ₪. פחות מ-40 ימים – אין זכאות כלל.',
+    check: (p) => [thresholdWithWar(p, 40, '40 ימי שירות (2026, יחד עם ימי צו 8 מהמלחמה)')],
     amount: (p) => {
       const rate = byTier(p, { 'A+': 46, A: 39, B: 31, C: 31, D: 18, E: 11 });
       if (!rate || !known(p.days2026)) return '11–46 ₪ ליום מהיום ה-31, לפי מדרג';
-      return `הערכה: כ-${ils((p.days2026 - 30) * rate)} (${rate} ₪ × ${p.days2026 - 30} ימים)`;
+      const n = paidDaysFrom(p, 31);
+      return `כ-${ils(n * rate)} (${rate} ₪ × ${n} ימים, הערכה)`;
     },
     steps: () => ['תשלום אוטומטי לחשבון הבנק הרשום בצה"ל', 'מועדי התשלום לפי מדיניות ייעודית שמפורסמת באתר המילואים'],
     documents: () => [],
@@ -130,12 +189,13 @@ export const RIGHTS = [
     id: 'family_grant',
     title: 'מענק משפחה מוגדל (40+ ימים, ילד עד 14)',
     category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
-    summary: '40 ימי שירות ומעלה ב-2026 בכל סוג צו ויש ילד עד גיל 14. משולם יומית לפי מדרג: א\'+ 83, א\' 71, ב\' 60, ג\' 60, ד\' 33, ה\' 21 ₪.',
-    check: (p) => [atLeast(p, 'days2026', 40, '40 ימי שירות ומעלה ב-2026'), hasKids14(p)],
+    summary: '40 ימי שירות ומעלה ב-2026 בכל סוג צו (ימי צו 8 מ-7.10.23 עד 31.12.25 נספרים לסף) ויש ילד עד גיל 14. משולם יומית לפי מדרג: א\'+ 83, א\' 71, ב\' 60, ג\' 60, ד\' 33, ה\' 21 ₪.',
+    check: (p) => [thresholdWithWar(p, 40, '40 ימי שירות (2026, יחד עם ימי צו 8 מהמלחמה)'), hasKids14(p)],
     amount: (p) => {
       const rate = byTier(p, { 'A+': 83, A: 71, B: 60, C: 60, D: 33, E: 21 });
       if (!rate || !known(p.days2026)) return '21–83 ₪ ליום, לפי מדרג';
-      return `הערכה: כ-${ils((p.days2026 - 30) * rate)} (${rate} ₪ ליום)`;
+      const n = paidDaysFrom(p, 31);
+      return `כ-${ils(n * rate)} (${rate} ₪ × ${n} ימים, הערכה)`;
     },
     steps: () => ['תשלום אוטומטי לחשבון הבנק הרשום בצה"ל', 'לוודא שפרטי הילדים מעודכנים במערכות צה"ל'],
     documents: () => [],
@@ -146,10 +206,10 @@ export const RIGHTS = [
     id: 'household_grant',
     title: 'מענק כלכלת הבית מוגדל (חד-פעמי 2026)',
     category: 'automatic', provider: 'צה"ל (מופת)', claim: 'auto',
-    summary: 'מדרג א\'+, א\' או ב\' ו-45 ימי שמ"פ לפחות ב-2026: א\'+ 1,250 ₪, א\' 1,065 ₪, ב\' 815 ₪. ישולם בספטמבר.',
+    summary: 'מדרג א\'+, א\' או ב\' ו-45 ימי שמ"פ לפחות ב-2026: א\'+ 1,250 ₪, א\' 1,065 ₪, ב\' 815 ₪. משולם בספטמבר 2026 (מי שהגיע ל-45 ימים אחר כך – בתשלום הבא).',
     check: (p) => [tierIn(p, ['A+', 'A', 'B']), atLeast(p, 'days2026', 45, '45 ימי שמ"פ ב-2026')],
     amount: (p) => ils(byTier(p, { 'A+': 1250, A: 1065, B: 815 }) || 1250),
-    steps: () => ['תשלום אוטומטי (ספטמבר) לחשבון הבנק הרשום בצה"ל'],
+    steps: () => ['לבדוק בחשבון הבנק שהתשלום מספטמבר 2026 נכנס', `לא נכנס? ${C.miluimHotline}`],
     documents: () => [],
     deadline: 'אוטומטי',
     sources: [S.policy2026],
@@ -538,6 +598,7 @@ export const RIGHTS = [
     check: (p) => [atLeast(p, 'tzav8Days', 30, '30 ימי צו 8 בין 7.10.23 ל-31.12.25')],
     amount: (p) => {
       if (isCombat(p.combatLegacy) && p.tzav8Days >= 120) return `טיפול נפשי עד ${(p.kidsUnder18 || 0) > 0 ? '5,280' : '3,600'} ₪ + סיוע רגשי/זוגי`;
+      if (p.tzav8Days >= 60 && !known(p.combatLegacy)) return 'סיוע משולב עד 2,500 ₪ ללוחם / 1,000 ₪ לאחרים (אם 30 ימים מתוכם ב-2025)';
       if (p.tzav8Days >= 60) return `סיוע משולב עד ${isCombat(p.combatLegacy) ? '2,500' : '1,000'} ₪ (אם 30 ימים מתוכם ב-2025)`;
       return 'לפי קבלות, בתקרות התקנון';
     },
