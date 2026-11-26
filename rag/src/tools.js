@@ -235,7 +235,7 @@ export async function runTool(name, args, ctx) {
         your_rights: yours.slice(0, 12),
         general: [
           { fact: 'בקשות לקרן הסיוע על הוצאות מ-2026: עד שנה ממועד ההוצאה.', ref: cites.add({ ...SOURCES.kerenPage, source: 'מאגר הזכויות', date: CHECKED }) },
-          { fact: 'תגמול נוסף ותגמול מיוחד על 2026 משולמים אוטומטית עד 1.5.2027.', ref: cites.add({ ...SOURCES.kzSpecial, source: 'מאגר הזכויות', date: CHECKED }) },
+          { fact: 'תגמול נוסף ותגמול מיוחד על 2026 משולמים אוטומטית ב-1.5.2027.', ref: cites.add({ ...SOURCES.kzSpecial, source: 'מאגר הזכויות', date: CHECKED }) },
           { fact: 'כל הבקשות על התקופה 7.10.2023–31.12.2025 (קרן הסיוע ומענקי עצמאים) נסגרות ב-31.12.2026.', ref: cites.add({ ...SOURCES.taxGrant, source: 'מאגר הזכויות', date: CHECKED }) },
         ],
       };

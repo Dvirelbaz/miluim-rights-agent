@@ -13,6 +13,8 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { runAgent } from './agent.js';
+import { converse } from './conversation.js';
+import { FIELDS } from './core/kb/fields.js';
 import { upsertChunks, savePages, scheduledRefresh, rebuildFts } from './ingest.js';
 import { readServiceImage, DATA_URL } from './vision.js';
 import { sanitizeProfile } from './tools.js';
@@ -109,8 +111,7 @@ export class ChatSession extends DurableObject {
     const emit = (ev) => writer.write(enc.encode(`data: ${JSON.stringify(ev)}\n\n`)).catch(() => {});
     const run = (async () => {
       try {
-        const out = await runAgent({ env: this.env, state, question: body.message, emit });
-        delete out.trace;
+        await converse({ env: this.env, state, message: body.message, answer: body.answer, emit });
       } catch (e) {
         await emit({ type: 'error', code: e.code === 'quota' || e.code === 'rate_limited' ? 'busy' : e.code || 'error', detail: this.env.ALLOW_EVAL === '1' ? String(e.message).slice(0, 300) : undefined });
       } finally {
@@ -136,7 +137,9 @@ async function handle(request, env) {
     try { b = await readJSON(request, 8000); } catch (e) { return json({ error: e.message }, e.status); }
     if (!SID.test(String(b.sid)) || !String(b.message || '').trim()) return json({ error: 'bad_request' }, 400);
     if (!(await underIpLimit(request, env, 'chat'))) return json({ error: 'daily_limit' }, 429);
-    return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500) }) });
+    // A button answer to an interview question: { field, value } or { field, skip: true }.
+    const a = b.answer && typeof b.answer === 'object' && FIELDS[b.answer.field] ? { field: b.answer.field, ...(b.answer.skip ? { skip: true } : { value: b.answer.value }) } : undefined;
+    return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500), answer: a }) });
   }
 
   if (post && path === '/api/document') {

@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startInterview, nextQuestion, applyAnswer, ELIGIBILITY_INTENT, afterSummaryOptions } from '../src/interview.js';
+import { QUICK } from '../src/core/engine.js';
+
+const fresh = () => ({ profile: {}, history: [] });
+
+test('"מה מגיע לי?" starts the check', () => {
+  assert.ok(ELIGIBILITY_INTENT.test('מה מגיע לי?'));
+  assert.ok(ELIGIBILITY_INTENT.test('העליתי טופס 3010 – מה מגיע לי?'));
+  assert.ok(!ELIGIBILITY_INTENT.test('כמה מחזירים על כביש 6?'));
+});
+
+test('quick check asks the classic questions in order, one at a time, with answer buttons', () => {
+  const s = fresh();
+  startInterview(s);
+  const q1 = nextQuestion(s);
+  assert.equal(q1.field, QUICK[0]);
+  assert.match(q1.kicker, /שאלה 1 מתוך 7/);
+  assert.ok(q1.options.some((o) => o.answer?.value === 45));
+  // a button answer
+  const r = applyAnswer(s, '45', { field: 'days2026', value: 45 });
+  assert.equal(r.kind, 'value');
+  assert.equal(s.profile.days2026, 45);
+  const q2 = nextQuestion(s, { ackText: r.ack });
+  assert.equal(q2.field, 'tier');
+  assert.match(q2.kicker, /שאלה 2 מתוך/);
+  assert.match(q2.ack, /45 ימים/);
+  assert.ok(q2.options.some((o) => /גדוד לוחם/.test(o.label) && o.answer.value === 'A+'));
+});
+
+test('free-text answers, "לא יודע" and questions mid-way', () => {
+  const s = fresh();
+  startInterview(s);
+  nextQuestion(s);
+  assert.equal(applyAnswer(s, 'בערך 40').kind, 'value');
+  assert.equal(s.profile.days2026, 40);
+  nextQuestion(s); // tier
+  assert.equal(applyAnswer(s, 'מה זה מדרג?').kind, 'question');
+  assert.equal(s.interview.pending, 'tier', 'still waiting for the tier');
+  assert.equal(applyAnswer(s, 'גדוד לוחם').kind, 'value');
+  assert.equal(s.profile.tier, 'A+');
+  nextQuestion(s); // employment
+  assert.equal(applyAnswer(s, 'לא יודע').kind, 'skip');
+  assert.ok(s.profile._skipped.includes('employment'));
+  assert.notEqual(nextQuestion(s).field, 'employment');
+});
+
+test('the check ends when all quick questions are answered; then the extended check is offered', () => {
+  const s = fresh();
+  s.profile = { days2026: 45, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 0 };
+  startInterview(s);
+  assert.equal(nextQuestion(s), null);
+  assert.ok(afterSummaryOptions(s).some((o) => /בדיקה מורחבת/.test(o.label)));
+});

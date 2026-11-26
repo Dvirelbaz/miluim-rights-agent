@@ -80,12 +80,15 @@ a { color: var(--brand-2); }
 .bubble ul, .bubble ol { margin: 4px 0 8px; padding-inline-start: 20px; }
 .bubble li { margin-bottom: 3px; }
 .bubble .warn { background: var(--gold-soft); color: var(--gold-ink); border-radius: 10px; padding: 7px 10px; font-size: 14.5px; }
-.cite { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; margin-inline: 1px; border-radius: 6px; background: var(--violet-soft); color: var(--brand-2); font-size: 12px; font-weight: 700; text-decoration: none; vertical-align: 2px; }
-.cite:hover { background: var(--brand-2); color: #fff; }
+/* citations as ordinary footnotes: small raised numbers that link to the sources under the answer */
+sup.cite { font-size: .68em; line-height: 0; margin-inline-start: 2px; color: var(--muted); }
+sup.cite a { color: var(--muted); text-decoration: none; }
+sup.cite a:hover { color: var(--brand-2); text-decoration: underline; }
 .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.sources-label { width: 100%; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 .src { display: inline-flex; gap: 6px; align-items: baseline; max-width: 100%; text-decoration: none; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 13px; }
 .src:hover { border-color: var(--teal); background: var(--mint); }
-.src b { color: var(--brand-2); }
+.src b { color: var(--muted); font-weight: 600; }
 .src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .src small { color: var(--muted); white-space: nowrap; }
 .meta { margin-top: 6px; font-size: 12px; color: var(--muted); }
@@ -120,3 +123,13 @@ a { color: var(--brand-2); }
   .composer .btn { padding: 8px 13px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+
+/* interview questions */
+.msg.question .bubble { border-color: var(--brand-2); }
+.bubble .kicker { font-size: 12.5px; font-weight: 600; color: var(--brand-2); margin-bottom: 4px; }
+.bubble .ack { font-size: 14px; color: var(--teal); margin-bottom: 4px; }
+.bubble .q { font-weight: 600; font-size: 17px; }
+.chip.main { border-color: var(--teal); font-weight: 600; }
+.chip.q { border-style: dashed; color: var(--muted); }
+.chip.skip { color: var(--muted); }
+.chip.upload { border-style: dashed; }

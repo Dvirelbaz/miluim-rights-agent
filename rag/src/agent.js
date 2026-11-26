@@ -25,6 +25,8 @@ export function systemPrompt(today = new Date()) {
     '6. לא מבקשים ולא חוזרים על מספר תעודת זהות, מספר אישי, טלפון או חשבון בנק.',
     '7. שאלה שאינה על זכויות מילואים, תגמולים, מענקים, הטבות או שירות המילואים: עונים רק "אני עונה רק על שאלות בנושא זכויות במילואים." ומציעים לשאול על זכויות. בלי מקורות.',
     '8. עברית פשוטה וקצרה: עד 8 שורות, תבליטים כשיש כמה פריטים. מתחילים בתשובה עצמה.',
+    '9. תאריכים: מעתיקים בדיוק כפי שבמקור. "משולם ב-1.5.2027" נשאר "ב-1.5.2027" (לא "עד"); "מימוש עד 31.12.2028" נשאר "עד".',
+    '10. כשמשתמש שואל "מה מגיע לי" בלי פרטים: לא שואלים שאלות בעצמך – המערכת מריצה בדיקת זכאות מסודרת.',
   ].join('\n');
 }
 
@@ -80,7 +82,7 @@ const stripCites = (s) => s.replace(CITE_RE, '').replace(/\n\n⚠️[\s\S]*$/, '
 
 // Runs one user turn. `state` = { history, profile, doc } (persisted by the caller).
 // `emit(event)` streams progress: status / delta / reset / final.
-export async function runAgent({ env, state, question, emit = () => {}, chainSpec, mode = env.AGENT_MODE || 'prefetch', signal }) {
+export async function runAgent({ env, state, question, emit = () => {}, chainSpec, mode = env.AGENT_MODE || 'prefetch', signal, summary = false, side = false }) {
   const chain = availableChain(env, chainSpec);
   if (!chain.length) throw Object.assign(new Error('no model configured'), { code: 'not_configured' });
   const cites = new Citations();
@@ -120,7 +122,16 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
   // An uploaded form is read (and applied to the profile) before anything else, in every mode.
   const docTurn = !!state.doc && /העליתי|טופס 3010|המסמך ש/.test(q);
   if (docTurn) await pre('pre_document', 'read_document', {});
-  if (mode === 'prefetch') {
+  if (summary) {
+    // End of the eligibility check: the engine's full result is the whole answer.
+    await pre('pre_eligibility', 'check_eligibility', {});
+    messages.push({ role: 'user', content: 'כתוב/י את הסיכום: כל הזכויות מ-eligible, תבליט קצר לכל זכות – שם הזכות, הסכום בדיוק כפי שהכלי החזיר, ומתי/איך מקבלים (עם התאריך המדויק). בלי לחזור על אותו מידע פעמיים (אם התאריך כבר כתוב בתוך הסכום, לא לכתוב אותו שוב). אחר כך שורה אחת על "possible" (מה עוד ייתכן ומה חסר כדי לדעת). בלי שאלות נוספות.' });
+  } else if (side) {
+    // A question in the middle of the eligibility check: answer just that, briefly, from the sources.
+    // The check itself continues afterwards, so no summary, no questions and no profile changes.
+    await pre('pre_search', 'search_sources', { query: q });
+    messages.push({ role: 'user', content: 'זו שאלה באמצע בדיקת הזכאות. עני/ה רק עליה, בקצרה (2–4 שורות), לפי המקורות. בלי סיכום זכויות ובלי לשאול שאלות – הבדיקה תמשיך מיד אחר כך.' });
+  } else if (mode === 'prefetch') {
     await pre('pre_search', 'search_sources', { query: q });
     // Personal facts in the question ("עשיתי 45 ימים, שכיר, נשוי…") go straight to the engine,
     // so personal amounts come from code even if the model doesn't call the tool itself.
@@ -136,7 +147,8 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
     let streamed = false;
     const out = await chat(env, chain, {
       messages,
-      tools: last ? undefined : TOOL_DEFS,
+      // Mid-interview questions may only search; the profile is the interview's job.
+      tools: last ? undefined : side ? TOOL_DEFS.filter((t) => t.function.name === 'search_sources') : TOOL_DEFS,
       signal,
       onDelta: (d) => { streamed = true; emit({ type: 'delta', text: d }); },
       onReset: () => { if (streamed) emit({ type: 'reset' }); streamed = false; },

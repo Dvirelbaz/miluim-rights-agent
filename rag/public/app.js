@@ -29,9 +29,14 @@ function inline(s, sources) {
   return esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/(https?:\/\/[^\s)<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.length > 40 ? `${decodeURI(u).slice(0, 38)}…` : decodeURI(u)}</a>`)
-    .replace(/\[(\d{1,2})\]/g, (m, n) => {
-      const src = sources?.find((x) => x.n === Number(n));
-      return src ? `<a class="cite" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.title)}">${n}</a>` : m;
+    // Citations look like ordinary footnotes: "[1][2]" → small raised "1,2" linking to the sources
+    // listed under the answer ("מקורות").
+    .replace(/\s*((?:\[\d{1,2}\])+)/g, (m, group) => {
+      const links = [...group.matchAll(/\d{1,2}/g)].map(([n]) => {
+        const src = sources?.find((x) => x.n === Number(n));
+        return src ? `<a href="${esc(src.url)}" target="_blank" rel="noopener" title="מקור ${n}: ${esc(src.title)}">${n}</a>` : '';
+      }).filter(Boolean);
+      return links.length ? `<sup class="cite">${links.join(',')}</sup>` : '';
     });
 }
 
@@ -67,16 +72,16 @@ function addMsg(who, html) {
   return el.querySelector('.bubble');
 }
 
-function addNotice(text) {
+function addNotice(text, before) {
   const el = document.createElement('div');
   el.className = 'notice';
   el.textContent = text;
-  log.append(el);
+  if (before) before.before(el); else log.append(el);
 }
 
 function sourceChips(sources) {
   if (!sources?.length) return '';
-  return `<div class="sources">${sources.map((s) => `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}"><b>${s.n}</b><span>${esc(s.title)}</span>${s.date ? `<small>${esc(fmtDate(s.date))}</small>` : ''}</a>`).join('')}</div>`;
+  return `<div class="sources"><span class="sources-label">מקורות:</span>${sources.map((s) => `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}"><b>${s.n}.</b><span>${esc(s.title)}</span>${s.date ? `<small>${esc(fmtDate(s.date))}</small>` : ''}</a>`).join('')}</div>`;
 }
 const fmtDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${Number(m[3])}.${Number(m[2])}.${m[1]}` : iso; };
 
@@ -95,11 +100,35 @@ function setBusy(on, text = 'חושבת…') {
   input.disabled = on;
 }
 
+// ───────── answer buttons under the latest message ─────────
+const suggest = $('#suggest');
+function setChips(options = []) {
+  suggest.replaceChildren(...options.map((o) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `chip ${o.kind || ''}`;
+    b.textContent = o.label;
+    b.addEventListener('click', () => {
+      if (controller) return;
+      if (o.kind === 'upload') { $('#file').click(); return; }
+      ask(o.message || o.label, o.answer);
+    });
+    return b;
+  }));
+  suggest.hidden = !options.length;
+  if (options.length) suggest.scrollIntoView({ block: 'end', behavior: 'smooth' });
+}
+
+// An interview question: "שאלה 2 מתוך 7", what was understood from the last answer, the question.
+function questionHtml(ev) {
+  return `<p class="kicker">${esc(ev.kicker)}</p>${ev.ack ? `<p class="ack">✓ ${esc(ev.ack)}</p>` : ''}<p class="q">${esc(ev.text)}</p>${ev.hint ? `<p class="muted">${esc(ev.hint)}</p>` : ''}`;
+}
+
 // ───────── sending ─────────
-async function ask(message) {
+async function ask(message, answer) {
   message = message.trim();
   if (!message) return;
-  $('#suggest').hidden = true;
+  setChips([]);
   addMsg('me', render(message));
   input.value = '';
   autosize();
@@ -112,7 +141,7 @@ async function ask(message) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ sid, message }),
+      body: JSON.stringify({ sid, message, ...(answer ? { answer } : {}) }),
       signal: controller.signal,
     });
     if (!r.ok || !r.body) {
@@ -133,7 +162,7 @@ async function ask(message) {
         if (!chunk.startsWith('data:')) continue;
         const ev = JSON.parse(chunk.slice(5));
         if (ev.type === 'status') statusText.textContent = ev.text;
-        else if (ev.type === 'notice') addNotice(ev.text);
+        else if (ev.type === 'notice') addNotice(ev.text, bubble.innerHTML ? null : bubble.parentElement); // above the answer it belongs to
         else if (ev.type === 'delta') {
           streamed += ev.text;
           bubble.parentElement.hidden = false;
@@ -145,6 +174,17 @@ async function ask(message) {
           bubble.parentElement.hidden = false;
           bubble.innerHTML = render(ev.text, ev.sources) + sourceChips(ev.sources);
           bubble.parentElement.scrollIntoView({ block: 'end', behavior: 'smooth' });
+        } else if (ev.type === 'question') {
+          // Its own bubble when an answer was already shown in this turn (a question mid-interview).
+          const target = bubble.innerHTML ? addMsg('bot', '') : bubble;
+          target.parentElement.hidden = false;
+          target.parentElement.classList.add('question');
+          target.innerHTML = questionHtml(ev);
+          setChips(ev.options);
+          input.placeholder = 'אפשר ללחוץ על תשובה, לכתוב במילים שלך, או לשאול שאלה…';
+        } else if (ev.type === 'options') {
+          setChips(ev.options);
+          input.placeholder = 'שאלה על זכויות במילואים…';
         } else if (ev.type === 'error') {
           throw Object.assign(new Error(ev.code), { code: ev.code });
         }
@@ -181,7 +221,7 @@ async function upload(file) {
     if (!r.ok) throw Object.assign(new Error(out.error), { code: out.error });
     addMsg('bot', `<p>קראתי ${out.periods.length} סבבי שירות${out.trusted ? ' (השורות מסתכמות לסה"כ שבטופס ✓)' : ' – כדאי לבדוק את התאריכים'}:</p><ul class="doc-card">${out.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><p class="muted">התמונה נשלחה לקריאה רק אחרי שמספרי הזהות הושחרו, והיא לא נשמרת.</p>`);
     setBusy(false);
-    await ask('העליתי טופס 3010. מה זה אומר לגבי הזכויות שלי?');
+    await ask('העליתי טופס 3010 – מה מגיע לי?');
   } catch (e) {
     const msg = e.code === 'busy' ? ERRORS.busy : e.code === 'daily_limit' ? ERRORS.daily_limit : e.message === 'too_big' ? 'הקובץ גדול מדי (עד 15MB).' : 'לא הצלחתי לקרוא סבבי שירות מהמסמך. אפשר לנסות צילום ברור יותר, או פשוט לכתוב כמה ימים עשית.';
     addMsg('bot', `<p class="warn">${esc(msg)}</p>`);
@@ -200,12 +240,19 @@ input.addEventListener('keydown', (e) => {
 });
 form.addEventListener('submit', (e) => { e.preventDefault(); if (!controller) ask(input.value); });
 stopBtn.addEventListener('click', () => controller?.abort());
-document.querySelectorAll('#suggest .chip').forEach((b) => b.addEventListener('click', () => ask(b.textContent)));
+const START = [
+  { label: '✅ בדיקת זכאות – מה מגיע לי?', message: 'מה מגיע לי?', kind: 'main' },
+  { label: '📎 יש לי טופס 3010 (חוסך שאלות)', kind: 'upload' },
+  { label: 'מה זה מענק עוסקים ועד מתי מגישים?' },
+  { label: 'כמה מחזירים על בייביסיטר בזמן המילואים?' },
+  { label: 'מה דחוף להגיש עד סוף השנה?' },
+];
+setChips(START);
 $('#file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) upload(f); });
 $('#reset').addEventListener('click', async () => {
   await fetch('/api/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid }) }).catch(() => {});
   sid = newSid();
   store.set('rag-sid', sid);
   log.querySelectorAll('.msg:not(.intro), .notice').forEach((el) => el.remove());
-  $('#suggest').hidden = false;
+  setChips(START);
 });
