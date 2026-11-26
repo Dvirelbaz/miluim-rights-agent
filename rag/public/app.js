@@ -133,9 +133,11 @@ async function ask(message, answer) {
   input.value = '';
   autosize();
   setBusy(true);
-  const bubble = addMsg('bot', '');
+  let bubble = addMsg('bot', '');
   bubble.parentElement.hidden = true;
   let streamed = '';
+  let finalized = false; // a turn can hold two answers (an explanation, then the summary): each gets its own bubble
+  const freshBubble = () => { if (finalized) { bubble = addMsg('bot', ''); streamed = ''; finalized = false; } };
   controller = new AbortController();
   try {
     const r = await fetch('/api/chat', {
@@ -164,6 +166,7 @@ async function ask(message, answer) {
         if (ev.type === 'status') statusText.textContent = ev.text;
         else if (ev.type === 'notice') addNotice(ev.text, bubble.innerHTML ? null : bubble.parentElement); // above the answer it belongs to
         else if (ev.type === 'delta') {
+          freshBubble();
           streamed += ev.text;
           bubble.parentElement.hidden = false;
           bubble.innerHTML = render(streamed);
@@ -171,6 +174,8 @@ async function ask(message, answer) {
           streamed = '';
           bubble.innerHTML = '';
         } else if (ev.type === 'final') {
+          freshBubble();
+          finalized = true;
           bubble.parentElement.hidden = false;
           bubble.innerHTML = render(ev.text, ev.sources) + sourceChips(ev.sources);
           bubble.parentElement.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -202,7 +207,56 @@ async function ask(message, answer) {
 }
 
 // ───────── form 3010 upload ─────────
+// The periods read from the form, as an editable table: every row shows its day count (from the
+// form, or counted from the dates and marked so), with a total. The person confirms or corrects,
+// and only then the check continues with these numbers.
+const DAY_MS = 86400000;
+const parseD = (s) => { const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/.exec(String(s).trim()); if (!m) return null; const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); return Date.UTC(y, Number(m[2]) - 1, Number(m[1])); };
+const spanDays = (from, to) => { const a = parseD(from); const b = parseD(to); return a !== null && b !== null && b >= a ? Math.round((b - a) / DAY_MS) + 1 : null; };
+
+function showPeriods(out) {
+  const bubble = addMsg('bot', '');
+  const rowHtml = (p = {}) => {
+    const counted = !p.days && spanDays(p.from, p.to);
+    return `<tr>
+      <td><input class="pd from" value="${esc(p.from || '')}" placeholder="01/01/2026" aria-label="מתאריך"></td>
+      <td><input class="pd to" value="${esc(p.to || '')}" placeholder="10/01/2026" aria-label="עד תאריך"></td>
+      <td><input class="pd days" type="number" min="0" max="400" value="${p.days || counted || ''}" aria-label="ימים">${counted ? '<small class="muted" title="בשורה הזו לא נמצא מספר ימים בטופס">לפי התאריכים</small>' : ''}</td>
+      <td><label class="t8"><input type="checkbox" class="tz" ${p.tzav8 ? 'checked' : ''}> צו 8</label></td>
+    </tr>`;
+  };
+  bubble.innerHTML = `<p><b>קראתי ${out.periods.length} סבבי שירות מהטופס.</b> ${out.trusted ? 'השורות מסתכמות לסה"כ שבטופס ✓' : 'כדאי לעבור על התאריכים והימים ולתקן אם צריך:'}</p>
+    <table class="periods"><thead><tr><th>מתאריך</th><th>עד תאריך</th><th>ימים</th><th></th></tr></thead><tbody>${out.periods.map(rowHtml).join('')}</tbody></table>
+    <p class="total"></p>
+    <div class="row-actions"><button type="button" class="btn sm ghost add">+ שורה</button><button type="button" class="btn sm primary ok">✓ נכון, להמשיך</button></div>
+    <p class="muted">התמונה נשלחה לקריאה רק אחרי שמספרי הזהות הושחרו, והיא לא נשמרת.</p>`;
+  const tbody = bubble.querySelector('tbody');
+  const total = () => {
+    const sum = [...tbody.querySelectorAll('.days')].reduce((s, i) => s + (Number(i.value) || 0), 0);
+    bubble.querySelector('.total').textContent = `סה"כ ${sum} ימים${out.totalDays ? ` · בטופס כתוב סה"כ ${out.totalDays}${sum === out.totalDays ? ' ✓' : ' – לא תואם, כדאי לבדוק'}` : ''}`;
+  };
+  tbody.addEventListener('input', total);
+  total();
+  bubble.querySelector('.add').addEventListener('click', () => { tbody.insertAdjacentHTML('beforeend', rowHtml()); });
+  bubble.querySelector('.ok').addEventListener('click', async (e) => {
+    const periods = [...tbody.querySelectorAll('tr')].map((tr) => ({
+      from: tr.querySelector('.from').value.trim(),
+      to: tr.querySelector('.to').value.trim(),
+      days: Number(tr.querySelector('.days').value) || null,
+      tzav8: tr.querySelector('.tz').checked ? true : null,
+    })).filter((p) => parseD(p.from) !== null && parseD(p.to) !== null);
+    if (!periods.length) return;
+    e.target.disabled = true;
+    bubble.querySelectorAll('input').forEach((i) => { i.disabled = true; });
+    const r = await fetch('/api/document', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid, periods, confirmed: true }) });
+    if (!r.ok) { addMsg('bot', `<p class="warn">${esc(ERRORS.network)}</p>`); e.target.disabled = false; return; }
+    await ask('העליתי טופס 3010 – מה מגיע לי?');
+  });
+  bubble.parentElement.scrollIntoView({ block: 'end', behavior: 'smooth' });
+}
+
 async function upload(file) {
+  setChips([]);
   addMsg('me', `<p>📎 ${esc(file.name)}</p>`);
   setBusy(true, 'קוראת את המסמך בדפדפן ומסתירה מספרי זהות…');
   try {
@@ -219,9 +273,8 @@ async function upload(file) {
     const r = await fetch('/api/document', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const out = await r.json();
     if (!r.ok) throw Object.assign(new Error(out.error), { code: out.error });
-    addMsg('bot', `<p>קראתי ${out.periods.length} סבבי שירות${out.trusted ? ' (השורות מסתכמות לסה"כ שבטופס ✓)' : ' – כדאי לבדוק את התאריכים'}:</p><ul class="doc-card">${out.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><p class="muted">התמונה נשלחה לקריאה רק אחרי שמספרי הזהות הושחרו, והיא לא נשמרת.</p>`);
     setBusy(false);
-    await ask('העליתי טופס 3010 – מה מגיע לי?');
+    showPeriods(out);
   } catch (e) {
     const msg = e.code === 'busy' ? ERRORS.busy : e.code === 'daily_limit' ? ERRORS.daily_limit : e.message === 'too_big' ? 'הקובץ גדול מדי (עד 15MB).' : 'לא הצלחתי לקרוא סבבי שירות מהמסמך. אפשר לנסות צילום ברור יותר, או פשוט לכתוב כמה ימים עשית.';
     addMsg('bot', `<p class="warn">${esc(msg)}</p>`);

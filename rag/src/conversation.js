@@ -8,6 +8,8 @@ import { updatesFromPeriods } from '../public/service.js';
 import { FIELDS } from './core/kb/fields.js';
 import { QUICK } from './core/engine.js';
 import { ELIGIBILITY_INTENT, EXTENDED_INTENT, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, ack } from './interview.js';
+import { understand, SMALLTALK_RE } from './understand.js';
+import { looksLikeQuestion } from './core/nlu.js';
 
 const SUMMARY_QUESTION = 'סכם לי את כל הזכויות שמגיעות לי לפי הפרטים שמסרתי.';
 
@@ -36,20 +38,57 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     emit({ type: 'options', options: afterSummaryOptions(state) });
   };
 
+  const resumeQuestion = () => {
+    const ev = nextQuestion(state);
+    if (ev) emit({ ...ev, kicker: `נחזור לשאלה · ${ev.kicker}` });
+    else return proceed();
+  };
+
   // 1) An answer to the pending question.
   if (state.interview?.pending) {
     const field = state.interview.pending;
-    const r = applyAnswer(state, q, answer);
-    if (r.kind === 'value' || r.kind === 'skip') return proceed(r.ack);
-    if (r.kind === 'question') {
-      // A question in the middle: answer it from the sources, then come back to the same question.
-      await runAgent({ env, state, question: q, emit, chainSpec, side: true });
-      const ev = nextQuestion(state);
-      if (ev) emit({ ...ev, kicker: `נחזור לשאלה · ${ev.kicker}` });
-      return;
+    // A button, or a short plain answer ("45", "מאה ושתיים", "לוחם", "לא יודע"): code reads it at once.
+    const short = q.trim().split(/\s+/).length <= 3;
+    if (answer || short) {
+      const r = applyAnswer(state, q, answer);
+      if (r.kind === 'value' || r.kind === 'skip') return proceed(r.ack);
     }
-    const ev = nextQuestion(state, { ackText: `לא הבנתי את התשובה ל"${FIELDS[field].label}". אפשר לבחור באחד הכפתורים, לכתוב במילים, או לשאול שאלה.` });
+    // Anything else: the AI reads it – every detail stated, and whether it is also a question or small talk.
+    emit({ type: 'status', text: 'מבינה את התשובה…' });
+    const u = await understand(env, { question: FIELDS[field].short || FIELDS[field].question, field, text: q, chainSpec });
+    const got = Object.entries(u.answers);
+    if (got.length) {
+      for (const [k, v] of got) {
+        state.profile[k] = v;
+        state.interview.asked = [...new Set([...(state.interview.asked || []), k])];
+      }
+      const ackText = got.map(([k, v]) => ack(k, v)).join(' · ');
+      if (u.askBack) {
+        // An answer and a question together ("45, ומה זה מדרג?"): answer the question too.
+        emit({ type: 'notice', text: `✓ ${ackText}` });
+        await runAgent({ env, state, question: u.askBack, emit, chainSpec, side: true });
+        return resumeQuestion();
+      }
+      return proceed(ackText);
+    }
+    if (u.intent === 'smalltalk') {
+      await runAgent({ env, state, question: q, emit, chainSpec, smalltalk: true });
+      return resumeQuestion();
+    }
+    if (u.intent === 'question' || looksLikeQuestion(q)) {
+      // A question in the middle: answer it from the sources, then come back to the same question.
+      await runAgent({ env, state, question: u.askBack || q, emit, chainSpec, side: true });
+      return resumeQuestion();
+    }
+    const ev = nextQuestion(state, { ackText: `לא הצלחתי להבין מזה את "${FIELDS[field].label}". אפשר לבחור באחד הכפתורים, לכתוב במילים שלך, או לשאול שאלה.` });
     emit(ev);
+    return;
+  }
+
+  // Small talk outside the check ("מה קורה", "תודה"): a warm, short reply.
+  if (SMALLTALK_RE.test(q)) {
+    await runAgent({ env, state, question: q, emit, chainSpec, smalltalk: true });
+    if (!state.interview?.done) emit({ type: 'options', options: [{ label: '✅ בדיקת זכאות – מה מגיע לי?', message: 'מה מגיע לי?', kind: 'main' }, { label: '📎 יש לי טופס 3010 (חוסך שאלות)', kind: 'upload' }] });
     return;
   }
 

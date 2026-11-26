@@ -41,7 +41,7 @@ const AMOUNT_RE = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:₪|ש"ח|ש״ח|שק
 const digits = (s) => s.replace(/,/g, '');
 
 // Returns the cleaned answer, the sources it actually cites (renumbered 1..k), and flags.
-export function guard(text, cites, toolText, { toolsUsed = [] } = {}) {
+export function guard(text, cites, toolText, { toolsUsed = [], chitchat = false } = {}) {
   // The model never sees the user's identifying numbers (redacted on the way in), so only an
   // ID-shaped run is hidden here; public hotline numbers from the sources stay.
   let t = String(text || '').trim().replace(/(?<!\d)\d{9}(?!\d)/g, '[מספר מזהה הוסתר]')
@@ -70,7 +70,8 @@ export function guard(text, cites, toolText, { toolsUsed = [] } = {}) {
   const isQuestion = /\?\s*$/.test(t) && t.length < 400;
   const sayUnsure = /לא בטוח/.test(t);
   let unsure = false;
-  if (!sources.length && !isQuestion && !declined && !toolsUsed.includes('read_document')) {
+  // Small talk ("מה קורה") states no facts, so it needs no source.
+  if (!chitchat && !sources.length && !isQuestion && !declined && !toolsUsed.includes('read_document')) {
     unsure = true;
     if (!sayUnsure) t += '\n\n⚠️ לא בטוח – לא מצאתי לזה מקור מפורש. כדאי לוודא במוקד המילואים 1111, שלוחה 4.';
   }
@@ -82,7 +83,7 @@ const stripCites = (s) => s.replace(CITE_RE, '').replace(/\n\n⚠️[\s\S]*$/, '
 
 // Runs one user turn. `state` = { history, profile, doc } (persisted by the caller).
 // `emit(event)` streams progress: status / delta / reset / final.
-export async function runAgent({ env, state, question, emit = () => {}, chainSpec, mode = env.AGENT_MODE || 'prefetch', signal, summary = false, side = false }) {
+export async function runAgent({ env, state, question, emit = () => {}, chainSpec, mode = env.AGENT_MODE || 'prefetch', signal, summary = false, side = false, smalltalk = false }) {
   const chain = availableChain(env, chainSpec);
   if (!chain.length) throw Object.assign(new Error('no model configured'), { code: 'not_configured' });
   const cites = new Citations();
@@ -126,6 +127,9 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
     // End of the eligibility check: the engine's full result is the whole answer.
     await pre('pre_eligibility', 'check_eligibility', {});
     messages.push({ role: 'user', content: 'כתוב/י את הסיכום: כל הזכויות מ-eligible, תבליט קצר לכל זכות – שם הזכות, הסכום בדיוק כפי שהכלי החזיר, ומתי/איך מקבלים (עם התאריך המדויק). בלי לחזור על אותו מידע פעמיים (אם התאריך כבר כתוב בתוך הסכום, לא לכתוב אותו שוב). אחר כך שורה אחת על "possible" (מה עוד ייתכן ומה חסר כדי לדעת). בלי שאלות נוספות.' });
+  } else if (smalltalk) {
+    // A greeting or small talk: a warm, short reply as דיסקית – no search, no tools, no sources.
+    messages.push({ role: 'user', content: 'זו הודעת שיחה (ברכה / שיחת חולין), לא שאלה על זכויות. עני/ה בחום ובקצרה (משפט או שניים) בתור דיסקית, והציעי לעזור: בדיקת זכאות ("מה מגיע לי?"), צירוף טופס 3010, או כל שאלה על זכויות במילואים. בלי מקורות.' });
   } else if (side) {
     // A question in the middle of the eligibility check: answer just that, briefly, from the sources.
     // The check itself continues afterwards, so no summary, no questions and no profile changes.
@@ -148,7 +152,7 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
     const out = await chat(env, chain, {
       messages,
       // Mid-interview questions may only search; the profile is the interview's job.
-      tools: last ? undefined : side ? TOOL_DEFS.filter((t) => t.function.name === 'search_sources') : TOOL_DEFS,
+      tools: last || smalltalk ? undefined : side ? TOOL_DEFS.filter((t) => t.function.name === 'search_sources') : TOOL_DEFS,
       signal,
       onDelta: (d) => { streamed = true; emit({ type: 'delta', text: d }); },
       onReset: () => { if (streamed) emit({ type: 'reset' }); streamed = false; },
@@ -163,7 +167,7 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
     for (const c of calls) messages.push(await call(c.name, c.args, c.id));
   }
 
-  const g = guard(final || 'לא בטוח – לא הצלחתי להשלים תשובה. אפשר לנסות שוב או לפנות למוקד 1111 שלוחה 4.', cites, toolTexts.join('\n'), { toolsUsed: toolLog });
+  const g = guard(final || 'לא בטוח – לא הצלחתי להשלים תשובה. אפשר לנסות שוב או לפנות למוקד 1111 שלוחה 4.', cites, toolTexts.join('\n'), { toolsUsed: toolLog, chitchat: smalltalk });
   state.history.push({ role: 'user', content: q }, { role: 'assistant', content: stripCites(g.text).slice(0, 1200) });
   state.history = state.history.slice(-HISTORY);
   const result = { type: 'final', text: g.text, sources: g.sources, unsure: g.unsure, declined: g.declined, ungrounded: g.ungrounded, model, tools: toolLog, usage, trace };

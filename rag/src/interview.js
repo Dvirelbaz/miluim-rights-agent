@@ -43,7 +43,7 @@ function valueLabel(field, v) {
 export function ack(field, v) {
   switch (field) {
     case 'days2026': return v >= 60 ? `${v} ימים 💪 תודה על השירות` : `${v} ימים`;
-    case 'tier': return v === 'unknown' ? 'מדרג לא ידוע – אציג טווחים' : `מדרג ${TIER_LABEL[v]}`;
+    case 'tier': return v === 'unknown' ? 'מדרג לא ידוע – אציג טווחים' : v === 'A+' ? `מדרג ${TIER_LABEL[v]} (גדוד לוחם)` : `מדרג ${TIER_LABEL[v]} (${TIER_HINT[v]})`;
     case 'kidsUnder14': return v ? `${v} ילדים עד 14` : 'אין ילדים עד 14';
     case 'tzav8Days': return v ? `${v} ימי צו 8` : 'בלי ימי צו 8';
     default: return `${FIELDS[field].label}: ${valueLabel(field, v)}`;

@@ -53,3 +53,26 @@ test('the check ends when all quick questions are answered; then the extended ch
   assert.equal(nextQuestion(s), null);
   assert.ok(afterSummaryOptions(s).some((o) => /בדיקה מורחבת/.test(o.label)));
 });
+
+test('Hebrew numbers in words and "לוחם" are understood without AI', async () => {
+  const { parseAnswer, hebrewNumber } = await import('../src/core/nlu.js');
+  assert.equal(parseAnswer('days2026', 'מאה ושתיים').value, 102);
+  assert.equal(parseAnswer('days2026', 'שלושים וחמישה').value, 35);
+  assert.equal(hebrewNumber('מאתיים וחמישים'), 250);
+  assert.equal(hebrewNumber('אחת עשרה'), 11);
+  assert.equal(parseAnswer('tier', 'לוחם').value, 'A+');
+  assert.equal(parseAnswer('tier', 'אני לוחם').value, 'A+');
+});
+
+test('small talk is recognized', async () => {
+  const { SMALLTALK_RE } = await import('../src/understand.js');
+  for (const s of ['מה קורה', 'היי', 'תודה רבה!', 'מה נשמע?']) assert.ok(SMALLTALK_RE.test(s), s);
+  assert.ok(!SMALLTALK_RE.test('מה קורה עם התגמול שלי?'));
+});
+
+test('a missing day count is taken from another reading of the same row', async () => {
+  const { fillDays } = await import('../src/vision.js');
+  const best = { periods: [{ from: '01/03/2026', to: '10/03/2026', days: null }, { from: '05/05/2026', to: '07/05/2026', days: 3 }] };
+  const other = { periods: [{ from: '01/03/2026', to: '10/03/2026', days: 9 }] };
+  assert.equal(fillDays(best, [best, other]).periods[0].days, 9);
+});

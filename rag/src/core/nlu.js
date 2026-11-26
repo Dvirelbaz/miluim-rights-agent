@@ -30,7 +30,8 @@ const WORD_NUMBERS = [
 
 const CHOICES = {
   tier: [
-    [/א'?\s*\+|א\+|פלוס|גדוד/, 'A+'], [/^א'?$|^א |חטיבה|חטיבתי/, 'A'], [/^ב'?$|^ב |אוגדה|אוגדתי/, 'B'],
+    // "לוחם" / "קרבי" usually means a combat battalion (א'+); the ack says so and it can be corrected.
+    [/א'?\s*\+|א\+|פלוס|גדוד|לוחם|לוחמת|קרבי|קרבית|לחימה/, 'A+'], [/^א'?$|^א |חטיבה|חטיבתי/, 'A'], [/^ב'?$|^ב |אוגדה|אוגדתי/, 'B'],
     [/^ג'?$|^ג |הגמ"?ר|הגנה מרחבית/, 'C'], [/^ד'?$|^ד |הדרכה|אבטחה/, 'D'], [/^ה'?$|^ה |פיקוד|מטה|מטות/, 'E'],
   ],
   employment: [
@@ -65,6 +66,27 @@ const EXPENSE_WORDS = {
   flights: /טיסה|חופשה|כרטיס|ביטול/, therapy: /טיפול|פסיכולוג|רגשי|זוגי/, tutoring: /שיעור פרטי|שיעורים פרטיים|מורה פרטי/,
 };
 
+// Hebrew numbers written in words, up to 999: "מאה ושתיים" 102, "מאתיים וחמישים" 250,
+// "שלוש מאות" 300, "שלושים וחמישה" 35, "אחת עשרה" 11. Returns null when the text has no number words.
+const UNITS = { אחד: 1, אחת: 1, שניים: 2, שתיים: 2, שני: 2, שתי: 2, שלוש: 3, שלושה: 3, ארבע: 4, ארבעה: 4, חמש: 5, חמישה: 5, שש: 6, שישה: 6, שבע: 7, שבעה: 7, שמונה: 8, תשע: 9, תשעה: 9 };
+const TENS = { עשר: 10, עשרה: 10, עשרים: 20, שלושים: 30, ארבעים: 40, חמישים: 50, שישים: 60, שבעים: 70, שמונים: 80, תשעים: 90 };
+export function hebrewNumber(text) {
+  const words = String(text).replace(/[,.!?]/g, ' ').split(/[\s-]+/).filter(Boolean)
+    .map((w) => (/^ו./.test(w) && !(w in UNITS) && !(w in TENS) ? w.slice(1) : w));
+  let total = 0;
+  let found = false;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const next = words[i + 1];
+    if (w === 'מאה') { total += 100; found = true; } else if (w === 'מאתיים') { total += 200; found = true; } else if (w in UNITS && (next === 'מאות')) {
+      total += UNITS[w] * 100; found = true; i += 1;
+    } else if (w in UNITS && (next === 'עשר' || next === 'עשרה')) {
+      total += 10 + UNITS[w]; found = true; i += 1; // אחת עשרה = 11
+    } else if (w in TENS) { total += TENS[w]; found = true; } else if (w in UNITS) { total += UNITS[w]; found = true; }
+  }
+  return found ? total : null;
+}
+
 export function looksLikeQuestion(text) {
   const t = norm(text);
   return /\?\s*$/.test(t) || QUESTION_START.test(t);
@@ -81,6 +103,9 @@ export function parseAnswer(field, text) {
   if (def.type === 'number') {
     const digits = /(\d{1,3})/.exec(t.replace(/,/g, ''));
     if (digits) return { value: Math.min(400, Number(digits[1])) };
+    // Whole Hebrew number phrases first ("מאה ושתיים" = 102, "שלושים וחמישה" = 35), then single words.
+    const spelled = hebrewNumber(t);
+    if (spelled !== null) return { value: Math.min(400, spelled) };
     for (const [re, n] of WORD_NUMBERS) if (re.test(t)) return { value: n };
     return { unclear: true };
   }

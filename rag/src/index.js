@@ -152,7 +152,8 @@ async function handle(request, env) {
     // Reading an image uses the vision model (Workers AI quota shared with the classic agent).
     if (!fromText && !(await underIpLimit(request, env, 'document'))) return json({ error: 'daily_limit' }, 429);
     try {
-      const reading = fromText ? { periods: fromText, docType: 'מסמך PDF', totalDays: null, trusted: false } : await readServiceImage(env, b.image);
+      // Periods the person checked and corrected in the page ("confirmed") are taken as they are.
+      const reading = fromText ? { periods: fromText, docType: b.confirmed ? 'טופס 3010 (אושר)' : 'מסמך PDF', totalDays: null, trusted: b.confirmed === true } : await readServiceImage(env, b.image);
       if (!reading.periods.length) throw Object.assign(new Error('no_periods'), { code: 'no_periods' });
       const clean = { periods: reading.periods, docType: reading.docType, totalDays: reading.totalDays, trusted: reading.trusted };
       await stub(env, b.sid).fetch('https://do/document', { method: 'POST', body: JSON.stringify({ reading: clean }) });
