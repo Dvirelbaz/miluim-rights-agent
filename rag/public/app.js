@@ -388,6 +388,43 @@ $('#reset').addEventListener('click', async () => {
   setChips(START);
 });
 
+// "איפוס נתונים": everything the site keeps about the person is deleted – the conversation on the
+// server (answers, the reading of form 3010) and, in this browser, the conversation id, the work
+// plan and its statuses – after a confirmation. Only the testing key (not personal data) stays.
+const WIPE_KEYS = ['rag-sid', 'rag-plan', 'rag-plan-status-v2', 'rag-plan-status'];
+function wipeDialog() {
+  const d = document.createElement('dialog');
+  d.className = 'confirm';
+  d.setAttribute('dir', 'rtl');
+  d.innerHTML = `<h2>🗑️ איפוס נתונים</h2>
+    <p>יימחק כל מה שנשמר עליך באתר:</p>
+    <ul><li>השיחה והתשובות לשאלון</li><li>הימים שנקראו מטופס 3010</li><li>תכנית העבודה והסטטוסים שסימנת</li></ul>
+    <p class="muted">אי אפשר לשחזר אחרי המחיקה. אחריה מתחילים מאפס.</p>
+    <div class="row-actions"><button type="button" class="btn sm ghost" value="cancel">ביטול</button><button type="button" class="btn sm danger" value="wipe">כן, למחוק הכול</button></div>`;
+  document.body.append(d);
+  d.addEventListener('click', async (e) => {
+    const v = e.target.closest('button')?.value;
+    if (e.target === d || v === 'cancel') { d.close(); return; }
+    if (v !== 'wipe') return;
+    e.target.disabled = true;
+    e.target.textContent = 'מוחקת…';
+    await fetch('/api/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid }) }).catch(() => {});
+    for (const k of WIPE_KEYS) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+    try { sessionStorage.setItem('rag-wiped', '1'); } catch { /* private mode */ }
+    location.reload();
+  });
+  return d;
+}
+let wipe;
+$('#wipe').addEventListener('click', () => { if (controller) return; (wipe ||= wipeDialog()).showModal(); });
+// After a reload that followed the reset: say it was done.
+try {
+  if (sessionStorage.getItem('rag-wiped')) {
+    sessionStorage.removeItem('rag-wiped');
+    addNotice('✓ כל הנתונים נמחקו. מתחילים מאפס.');
+  }
+} catch { /* private mode */ }
+
 // The work plan from the last eligibility check stays available from the header.
 const planBtn = $('#plan-open');
 const showPlanBtn = () => { planBtn.hidden = !hasPlan(); };
