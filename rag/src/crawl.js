@@ -1,10 +1,9 @@
 // Crawls the official sources into heading-based chunks.
-// Pure fetch + string processing so it runs both in the Worker (weekly refresh) and in Node
-// (scripts/crawl.mjs). No HTML library: the pages are regular enough for targeted slicing.
+// String processing only, so it runs both in the Worker (weekly refresh) and in Node
+// (scripts/crawl.mjs). Every request goes through src/polite.js (allowlist, once a week,
+// slow, identified bot, stop when refused) – this file never calls fetch itself.
 
 import { cleanHebrew, sha1 } from './text.js';
-
-const UA = 'Mozilla/5.0 (compatible; miluim-rag/0.1; reservist-rights research)';
 
 // Where to start and which links to follow. `max` caps pages per site.
 export const SITES = [
@@ -43,6 +42,18 @@ export const SITES = [
     skip: /הצבעה|מגורים_נפרדים|מתקני_שירותים|התנדבות|הנפקת_תעודת_פטור|פטור_משירות|חובת_שירות/,
     depth: 1,
     max: 110,
+  },
+  {
+    // A JavaScript site: the public article pages load their text from the site's own API.
+    // Only the listed public pages, no link following. Dvir approved this on 26.11.2026.
+    id: 'miluim',
+    name: 'אתר המילואים',
+    base: 'https://www.miluim.idf.il',
+    api: true,
+    seeds: ['/articles-list/מדיניות-2026/', '/articles-list/קרן-הסיוע-למשרתי-המילואים/'],
+    follow: /^$/,
+    depth: 0,
+    max: 5,
   },
 ];
 
@@ -168,7 +179,38 @@ export function pageDate(html) {
 
 // ───────── one page ─────────
 
+// The miluim API answers JSON: `content` is a list of components in page order. Collapsible items
+// ("עצמאים", "מרכז חייהם בחו״ל"…) carry their title in `text` and become sections; text components
+// are HTML; link components (form addresses) are kept as lines.
+function extractApiPage(site, url, body) {
+  const j = JSON.parse(body);
+  const lines = [];
+  const walk = (node, depth) => {
+    if (Array.isArray(node)) { node.forEach((n) => walk(n, depth)); return; }
+    if (!node || typeof node !== 'object') return;
+    for (const [kind, c] of Object.entries(node)) {
+      if (!c || typeof c !== 'object') continue;
+      if (kind === 'textComponent' && typeof c.text === 'string') lines.push(...htmlToLines(c.text));
+      else if (kind === 'linkComponent' && c.link?.url) lines.push(`• ${cleanHebrew(c.link.name || 'קישור')}: ${c.link.url}`);
+      else if (typeof c.text === 'string' && c.text.length < 120 && Array.isArray(c.content)) {
+        lines.push(`${depth ? '###' : '##'} ${cleanHebrew(c.text)}`);
+        walk(c.content, depth + 1);
+      } else if (typeof c.title === 'string' && c.title.length < 120 && Array.isArray(c.content)) {
+        lines.push(`## ${cleanHebrew(c.title)}`);
+        walk(c.content, depth + 1);
+      } else {
+        walk(c.content ?? c, depth);
+      }
+    }
+  };
+  walk(j.content, 0);
+  const title = cleanHebrew(String(j.title || j.name || j.pageTitle || url));
+  const date = /^\d{4}-\d{2}-\d{2}/.exec(String(j.updateDate || j.updatedAt || j.lastModified || ''))?.[0] || null;
+  return { title, sections: linesToSections(lines, title), links: [], date };
+}
+
 export function extractPage(site, url, html) {
+  if (site.api) return extractApiPage(site, url, html);
   let title;
   let fragment;
   if (site.id === 'kolzchut') {
@@ -204,13 +246,9 @@ function normalizeLink(site, href) {
   return path;
 }
 
+// The address people open (and the citation link) vs. the address the crawler reads.
 export const pageUrl = (site, path) => site.base + encodeURI(path);
-
-export async function fetchHtml(url, { timeout = 20000 } = {}) {
-  const r = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'he,en;q=0.5', accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(timeout) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.text();
-}
+export const fetchUrl = (site, path) => (site.api ? `${site.base}/api/v1/Articles?path=${encodeURI(path)}` : pageUrl(site, path));
 
 // Page → chunk records. Chunk ids are stable per (url, section, piece) so a re-crawl replaces them.
 export async function pageChunks(site, url, page, fetchedAt) {
@@ -230,8 +268,10 @@ export async function pageChunks(site, url, page, fetchedAt) {
   return chunks;
 }
 
-// Breadth-first crawl of one site. `onPage` gets every fetched page (for progress output).
-export async function crawlSite(site, { onPage = () => {}, only } = {}) {
+// Breadth-first crawl of one site through `politeFetch` (src/polite.js). A refusal stops the
+// whole site at once; pages read less than a week ago are skipped.
+export async function crawlSite(site, { politeFetch, onPage = () => {}, only, onRaw } = {}) {
+  if (!politeFetch) throw new Error('crawlSite needs politeFetch (src/polite.js)');
   const seen = new Set();
   let frontier = (only || site.seeds).map((p) => ({ path: p, depth: 0 }));
   const pages = [];
@@ -242,7 +282,8 @@ export async function crawlSite(site, { onPage = () => {}, only } = {}) {
       seen.add(path);
       const url = pageUrl(site, path);
       try {
-        const html = await fetchHtml(url);
+        const html = await politeFetch(fetchUrl(site, path), { expect: site.api ? 'json' : 'html' });
+        await onRaw?.(url, html);
         const page = extractPage(site, url, html);
         // Kolzchut moves outdated pages to the "הקפאה:" (frozen) namespace: not current law.
         if (/^הקפאה:/.test(page.title)) { onPage({ ok: false, url, error: 'frozen page (outdated), skipped' }); continue; }
@@ -251,7 +292,8 @@ export async function crawlSite(site, { onPage = () => {}, only } = {}) {
         onPage({ ok: true, url, title: page.title, sections: page.sections.length, chars: text.length });
         if (!only && depth < site.depth) for (const l of page.links) if (!seen.has(l)) next.push({ path: l, depth: depth + 1 });
       } catch (e) {
-        onPage({ ok: false, url, error: String(e.message || e) });
+        onPage({ ok: false, url, error: String(e.message || e), code: e.code });
+        if (e.code === 'blocked') return pages; // stop this site now; never retry
       }
     }
     frontier = next;

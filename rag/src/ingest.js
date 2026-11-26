@@ -2,7 +2,8 @@
 
 import { embed, embedInput } from './search.js';
 import { indexText, stemText, sha1 } from './text.js';
-import { SITES, fetchHtml, extractPage, pageChunks, pageUrl } from './crawl.js';
+import { SITES, extractPage, pageChunks, pageUrl, fetchUrl } from './crawl.js';
+import { createPoliteFetch, WEEK_MS } from './polite.js';
 import { kbChunks } from './kbchunks.js';
 
 const EMBED_BATCH = 25;
@@ -62,20 +63,25 @@ export async function savePages(env, pages) {
 const logChange = (env, url, kind, detail = '') =>
   env.DB.prepare('INSERT INTO changes (at, url, kind, detail) VALUES (?1, ?2, ?3, ?4)').bind(new Date().toISOString(), url, kind, String(detail).slice(0, 500));
 
-// One page: re-fetch, compare the content hash, and replace its chunks only when it changed.
-export async function refreshPage(env, site, url) {
+// One page: re-fetch (politely), compare the content hash, and replace its chunks only when it
+// changed. Pages that link onward queue the new reserve-duty pages they link to.
+export async function refreshPage(env, site, url, politeFetch) {
   const now = new Date().toISOString();
+  const path = decodeURI(new URL(url).pathname);
   let html;
   try {
-    html = await fetchHtml(url);
+    html = await politeFetch(fetchUrl(site, path), { expect: site.api ? 'json' : 'html' });
   } catch (e) {
+    if (e.code === 'too_soon') return { url, kind: 'too_soon' };
     await env.DB.batch([
-      env.DB.prepare('UPDATE pages SET status = ?2, checked_at = ?3 WHERE url = ?1').bind(url, String(e.message).slice(0, 100), now),
-      logChange(env, url, 'error', e.message),
+      env.DB.prepare('UPDATE pages SET status = ?2, checked_at = ?3 WHERE url = ?1').bind(url, `${e.code || 'error'}: ${String(e.message).slice(0, 90)}`, now),
+      logChange(env, url, e.code === 'blocked' ? 'blocked' : 'error', e.message),
     ]);
-    return { url, kind: 'error' };
+    return { url, kind: e.code || 'error', detail: e.message };
   }
   const page = extractPage(site, url, html);
+  if (/^הקפאה:/.test(page.title)) return { url, kind: 'frozen' };
+  if (site.depth > 0 && page.links.length) await queueLinks(env, site, page.links);
   const text = page.sections.map((s) => `${s.heading}\n${s.lines.join('\n')}`).join('\n');
   const hash = await sha1(text);
   const old = await env.DB.prepare('SELECT hash FROM pages WHERE url = ?1').bind(url).first();
@@ -93,9 +99,36 @@ export async function refreshPage(env, site, url) {
       `INSERT INTO pages (url, site, title, hash, date, status, checked_at, changed_at) VALUES (?1,?2,?3,?4,?5,'ok',?6,?6)
        ON CONFLICT(url) DO UPDATE SET title=?3, hash=?4, date=?5, status='ok', checked_at=?6, changed_at=?6`,
     ).bind(url, site.id, page.title, hash, page.date, now),
-    logChange(env, url, old ? 'changed' : 'new', `${page.title}: ${chunks.length} chunks`),
+    logChange(env, url, old?.hash ? 'changed' : 'new', `${page.title}: ${chunks.length} chunks`),
   ]);
-  return { url, kind: old ? 'changed' : 'new', chunks: chunks.length };
+  return { url, kind: old?.hash ? 'changed' : 'new', chunks: chunks.length };
+}
+
+async function queueLinks(env, site, links) {
+  const known = await env.DB.prepare('SELECT COUNT(*) AS n FROM pages WHERE site = ?1').bind(site.id).first();
+  const room = Math.max(0, site.max + 20 - (known?.n || 0));
+  const stmts = links.slice(0, room).map((p) => env.DB.prepare(
+    "INSERT OR IGNORE INTO pages (url, site, title, status, checked_at) VALUES (?1, ?2, '', 'queued', NULL)",
+  ).bind(pageUrl(site, p), site.id));
+  if (stmts.length) await env.DB.batch(stmts);
+}
+
+// The crawl guard's state in D1 (see src/polite.js): per-host block flag and request time,
+// per-URL last fetch (the once-a-week rule).
+export function d1GuardStore(env) {
+  return {
+    getHost: (host) => env.DB.prepare('SELECT blocked_at AS blockedAt, reason, last_request_at AS lastRequestAt FROM crawl_hosts WHERE host = ?1').bind(host).first(),
+    setHost: async (host, p) => {
+      await env.DB.prepare(
+        `INSERT INTO crawl_hosts (host, blocked_at, reason, last_request_at) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(host) DO UPDATE SET blocked_at = COALESCE(?2, blocked_at), reason = COALESCE(?3, reason), last_request_at = COALESCE(?4, last_request_at)`,
+      ).bind(host, p.blockedAt ?? null, p.reason ?? null, p.lastRequestAt ?? null).run();
+    },
+    lastFetched: async (url) => (await env.DB.prepare('SELECT fetched_at FROM fetch_log WHERE url = ?1').bind(url).first())?.fetched_at || null,
+    markFetched: async (url, iso) => {
+      await env.DB.prepare('INSERT INTO fetch_log (url, fetched_at) VALUES (?1, ?2) ON CONFLICT(url) DO UPDATE SET fetched_at = ?2').bind(url, iso).run();
+    },
+  };
 }
 
 // The hand-checked KB ships with the code: re-index it when its content hash changes (after a deploy).
@@ -113,34 +146,23 @@ export async function refreshKb(env) {
   return { kind: old ? 'changed' : 'new', chunks: chunks.length };
 }
 
-// Scheduled refresh. The Free plan allows 50 outbound fetches per run, so each run re-checks a
-// small batch of the pages not checked for 6 days (oldest first) and looks at one seed page per
-// site for new links. Run daily, every page is re-checked about once a week.
+// Scheduled refresh (daily cron). Each run re-checks a small batch of pages not checked for a
+// week (oldest first), through the polite fetcher: ≥10 s between requests to a host, each page at
+// most once a week, and a site that refuses us is stopped and recorded, never retried.
 export async function scheduledRefresh(env, { batch = 8 } = {}) {
   const results = [await refreshKb(env).then((r) => ({ url: 'kb://rights', ...r }))];
-  const cutoff = new Date(Date.now() - 6 * 86400000).toISOString();
+  const politeFetch = createPoliteFetch(d1GuardStore(env), { log: (e) => console.log('crawl guard', JSON.stringify(e)) });
+  const cutoff = new Date(Date.now() - WEEK_MS).toISOString();
   const due = await env.DB.prepare(
     "SELECT url, site FROM pages WHERE site != 'kb' AND (checked_at IS NULL OR checked_at < ?1) ORDER BY checked_at LIMIT ?2",
   ).bind(cutoff, batch).all();
+  const stopped = new Set();
   for (const row of due.results || []) {
     const site = SITES.find((s) => s.id === row.site);
-    if (site) results.push(await refreshPage(env, site, row.url));
-  }
-  // Discovery: new pages linked from a seed (rotating by day) are queued as never-checked.
-  const day = Math.floor(Date.now() / 86400000);
-  for (const site of SITES) {
-    const seed = site.seeds[day % site.seeds.length];
-    try {
-      const page = extractPage(site, pageUrl(site, seed), await fetchHtml(pageUrl(site, seed)));
-      const known = await env.DB.prepare('SELECT COUNT(*) AS n FROM pages WHERE site = ?1').bind(site.id).first();
-      const room = Math.max(0, site.max + 20 - (known?.n || 0));
-      const stmts = page.links.slice(0, room).map((p) => env.DB.prepare(
-        "INSERT OR IGNORE INTO pages (url, site, title, status, checked_at) VALUES (?1, ?2, '', 'queued', NULL)",
-      ).bind(pageUrl(site, p), site.id));
-      if (stmts.length) await env.DB.batch(stmts);
-    } catch (e) {
-      results.push({ url: seed, kind: 'error', detail: e.message });
-    }
+    if (!site || stopped.has(site.id)) continue;
+    const r = await refreshPage(env, site, row.url, politeFetch);
+    results.push(r);
+    if (r.kind === 'blocked') stopped.add(site.id);
   }
   return results;
 }

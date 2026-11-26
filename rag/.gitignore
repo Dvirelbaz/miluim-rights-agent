@@ -6,3 +6,5 @@ node_modules/
 .env.*
 *.log
 eval/runs/*.raw.json
+data/crawl-guard.json
+data/cache/

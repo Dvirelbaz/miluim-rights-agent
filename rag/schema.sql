@@ -40,3 +40,16 @@ CREATE TABLE IF NOT EXISTS changes (
   kind TEXT NOT NULL,           -- new | changed | removed | error
   detail TEXT
 );
+
+-- Crawl guard (src/polite.js): a host that refused us stays blocked until a person reviews it.
+CREATE TABLE IF NOT EXISTS crawl_hosts (
+  host TEXT PRIMARY KEY,
+  blocked_at TEXT,
+  reason TEXT,
+  last_request_at TEXT
+);
+-- Last fetch per URL: the once-a-week rule.
+CREATE TABLE IF NOT EXISTS fetch_log (
+  url TEXT PRIMARY KEY,
+  fetched_at TEXT NOT NULL
+);

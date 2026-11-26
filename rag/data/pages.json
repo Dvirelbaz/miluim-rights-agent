@@ -1177,5 +1177,23 @@
   "hash": "01c879570e6e98511e011456dcbc447e99fc3c7c",
   "chars": 1035,
   "fetchedAt": "2026-11-26T07:42:53.767Z"
+ },
+ {
+  "site": "miluim",
+  "url": "https://www.miluim.idf.il/articles-list/%D7%9E%D7%93%D7%99%D7%A0%D7%99%D7%95%D7%AA-2026/",
+  "title": "מדיניות תגמולים, מענקים והטבות למשרתי המילואים - שנת 2026",
+  "date": null,
+  "hash": "42d4d541526c1309247061744a826f13c83e0271",
+  "chars": 15477,
+  "fetchedAt": "2026-11-26T08:42:26.827Z"
+ },
+ {
+  "site": "miluim",
+  "url": "https://www.miluim.idf.il/articles-list/%D7%A7%D7%A8%D7%9F-%D7%94%D7%A1%D7%99%D7%95%D7%A2-%D7%9C%D7%9E%D7%A9%D7%A8%D7%AA%D7%99-%D7%94%D7%9E%D7%99%D7%9C%D7%95%D7%90%D7%99%D7%9D/",
+  "title": "קרן הסיוע למשרתי המילואים",
+  "date": null,
+  "hash": "7ff97f22185820d9d49beeaf473b45c4aa8d9e12",
+  "chars": 35715,
+  "fetchedAt": "2026-11-26T08:42:26.827Z"
  }
 ]

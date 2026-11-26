@@ -7,6 +7,7 @@
 //   POST /api/admin/ingest   { chunks, pages } → index chunks          (Bearer ADMIN_TOKEN)
 //   POST /api/admin/refresh                    → run the scheduled refresh now (Bearer ADMIN_TOKEN)
 //   POST /api/admin/rebuild-fts                → rebuild the keyword index from D1 (Bearer ADMIN_TOKEN)
+//   POST /api/admin/unblock?host=…            → a person re-allows a host that refused us (Bearer ADMIN_TOKEN)
 //   GET  /api/admin/status                     → corpus counts + recent changes (Bearer ADMIN_TOKEN)
 //   POST /api/eval           { question, chain, mode, profile } → one answer as JSON (only with ALLOW_EVAL=1)
 
@@ -151,6 +152,12 @@ async function handle(request, env) {
       if (b.pages?.length) await savePages(env, b.pages);
       return json({ ok: true, chunks: n, pages: b.pages?.length || 0 });
     }
+    // A person unblocks a host only after checking that the site allows our bot (src/polite.js).
+    if (post && path === '/api/admin/unblock') {
+      const host = url.searchParams.get('host') || '';
+      await env.DB.prepare('UPDATE crawl_hosts SET blocked_at = NULL, reason = NULL WHERE host = ?1').bind(host).run();
+      return json({ ok: true, host });
+    }
     if (post && path === '/api/admin/rebuild-fts') return json({ ok: true, rows: await rebuildFts(env) });
     if (post && path === '/api/admin/refresh') return json({ results: await scheduledRefresh(env, { batch: Number(url.searchParams.get('batch')) || 8 }) });
     if (path === '/api/admin/debug-search') {
@@ -161,12 +168,13 @@ async function handle(request, env) {
     }
     if (path === '/api/admin/search') return json(await hybridSearch(env, url.searchParams.get('q') || '', { k: Number(url.searchParams.get('k')) || 6 }));
     if (path === '/api/admin/status') {
-      const [c, p, ch] = await env.DB.batch([
+      const [c, p, ch, hosts] = await env.DB.batch([
         env.DB.prepare('SELECT site, COUNT(*) AS n FROM chunks GROUP BY site'),
         env.DB.prepare('SELECT status, COUNT(*) AS n FROM pages GROUP BY status'),
         env.DB.prepare('SELECT at, url, kind, detail FROM changes ORDER BY at DESC LIMIT 30'),
+        env.DB.prepare('SELECT host, blocked_at, reason, last_request_at FROM crawl_hosts'),
       ]);
-      return json({ chunks: c.results, pages: p.results, changes: ch.results, vectorize: await env.VECTORIZE.describe().catch((e) => e.message) });
+      return json({ chunks: c.results, pages: p.results, changes: ch.results, crawlHosts: hosts.results, vectorize: await env.VECTORIZE.describe().catch((e) => e.message) });
     }
   }
 
