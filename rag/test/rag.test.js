@@ -128,3 +128,9 @@ test('guard understands 【n†…】 citations and recognizes polite refusals',
   assert.equal(d.sources.length, 0);
   assert.ok(!/לא בטוח/.test(d.text));
 });
+
+test('profile: "בגדוד לוחם" (with a prefix) means tier A+', async () => {
+  const { extractProfile } = await import('../src/profile.js');
+  const p = extractProfile('עשיתי 45 ימים השנה בגדוד לוחם, נשוי עם 2 ילדים קטנים');
+  assert.deepEqual(p, { days2026: 45, tier: 'A+', partner: 'married', kidsUnder14: 2 });
+});

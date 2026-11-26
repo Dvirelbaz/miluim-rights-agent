@@ -15,8 +15,9 @@
   "vectorize": [{ "binding": "VECTORIZE", "index_name": "miluim-rag", "remote": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "miluim-rag", "database_id": "08edf28b-3610-476c-a7f5-7337faffd3ce", "remote": true }],
   // One Durable Object per conversation: the chat history and the anonymous profile.
-  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatSession" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatSession"] }],
+  // LIMITER: per-visitor daily counters (salted hash of the address + date; nothing else is kept).
+  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatSession" }, { "name": "LIMITER", "class_name": "IpLimiter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatSession"] }, { "tag": "v2", "new_sqlite_classes": ["IpLimiter"] }],
   // Daily: re-checks (via src/polite.js) the pages not checked for a week, and logs what changed.
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {

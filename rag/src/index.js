@@ -36,6 +36,36 @@ async function readJSON(request, max) {
 
 const isAdmin = (request, env) => !!env.ADMIN_TOKEN && request.headers.get('authorization') === `Bearer ${env.ADMIN_TOKEN}`;
 
+// ───────── per-visitor daily limits ─────────
+// A new conversation id is free to make, so the free model quotas are also guarded per network
+// address. The address is never stored: only a salted hash (with the date) names the counter.
+const IP_LIMITS = { chat: 60, document: 10 };
+
+export class IpLimiter extends DurableObject {
+  async fetch(request) {
+    const { kind, max } = await request.json();
+    const used = (await this.ctx.storage.get(kind)) || 0;
+    if (used >= max) return json({ ok: false, used });
+    await this.ctx.storage.put(kind, used + 1);
+    await this.ctx.storage.setAlarm(Date.now() + 2 * 24 * 3600 * 1000); // counters vanish after 2 days
+    return json({ ok: true, used: used + 1 });
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
+  }
+}
+
+async function underIpLimit(request, env, kind) {
+  if (!env.LIMITER) return true;
+  const ip = request.headers.get('cf-connecting-ip') || 'local';
+  const day = new Date().toISOString().slice(0, 10);
+  const data = new TextEncoder().encode(`${env.ADMIN_TOKEN || 'miluim-rag'}|${ip}|${day}`);
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const r = await env.LIMITER.get(env.LIMITER.idFromName(hash)).fetch('https://limiter/', { method: 'POST', body: JSON.stringify({ kind, max: IP_LIMITS[kind] }) });
+  return (await r.json()).ok;
+}
+
 // ───────── one conversation ─────────
 export class ChatSession extends DurableObject {
   async load() {
@@ -102,6 +132,7 @@ async function handle(request, env) {
     let b;
     try { b = await readJSON(request, 8000); } catch (e) { return json({ error: e.message }, e.status); }
     if (!SID.test(String(b.sid)) || !String(b.message || '').trim()) return json({ error: 'bad_request' }, 400);
+    if (!(await underIpLimit(request, env, 'chat'))) return json({ error: 'daily_limit' }, 429);
     return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500) }) });
   }
 
@@ -112,6 +143,8 @@ async function handle(request, env) {
     // A PDF with a text layer is parsed in the browser; only its periods (dates and day counts) arrive.
     const fromText = Array.isArray(b.periods) ? cleanPeriods(b.periods) : null;
     if (!fromText && !DATA_URL.test(String(b.image || ''))) return json({ error: 'bad_request' }, 400);
+    // Reading an image uses the vision model (Workers AI quota shared with the classic agent).
+    if (!fromText && !(await underIpLimit(request, env, 'document'))) return json({ error: 'daily_limit' }, 429);
     try {
       const reading = fromText ? { periods: fromText, docType: 'מסמך PDF', totalDays: null, trusted: false } : await readServiceImage(env, b.image);
       if (!reading.periods.length) throw Object.assign(new Error('no_periods'), { code: 'no_periods' });

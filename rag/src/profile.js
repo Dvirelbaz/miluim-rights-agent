@@ -29,7 +29,8 @@ export function extractProfile(text) {
   // Unit tier: "מדרג א'+", "מדרג ב'", or a description.
   const tier = /מדרג\s*([אבגדה])\s*'?\s*(\+)?/.exec(t);
   if (tier) p.tier = tier[2] ? 'A+' : TIER[tier[1]];
-  else if (re('\\b<גדוד(?: לוחם)?\\b>').test(t)) p.tier = 'A+';
+  // "גדוד", "בגדוד", "בגדוד לוחם", "הגדוד שלי" – a one-letter prefix is allowed.
+  else if (new RegExp(`(?<![֐-׿])[בוהל]?גדוד${E}`).test(t)) p.tier = 'A+';
   else if (/חטיבה|חטיבתי/.test(t)) p.tier = 'A';
   else if (/אוגדה|אוגדתי/.test(t)) p.tier = 'B';
   else if (/הגמ"?ר|הגנה מרחבית/.test(t)) p.tier = 'C';
