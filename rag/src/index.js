@@ -47,6 +47,18 @@ const IP_LIMITS = { chat: 60, document: 5 };
 // Local testing only (ALLOW_EVAL=1, never set on the live site): TEST_DOC_LIMIT / TEST_CHAT_LIMIT.
 const TEST_LIMIT = { document: 'TEST_DOC_LIMIT', chat: 'TEST_CHAT_LIMIT' };
 const limitFor = (env, kind) => (env.ALLOW_EVAL === '1' && Number(env[TEST_LIMIT[kind]]) > 0 ? Number(env[TEST_LIMIT[kind]]) : IP_LIMITS[kind]);
+// Dvir, 26.11.2026: 200 messages a day for our own testing only; every other address keeps 60.
+// Testing is recognized by a private key (secret TESTER_KEY), sent by the page as the header
+// x-tester-key once it was opened with ?tester=<key>. No address is stored or allow-listed.
+const TESTER_CHAT_LIMIT = 200;
+function isTester(request, env) {
+  const k = request.headers.get('x-tester-key') || '';
+  const secret = env.TESTER_KEY || '';
+  if (secret.length < 24 || k.length !== secret.length) return false;
+  let diff = 0;
+  for (let i = 0; i < k.length; i++) diff |= k.charCodeAt(i) ^ secret.charCodeAt(i);
+  return diff === 0;
+}
 
 export class IpLimiter extends DurableObject {
   async fetch(request) {
@@ -63,13 +75,13 @@ export class IpLimiter extends DurableObject {
   }
 }
 
-async function underIpLimit(request, env, kind) {
+async function underIpLimit(request, env, kind, max = limitFor(env, kind)) {
   if (!env.LIMITER) return true;
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   const day = new Date().toISOString().slice(0, 10);
   const data = new TextEncoder().encode(`${env.ADMIN_TOKEN || 'miluim-rag'}|${ip}|${day}`);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const r = await env.LIMITER.get(env.LIMITER.idFromName(hash)).fetch('https://limiter/', { method: 'POST', body: JSON.stringify({ kind, max: limitFor(env, kind) }) });
+  const r = await env.LIMITER.get(env.LIMITER.idFromName(hash)).fetch('https://limiter/', { method: 'POST', body: JSON.stringify({ kind, max }) });
   return (await r.json()).ok;
 }
 
@@ -104,7 +116,7 @@ export class ChatSession extends DurableObject {
     // /chat
     const today = new Date().toISOString().slice(0, 10);
     if (state.day !== today) { state.day = today; state.count = 0; }
-    if (state.count >= DAILY_MESSAGES) return json({ error: 'daily_limit' }, 429);
+    if (state.count >= (body.tester ? TESTER_CHAT_LIMIT : DAILY_MESSAGES)) return json({ error: 'daily_limit' }, 429);
     state.count += 1;
 
     const { readable, writable } = new TransformStream();
@@ -138,10 +150,11 @@ async function handle(request, env) {
     let b;
     try { b = await readJSON(request, 8000); } catch (e) { return json({ error: e.message }, e.status); }
     if (!SID.test(String(b.sid)) || !String(b.message || '').trim()) return json({ error: 'bad_request' }, 400);
-    if (!(await underIpLimit(request, env, 'chat'))) return json({ error: 'daily_limit' }, 429);
+    const tester = isTester(request, env);
+    if (!(await underIpLimit(request, env, 'chat', tester ? TESTER_CHAT_LIMIT : undefined))) return json({ error: 'daily_limit' }, 429);
     // A button answer to an interview question: { field, value } or { field, skip: true }.
     const a = b.answer && typeof b.answer === 'object' && FIELDS[b.answer.field] ? { field: b.answer.field, ...(b.answer.skip ? { skip: true } : { value: b.answer.value }) } : undefined;
-    return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500), answer: a }) });
+    return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500), answer: a, tester }) });
   }
 
   if (post && path === '/api/document') {

@@ -23,6 +23,16 @@ let sid = store.get('rag-sid') || newSid();
 store.set('rag-sid', sid);
 let controller = null;
 
+// Our own testing (Dvir, 26.11.2026): opening the site once with ?tester=<key> keeps the key in this
+// browser (its own storage key) and removes it from the address bar; the server then allows more
+// messages a day for this browser only.
+const testerParam = new URLSearchParams(location.search).get('tester');
+if (testerParam && /^[A-Za-z0-9_-]{24,128}$/.test(testerParam)) {
+  store.set('rag-tester', testerParam);
+  history.replaceState(null, '', location.pathname + location.hash);
+}
+const testerKey = store.get('rag-tester');
+
 // ───────── rendering ─────────
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -160,7 +170,7 @@ async function ask(message, answer) {
   try {
     const r = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(testerKey ? { 'x-tester-key': testerKey } : {}) },
       body: JSON.stringify({ sid, message, ...(answer ? { answer } : {}) }),
       signal: controller.signal,
     });
