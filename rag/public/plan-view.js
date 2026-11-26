@@ -1,8 +1,7 @@
 // "תכנית העבודה שלי": the work plan built by the server after the eligibility check (src/plan.js),
 // shown as a full-screen panel. Every step has a status – טרם / בתהליך / בוצע – kept in this
 // browser only (localStorage, own keys: nothing else on the site is touched). Download = the
-// browser's "save as PDF" print dialog; email = the person's own mail app (mailto), nothing is sent
-// from our server.
+// browser's "save as PDF" print dialog.
 
 const PLAN_KEY = 'rag-plan';
 const STATUS_KEY = 'rag-plan-status';
@@ -94,7 +93,6 @@ function ensureDialog() {
       <h2>📋 תכנית העבודה שלי</h2>
       <div class="plan-actions">
         <button type="button" class="btn sm ghost" data-act="pdf">⬇️ הורדה כ-PDF</button>
-        <button type="button" class="btn sm ghost" data-act="mail">✉️ שליחה למייל</button>
         <button type="button" class="btn sm ghost close" data-act="close" aria-label="סגירה">✕</button>
       </div>
     </div>
@@ -104,7 +102,6 @@ function ensureDialog() {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'close' || e.target === dialog) dialog.close();
     else if (act === 'pdf') printPlan();
-    else if (act === 'mail') mailPlan();
     const btn = e.target.closest('.seg button');
     if (btn) {
       const id = btn.closest('[data-step]').dataset.step;
@@ -139,30 +136,3 @@ function printPlan() {
   setTimeout(done, 1000);
 }
 
-// Plain-text version for the person's mail app. Mail links have a length limit, so long plans
-// are shortened (the full plan is in the PDF).
-export function planText(p = plan, st = status) {
-  const s = (id) => STATE_LABEL[st[id] || 'todo'];
-  const lines = ['תכנית העבודה שלי – זכויות במילואים', `לפי: ${p.profile}`, ''];
-  for (const [g, title] of GROUPS) {
-    const list = p.items.filter((it) => it.group === g);
-    if (!list.length) continue;
-    lines.push(title.replace(/^\S+\s/, '').toUpperCase());
-    for (const it of list) {
-      lines.push(`• ${it.title}${it.amount ? ` – ${it.amount}` : ''} – ${it.dueLabel || ''}`);
-      if (it.link) lines.push(`  טופס: ${it.link}${it.topic ? ` (נושא: ${it.topic})` : ''}`);
-      if (it.documents?.length) lines.push(`  מסמכים: ${it.documents.join('; ')}`);
-      for (const x of it.steps) lines.push(`  [${s(x.id)}] ${x.text}`);
-    }
-    lines.push('');
-  }
-  lines.push('נוצר באתר דיסקית – zchuyot-miluim.pages.dev. אינו ייעוץ משפטי; בירור: מוקד המילואים 1111 שלוחה 4.');
-  return lines.join('\n');
-}
-
-function mailPlan() {
-  const MAX = 1700;
-  let text = planText();
-  if (text.length > MAX) text = `${text.slice(0, MAX)}…\n\n(התכנית קוצרה – את המלאה אפשר לשמור בכפתור "הורדה כ-PDF".)`;
-  window.location.href = `mailto:?subject=${encodeURIComponent('תכנית העבודה שלי – זכויות במילואים')}&body=${encodeURIComponent(text)}`;
-}

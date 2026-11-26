@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSummary, buildPlan, classify } from '../src/plan.js';
 import { Citations } from '../src/tools.js';
-import { planText } from '../public/plan-view.js';
 
 const profile = { days2026: 35, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 379, days2025: 109, maxStreak2026: 30 };
 const state = { profile, interview: { phase: 'quick', done: true } };
@@ -47,15 +46,6 @@ test('plan: most urgent first, payments to check before future automatic ones', 
   assert.equal(plan.items.filter((i) => i.steps.some((s) => /פרטי חשבון הבנק/.test(s.text))).length, 1);
   assert.ok(plan.items.every((i) => i.steps.length && new Set(i.steps.map((s) => s.id)).size === i.steps.length));
   assert.ok(!JSON.stringify(plan).includes('תעודת זהות'));
-});
-
-test('plan as text (for email) keeps each step with its status', () => {
-  const plan = buildPlan(state);
-  const first = plan.items[0].steps[0];
-  const text = planText(plan, { [first.id]: 'done' });
-  assert.match(text, /\[בוצע\]/);
-  assert.match(text, /\[טרם\]/);
-  assert.match(text, /דחוף/);
 });
 
 test('classify: household grant (paid September 2026) is a check, not a future payment', () => {
