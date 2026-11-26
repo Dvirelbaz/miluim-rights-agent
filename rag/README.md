@@ -10,7 +10,7 @@
                                ├ search_sources → Vectorize (bge-m3) + D1 FTS5    ─►  Workers AI (גיבוי)
                                ├ check_eligibility / prepare_form / deadlines → public/engine.js + kb/
                                └ read_document → מודל ראייה + public/service.js
-                               Cron יומי: בודק מחדש עמודים שלא נבדקו 6 ימים, רושם שינויים
+                               Cron יומי: בודק מחדש עמודים שלא נבדקו שבוע (דרך polite.js), רושם שינויים
 ```
 
 ## איך זה עובד
