@@ -10,7 +10,7 @@
 // `store` keeps the state: { getHost(host), setHost(host, patch), lastFetched(url), markFetched(url, iso) }
 // – a JSON file in Node (scripts/guard-store.mjs), D1 tables in the Worker (src/ingest.js).
 
-export const BOT_UA = 'miluim-rag-bot/1.0 (+https://miluim-rights.dvir-elbaz.workers.dev; non-commercial assistant for reservists\' rights; weekly, slow; stops when refused)';
+export const BOT_UA = 'miluim-rag-bot/1.0 (+https://zchuyot-miluim.pages.dev; non-commercial assistant for reservists\' rights; weekly, slow; stops when refused)';
 export const MIN_DELAY_MS = 10_000;
 export const WEEK_MS = 7 * 24 * 3600 * 1000;
 
