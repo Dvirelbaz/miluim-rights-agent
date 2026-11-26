@@ -1,6 +1,6 @@
 # Diskit – an AI agent for IDF reservists' rights: architecture
 
-> As of 26.11.2026 · live version: `8196d206` · address: https://zchuyot-miluim.pages.dev
+> As of 26.11.2026 · live version: `4afe5672` · address: https://zchuyot-miluim.pages.dev
 > Hebrew version: [ARCHITECTURE.he.md](ARCHITECTURE.he.md)
 
 This document explains how the agent in `rag/` is built and how each part works. The classic agent (`classic/`) is a fully separate project and shares no files with this one.
@@ -314,7 +314,7 @@ flowchart TD
 | Data reset | The "🗑️ איפוס נתונים" button deletes, after a confirmation, the conversation on the server, and in the browser the conversation id, the plan and the statuses. |
 | Secrets | The Gemini and Groq keys, `ADMIN_TOKEN` and `TESTER_KEY` are Cloudflare secrets, and locally in `rag/.env`. None of them is committed to git. |
 | Admin routes | `/api/admin/*` require `ADMIN_TOKEN`. `/api/eval` is open only with `ALLOW_EVAL=1`, i.e. locally only. |
-| Address | The public address carries no personal name. The workers.dev address and preview URLs are off. |
+| Address | The public address carries no personal name. The workers.dev address and preview URLs are off. The crawler, too, identifies itself to the sites with the public site address, not a name. |
 | Tester key | `?tester=<key>` once saves the key in the browser and removes it from the address bar. There is no allow-list of IP addresses. |
 
 ---
@@ -325,7 +325,7 @@ flowchart TD
 - **The crawler's rules** (`polite.js`) – every request goes through it:
   1. Public pages only, from an allow-list. Personal paths (login, personal zone, forms) are refused before any request is made. GET only, no cookies and no credentials.
   2. Every page at most once a week, and at least 10 seconds between requests to the same site.
-  3. Always identified as a bot, and `robots.txt` is respected.
+  3. Always identified as a bot, and `robots.txt` is respected. The identification (`BOT_UA`): `miluim-rag-bot/1.0`, with the site address `https://zchuyot-miluim.pages.dev` as the contact, and no personal name.
   4. Any sign of refusal (403, 429, a challenge page) stops the site entirely until a person reviews it and unblocks it manually. No retries, no workarounds.
 - **Scheduled refresh:** a daily cron at 03:17 UTC runs a batch. Pages read within the last week are skipped. Changes are recorded in the `changes` table.
 - **Locally:** `node scripts/crawl.mjs`, then `node scripts/ingest.mjs <url> --site kb`, to update the corpus after a change in `rights.js`.
