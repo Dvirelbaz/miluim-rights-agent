@@ -1,21 +1,36 @@
 # miluim-rights-agent – זכויות במילואים
 
-"דיסקית" – עוזרת צ'אט בעברית שבודקת בשיחה של כמה דקות אילו זכויות, מענקים והחזרים מגיעים למשרת/ת מילואים:
-- שיחה חופשית (מבינה "בערך 40 יום", "גדוד לוחם") עם הצעות תשובה, שאלות באמצע, אינדיקציית "מה אני עושה עכשיו", מד התקדמות לפי שלבים וארנק זכויות שמתעדכן חי.
-- העלאת מסמכים (PDF / תמונה עם OCR בעברית / Word): הקריאה בדפדפן, מספרי ת"ז/חשבון/טלפון מוסתרים, ניתוח AI → סוג המסמך, נתונים, מסקנות, לאיזו בקשה הוא מתאים, והצעה לעדכן את הפרטים.
-- תצוגת הטופס הרשמי של קרן הסיוע שדה-אחרי-שדה (לפי מיפוי של כל הטפסים), עם ערכים להעתקה וקישור ישיר, ומעקב "הגשתי / התקבל".
+בפרויקט הזה יש **שני סוכנים נפרדים**. לכל אחד יש קוד, Worker, כתובת, סודות ובדיקות משלו, ואף אחד מהם לא מייבא קוד מהשני. שינוי באחד לא משפיע על השני.
 
-**באוויר:** https://miluim-rights.dvir-elbaz.workers.dev (Cloudflare Workers, Free plan)
+| | 🟢 הסוכן הקלאסי ("דיסקית" – קוד JS) | 🟣 הסוכן החדש (AI + RAG) |
+|---|---|---|
+| מה הוא | שיחה מובנית, מנוע זכאות וקריאת מסמכים. AI רק למשימות צדדיות | סוכן AI שמחפש במקורות הרשמיים, עם כלים וציטוט לכל טענה |
+| תיקייה | השורש: `public/`, `src/`, `test/`, `wrangler.jsonc` | `rag/` בלבד |
+| Worker ב-Cloudflare | `miluim-rights` | `miluim-rag` |
+| כתובת | https://miluim-rights.dvir-elbaz.workers.dev (באוויר) | עדיין לא באוויר. מקומית: http://127.0.0.1:8788 |
+| מאגר הזכויות | `public/kb/` | `rag/src/core/kb/` (עותק עצמאי מ-26.11.2026) |
+| סודות מקומיים | `.dev.vars` בשורש | `rag/.env` |
+| נתונים | אין (הכול בדפדפן) | D1 `miluim-rag`, Vectorize `miluim-rag`, Durable Objects |
 
-- מאגר הזכויות (כ-35 זכויות, עם מקורות ותאריך בדיקה): [`public/kb/rights.js`](public/kb/rights.js)
-- מחקר והגשה לקרן הסיוע: [`docs/research.md`](docs/research.md)
-- ארכיטקטורה: [`docs/architecture.md`](docs/architecture.md)
+**כלל העבודה:** פיתוח חדש נעשה ב-`rag/`. הסוכן הקלאסי נשאר זמין ועובד, ומקבל רק תיקונים כשצריך. תיקון בו **לא** עובר אוטומטית לסוכן החדש, ולהפך. אם משנים עובדה במאגר הזכויות ושני הסוכנים צריכים אותה, מעדכנים את שני הקבצים.
 
-## פקודות
-```bash
-npm test          # בדיקות מנוע הזכאות
-npm run dev       # שרת מקומי ב-http://localhost:8787 (ה-AI רץ דרך חשבון Cloudflare)
-npm run deploy    # העלאה ל-Cloudflare
+## הסוכן הקלאסי (מהשורש)
+```powershell
+npm.cmd test                       # בדיקות מנוע הזכאות
+npx.cmd wrangler dev               # שרת מקומי: http://localhost:8787
+npx.cmd wrangler deploy            # העלאה ל-Cloudflare (Worker miluim-rights)
 ```
+- מחקר והגשה לקרן הסיוע: [`docs/research.md`](docs/research.md) · ארכיטקטורה: [`docs/architecture.md`](docs/architecture.md)
+- **כיבוי זמני בלי למחוק כלום:** ב-`wrangler.jsonc` מוסיפים `"workers_dev": false` ומריצים `npx.cmd wrangler deploy`. הכתובת מפסיקה לעבוד, והקוד וההגדרות נשארים. **הדלקה:** מחזירים ל-`true` (או מוחקים את השורה) ומריצים deploy שוב. אפשר גם ב-dashboard של Cloudflare: Workers → miluim-rights → Settings → Domains & Routes.
+- כרגע אין צורך לכבות: שני ה-Workers רצים במקביל בחינם. שימו לב שמכסת Workers AI היומית (10,000 נוירונים) משותפת לכל החשבון.
+
+## הסוכן החדש (מתוך `rag/`)
+```powershell
+cd rag
+npm.cmd test                       # בדיקות
+npx.cmd wrangler dev --port 8788   # שרת מקומי: http://127.0.0.1:8788
+npx.cmd wrangler deploy            # העלאה (Worker miluim-rag) – רק באישור דביר
+```
+פרטים מלאים: [`rag/README.md`](rag/README.md).
 
 המידע אינו ייעוץ משפטי. בירור רשמי: מוקד המילואים 1111 שלוחה 4 · וואטסאפ קרן הסיוע 052-3964584.

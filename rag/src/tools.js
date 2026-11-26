@@ -1,11 +1,11 @@
 // The agent's tools. Facts come from retrieval; amounts, conditions and form fields come from
-// the site's deterministic code (../public/engine.js and kb/) – never from the model.
+// deterministic code (src/core/engine.js and src/core/kb/) – never from the model.
 
-import { evaluate, submissionPacket, remainingFields } from '../../public/engine.js';
-import { RIGHTS, CHECKED } from '../../public/kb/rights.js';
-import { FIELDS } from '../../public/kb/fields.js';
-import { CONTACTS, SOURCES } from '../../public/kb/sources.js';
-import { updatesFromPeriods, describePeriods } from '../../public/service.js';
+import { evaluate, submissionPacket, remainingFields } from './core/engine.js';
+import { RIGHTS, CHECKED } from './core/kb/rights.js';
+import { FIELDS } from './core/kb/fields.js';
+import { CONTACTS, SOURCES } from './core/kb/sources.js';
+import { updatesFromPeriods, describePeriods } from '../public/service.js';
 import { hybridSearch } from './search.js';
 
 // ───────── citation registry (one per agent turn) ─────────

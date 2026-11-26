@@ -1,20 +1,21 @@
 # דיסקית – סוכן AI עם RAG (rag/)
 
 סוכן זכויות למשרתי מילואים: מחפש במקורות הרשמיים, עונה עם קישור לכל טענה, ומחשב סכומים אישיים **בקוד** (מנוע הזכאות של האתר) ולא במודל.
-זה Worker נפרד (`miluim-rag`). האתר הקיים (`miluim-rights`) לא השתנה.
+זה סוכן **נפרד ועצמאי** (Worker `miluim-rag`). הוא לא מייבא שום קוד מהסוכן הקלאסי שבשורש (`miluim-rights`): מנוע הזכאות ומאגר הזכויות הועתקו ל-`src/core/` ב-26.11.2026, וכאן עורכים אותם. ההשוואה בין שני הסוכנים מופיעה ב-[README הראשי](../README.md).
 
 ```
 דפדפן (rag/public)            Worker miluim-rag (rag/src)                         מודלים
  צ'אט, הזרמה, שבבי מקורות ─►  /api/chat → Durable Object לכל שיחה (זיכרון, פרופיל)
  3010: הסתרת ת"ז בדפדפן   ─►  agent.js: שלבים קבועים + לולאת כלים + שומר     ─►  Groq / Gemini (ראשי)
                                ├ search_sources → Vectorize (bge-m3) + D1 FTS5    ─►  Workers AI (גיבוי)
-                               ├ check_eligibility / prepare_form / deadlines → public/engine.js + kb/
-                               └ read_document → מודל ראייה + public/service.js
+                               ├ check_eligibility / prepare_form / deadlines → src/core/engine.js + core/kb/
+                               └ read_document → מודל ראייה + public/service.js (עותק של rag)
                                Cron יומי: בודק מחדש עמודים שלא נבדקו שבוע (דרך polite.js), רושם שינויים
 ```
 
 ## איך זה עובד
 - **מאגר הידע:** ביטוח לאומי (עמודי מילואים), כל זכות (עמודי מילואים), אתר המילואים (מדיניות 2026 וקרן הסיוע) ומאגר הזכויות של האתר, מחולקים לפי כותרות: 133 עמודים, 1,183 קטעים. לכל קטע יש כתובת, כותרת, תאריך ונושא.
+- **מאגר זכויות ומנוע זכאות:** `src/core/` (עותק עצמאי). שינוי בסוכן הקלאסי לא משפיע כאן, ולהפך.
 - **חיפוש היברידי:** וקטורים (`@cf/baai/bge-m3`) יחד עם מילות מפתח (FTS5 עם הסרת תחיליות בעברית), ממוזגים ב-RRF. מונחים מדויקים כמו "מענק עוסקים" או "צו 8" נמצאים.
 - **הסוכן:** לפני המודל הקוד מריץ חיפוש. אם בשאלה יש פרטים אישיים, הם עוברים למנוע הזכאות; לשאלות על מועדים מורץ כלי המועדים. אחר כך המודל יכול לקרוא לכלים נוספים, עד 5 סבבים.
 - **שומר:** ציטוט שלא מתאים לתוצאת כלי נמחק. סכום ב-₪ שלא מופיע במקורות מסומן ⚠️. תשובה בלי מקור מקבלת "לא בטוח" והפניה ל-1111. מספרי ת"ז וטלפון מוסתרים לפני שהשאלה יוצאת למודל.
@@ -39,7 +40,6 @@ node scripts/ask.mjs search "מענק עוסקים"
 node scripts/ask.mjs chat "כמה מחזירים על כביש 6?"
 node scripts/eval.mjs --chain "groq:openai/gpt-oss-120b" --label groq --delay 20000
 node scripts/eval.mjs --report        # eval/report.md
-node scripts/sync-shared.mjs          # מעתיק docs.js ו-service.js מהאתר
 ```
 מפתחות: בקובץ `rag/.env` (לא עולה ל-GitHub; wrangler קורא אותו כשאין `.dev.vars`): `ADMIN_TOKEN`, `ALLOW_EVAL=1`, `GROQ_API_KEY`, `GEMINI_API_KEY`. בפרודקשן: `npx.cmd wrangler secret put GROQ_API_KEY` (בלי `ALLOW_EVAL`).
 

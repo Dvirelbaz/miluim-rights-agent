@@ -1,9 +1,9 @@
-// Reads service periods from an image of form 3010, as the live site does (src/worker.js):
+// Reads service periods from an image of form 3010 (same method as the classic agent):
 // the browser blacks out ID/phone numbers first, a vision model reads the table, and the reading
 // is checked against itself (rows vs dates, rows vs printed total) before it's trusted.
-// The counting itself happens in code (public/service.js), never in the model.
+// The counting itself happens in code (rag/public/service.js), never in the model.
 
-import { cleanPeriods, periodsScore, parseJSON, aiText } from '../../src/worker.js';
+import { cleanPeriods, periodsScore, parseJSON, aiText } from './core/periods.js';
 
 export const VISION_MODELS = [
   '@cf/google/gemma-4-26b-a4b-it',

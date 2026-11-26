@@ -1,3 +1,6 @@
+// Copied from the classic agent (public/service.js) on 26.11.2026. The RAG agent owns this copy: edit it here.
+// Used both in the browser and by the Worker (src/tools.js, src/index.js).
+
 // Service periods (from form 3010 / service certificates) → interview answers.
 // The model only reads the periods; all counting happens here, deterministically.
 

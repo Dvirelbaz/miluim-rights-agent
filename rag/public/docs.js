@@ -1,3 +1,5 @@
+// Copied from the classic agent (public/docs.js) on 26.11.2026. The RAG agent owns this copy: edit it here.
+
 // Reading uploaded documents in the browser: text extraction (PDF / Word / image OCR),
 // masking of ID, account and phone numbers, and a quick keyword classification.
 // Only the masked text is sent on for AI analysis; the file itself never leaves the browser.

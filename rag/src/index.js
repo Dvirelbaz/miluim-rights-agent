@@ -18,8 +18,8 @@ import { readServiceImage, DATA_URL } from './vision.js';
 import { sanitizeProfile } from './tools.js';
 import { hybridSearch, vectorSearch, keywordSearch } from './search.js';
 import { ftsQuery } from './text.js';
-import { describePeriods } from '../../public/service.js';
-import { cleanPeriods } from '../../src/worker.js';
+import { describePeriods } from '../public/service.js';
+import { cleanPeriods } from './core/periods.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },

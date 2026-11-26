@@ -1,10 +1,10 @@
-// The site's hand-checked rights knowledge base (../public/kb/rights.js, verified against the
+// The hand-checked rights knowledge base (src/core/kb/rights.js, verified against the
 // official sources on CHECKED) as retrievable chunks. Each chunk cites the right's own official
 // sources, so the agent can quote it with a real link. Useful where a source can't be crawled
 // (gov.il blocks bots; miluim.idf.il is a JavaScript app).
 
-import { RIGHTS, CHECKED } from '../../public/kb/rights.js';
-import { CONTACTS } from '../../public/kb/sources.js';
+import { RIGHTS, CHECKED } from './core/kb/rights.js';
+import { CONTACTS } from './core/kb/sources.js';
 import { sha1 } from './text.js';
 
 const CLAIM = { auto: 'משולם אוטומטית, בלי הגשה', apply: 'צריך להגיש בקשה', auto_or_apply: 'אוטומטי לשכירים; לפעמים צריך להגיש' };
