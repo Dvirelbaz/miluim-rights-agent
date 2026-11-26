@@ -98,6 +98,21 @@ export function nextQuestion(state, { ackText } = {}) {
   };
 }
 
+// "באיזה מערך שירתת ב-2023–2025?" already answers "מה היה התפקיד שלך ב-2025?" (and the other way
+// round), so the same thing is never asked twice.
+export function linkRoles(state) {
+  const p = state.profile;
+  const roles = ['combat', 'hagmar', 'rear'];
+  const copy = (from, to) => {
+    if (roles.includes(p[from]) && (p[to] === undefined || p[to] === null)) {
+      p[to] = p[from];
+      state.interview.asked = [...new Set([...(state.interview.asked || []), to])];
+    }
+  };
+  copy('combatLegacy', 'combat2025');
+  copy('combat2025', 'combatLegacy');
+}
+
 export function startInterview(state, phase = 'quick') {
   state.interview = { phase, pending: null, asked: state.interview?.asked || [] };
 }
@@ -122,6 +137,7 @@ export function applyAnswer(state, text, answer) {
   if (!(field in clean)) return { kind: 'unclear' };
   state.profile = { ...state.profile, ...clean };
   mark();
+  linkRoles(state);
   return { kind: 'value', ack: ack(field, clean[field]) };
 }
 
@@ -138,8 +154,8 @@ export function startOptions() {
 export function afterSummaryOptions(state) {
   const more = state.interview?.phase === 'quick' ? remainingFields(state.profile, 'all').length : 0;
   return [
-    { label: '📋 תכנית העבודה שלי', kind: 'plan' },
-    more ? { label: `🔍 בדיקה מורחבת (עוד ${more} שאלות)`, kind: 'main' } : null,
+    { label: '📋 לתכנית העבודה', kind: 'plan' },
+    more ? { label: `🔍 להמשיך עוד ${more} שאלות`, message: 'שאלון מלא', kind: 'main' } : null,
     { label: '📎 להעלות טופס 3010', kind: 'upload' },
     { label: 'איך מגישים לקרן הסיוע?', kind: 'q' },
   ].filter(Boolean);

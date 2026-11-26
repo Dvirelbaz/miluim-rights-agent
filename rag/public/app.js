@@ -230,7 +230,7 @@ async function ask(message, answer) {
     }
     // The stream ended without an answer (the connection dropped or the model stopped).
     if (!answered) throw Object.assign(new Error('cut'), { code: 'cut' });
-    if (openAfter) setTimeout(openPlan, 600);
+    if (openAfter) planCountdown(bubble);
   } catch (e) {
     bubble.parentElement.hidden = false;
     if (e.name === 'AbortError') bubble.innerHTML = `${render(streamed)}<p class="muted">(נעצר)</p>`;
@@ -240,6 +240,26 @@ async function ask(message, answer) {
     setBusy(false);
     input.focus();
   }
+}
+
+// After the full questionnaire: the plan opens by itself after 10 seconds – time to read the
+// closing message – with a shrinking bar, a button to open it now, and one to stay in the chat.
+const COUNTDOWN_S = 10;
+function planCountdown(bubble) {
+  const box = document.createElement('div');
+  box.className = 'countdown';
+  box.innerHTML = `<div class="cd-bar"><span style="animation-duration:${COUNTDOWN_S}s"></span></div>
+    <div class="row-actions"><button type="button" class="btn sm primary now">📋 לפתוח את התכנית עכשיו</button><button type="button" class="btn sm ghost stay">להישאר בצ'אט</button></div>`;
+  bubble.append(box);
+  box.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  const timer = setTimeout(() => finish(true), COUNTDOWN_S * 1000);
+  function finish(open) {
+    clearTimeout(timer);
+    box.remove();
+    if (open) openPlan();
+  }
+  box.querySelector('.now').addEventListener('click', () => finish(true));
+  box.querySelector('.stay').addEventListener('click', () => finish(false));
 }
 
 // ───────── form 3010 upload ─────────

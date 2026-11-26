@@ -7,7 +7,7 @@ import { extractProfile } from './profile.js';
 import { updatesFromPeriods } from '../public/service.js';
 import { FIELDS } from './core/kb/fields.js';
 import { QUICK } from './core/engine.js';
-import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
+import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, linkRoles, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
 import { understand, SMALLTALK_RE } from './understand.js';
 import { looksLikeQuestion } from './core/nlu.js';
 import { buildSummary, buildPlan } from './plan.js';
@@ -48,7 +48,9 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     const text = buildSummary(state);
     remember(text.replace(/[d+]/g, '').slice(0, 1200));
     emit({ type: 'final', text, sources: [] });
-    emit({ type: 'plan', plan: buildPlan(state), open: true });
+    // After the full questionnaire the plan opens by itself (after a countdown on the page); after
+    // the quick one the person chooses: the plan, or more questions.
+    emit({ type: 'plan', plan: buildPlan(state), open: state.interview.phase === 'all' });
     emit({ type: 'options', options: afterSummaryOptions(state) });
   };
 
@@ -81,6 +83,7 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
         state.profile[k] = v;
         state.interview.asked = [...new Set([...(state.interview.asked || []), k])];
       }
+      linkRoles(state);
       const ackText = got.map(([k, v]) => ack(k, v)).join(' · ');
       if (u.askBack) {
         // An answer and a question together ("45, ומה זה מדרג?"): answer the question too.
@@ -119,10 +122,12 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
   const accepted = fresh && state.offered && AFFIRM.test(q.trim());
   const aboutMe = fresh && !state.interview && SELF_SERVICE.test(q) && !looksLikeQuestion(q);
   if (ELIGIBILITY_INTENT.test(q) || extended || accepted || aboutMe || (docTurn && fresh)) {
+    const continuing = (state.interview?.asked || []).length > 0;
     startInterview(state, extended ? 'all' : 'quick');
     const acks = [];
-    // Details already known from earlier in this conversation are not asked again – say so.
-    const known = QUICK.filter((f) => state.profile[f] !== undefined && state.profile[f] !== null);
+    if (extended && continuing) acks.push('ממשיכים לשאלון המלא – בלי לחזור על מה שכבר ענית');
+    // Details told earlier in the free chat are not asked again – said once, at the first start.
+    const known = continuing ? [] : QUICK.filter((f) => state.profile[f] !== undefined && state.profile[f] !== null);
     if (known.length) {
       state.interview.asked = [...new Set([...state.interview.asked, ...known])];
       acks.push(`כבר ידוע לי מהשיחה: ${known.map((f) => ack(f, state.profile[f])).join(' · ')}`);

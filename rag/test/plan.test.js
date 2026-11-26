@@ -2,19 +2,34 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSummary, buildPlan, classify } from '../src/plan.js';
 import { fixScript } from '../src/agent.js';
-import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, nextQuestion, startInterview } from '../src/interview.js';
+import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, nextQuestion, startInterview, applyAnswer } from '../src/interview.js';
 
 const profile = { days2026: 35, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 379, days2025: 109, maxStreak2026: 30 };
 const state = { profile, interview: { phase: 'quick', done: true } };
 
-test('end-of-questions message: short, no list of rights, offers the full questionnaire', () => {
+test('end of the quick questionnaire: short, no list of rights, offers more questions or the plan', () => {
   const text = buildSummary(state);
   assert.ok(text.split('\n').length <= 10, text);
   assert.doesNotMatch(text, /^- /m);
   assert.doesNotMatch(text, /ייתכן/);
-  assert.match(text, /תכנית עבודה/);
-  assert.match(text, /עוד \d+ שאלות בשאלון המלא/);
-  assert.doesNotMatch(buildSummary({ profile, interview: { phase: 'all', done: true } }), /שאלון המלא/);
+  assert.match(text, /סיימנו את השאלון המקוצר/);
+  assert.match(text, /להמשיך עוד \d+ שאלות/);
+  const full = buildSummary({ profile, interview: { phase: 'all', done: true } });
+  assert.match(full, /סיימנו את השאלון המלא/);
+  assert.match(full, /תיפתח בעוד כמה שניות/);
+  assert.doesNotMatch(full, /להמשיך עוד/);
+});
+
+test('the war-role question answers the 2025-role question too – never asked twice', () => {
+  const st = { profile: { days2026: 45, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 379, days2025: 90, expenses: [] }, interview: null };
+  startInterview(st, 'quick');
+  assert.equal(nextQuestion(st).field, 'combatLegacy');
+  applyAnswer(st, '', { field: 'combatLegacy', value: 'combat' });
+  assert.equal(st.profile.combat2025, 'combat');
+  startInterview(st, 'all');
+  const asked = [];
+  for (let q = nextQuestion(st); q; q = nextQuestion(st)) { asked.push(q.field); applyAnswer(st, '', { field: q.field, skip: true }); }
+  assert.ok(!asked.includes('combat2025'), asked.join(','));
 });
 
 test('plan: automatic payments are kept apart from what has to be done', () => {

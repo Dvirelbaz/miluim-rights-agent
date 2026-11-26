@@ -90,16 +90,20 @@ export function buildSummary(state) {
   const auto = items.filter((i) => i.kind === 'auto');
   const paid = items.filter((i) => i.kind === 'paid');
   const future = [...apply, ...auto].reduce((sum, i) => sum + i.value, 0);
-  const out = [`**סיימנו ✓** לפי מה שסיפרת: ${profileLine(p)}`, ''];
+  const full = state.interview?.phase === 'all';
+  const out = [`**סיימנו את ${full ? 'השאלון המלא' : 'השאלון המקוצר'} ✓** לפי מה שסיפרת: ${profileLine(p)}`, ''];
   const parts = [];
   if (apply.length) parts.push(`**${apply.length} ${apply.length === 1 ? 'בקשה להגיש' : 'בקשות להגיש'}**${apply[0].urgent ? ` (הדחופה: ${titleOf(apply[0].right)} – ${apply[0].label})` : ''}`);
   if (auto.length) parts.push(`**${auto.length} תשלומים שמגיעים אוטומטית**`);
   if (paid.length) parts.push(`**${paid.length} תשלומים שהיו אמורים להיכנס כבר** – כדאי לבדוק בבנק`);
-  out.push(`הכנתי לך תכנית עבודה: ${parts.join(', ')}.`);
+  out.push(`מה מצאתי: ${parts.join(', ')}.`);
   if (future) out.push(`סה"כ משוער שעוד יגיע אליך: **כ-${future.toLocaleString('he-IL')} ₪** (בלי שכר המילואים, ובלי החזרים שתלויים בהוצאות).`);
-  out.push('', '📋 התכנית נפתחת עכשיו, ואפשר לחזור אליה בכל רגע בכפתור "התכנית שלי" למעלה.');
-  const more = state.interview?.phase === 'all' ? 0 : remainingFields(p, 'all').length;
-  if (more) out.push('', `🔍 עניתי לפי השאלון המהיר. עם עוד ${more} שאלות בשאלון המלא אבדוק גם את שאר הזכויות (למשל עבודה של בן/בת הזוג, נקודות זיכוי במס, הוצאות נוספות).`);
+  const more = full ? 0 : remainingFields(p, 'all').length;
+  if (full) out.push('', '📋 תכנית העבודה שלך מוכנה ותיפתח בעוד כמה שניות. אפשר לחזור אליה בכל רגע בכפתור "התכנית שלי" למעלה.');
+  else {
+    out.push('', '📋 תכנית העבודה כבר מוכנה – אפשר לעבור אליה עכשיו.');
+    if (more) out.push(`🔍 או להמשיך עוד ${more} שאלות, ואבדוק גם את שאר הזכויות (למשל עבודה של בן/בת הזוג, נקודות זיכוי במס, הוצאות נוספות). התכנית תתעדכן בהתאם.`);
+  }
   return out.join('\n');
 }
 

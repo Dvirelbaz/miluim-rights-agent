@@ -51,7 +51,8 @@ test('the check ends when all quick questions are answered; then the extended ch
   s.profile = { days2026: 45, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 0, days2025: 20, expenses: [] };
   startInterview(s);
   assert.equal(nextQuestion(s), null);
-  assert.ok(afterSummaryOptions(s).some((o) => /בדיקה מורחבת/.test(o.label)));
+  assert.ok(afterSummaryOptions(s).some((o) => /להמשיך עוד \d+ שאלות/.test(o.label)));
+  assert.ok(afterSummaryOptions(s).some((o) => o.kind === "plan"));
 });
 
 test('Hebrew numbers in words and "לוחם" are understood without AI', async () => {
