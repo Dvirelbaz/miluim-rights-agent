@@ -41,7 +41,7 @@ node scripts/eval.mjs --chain "groq:openai/gpt-oss-120b" --label groq --delay 20
 node scripts/eval.mjs --report        # eval/report.md
 node scripts/sync-shared.mjs          # מעתיק docs.js ו-service.js מהאתר
 ```
-מפתחות: בקובץ `rag/.dev.vars` (לא עולה ל-GitHub): `ADMIN_TOKEN`, `ALLOW_EVAL=1`, `GROQ_API_KEY`, `GEMINI_API_KEY`. בפרודקשן: `npx.cmd wrangler secret put GROQ_API_KEY` (בלי `ALLOW_EVAL`).
+מפתחות: בקובץ `rag/.env` (לא עולה ל-GitHub; wrangler קורא אותו כשאין `.dev.vars`): `ADMIN_TOKEN`, `ALLOW_EVAL=1`, `GROQ_API_KEY`, `GEMINI_API_KEY`. בפרודקשן: `npx.cmd wrangler secret put GROQ_API_KEY` (בלי `ALLOW_EVAL`).
 
 ## מגבלות
 - מכסות חינמיות: Groq מאפשר 8K טוקנים לדקה (בערך שאלה בדקה), ומעבר לזה הסוכן עובר אוטומטית לגיבוי. מכסת Workers AI (10,000 נוירונים ביום) משותפת עם האתר הקיים.

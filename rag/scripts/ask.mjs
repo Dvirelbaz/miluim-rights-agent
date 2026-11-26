@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 const [cmd, text, ...rest] = process.argv.slice(2);
 const opt = Object.fromEntries(rest.reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
 const base = opt.base || 'http://127.0.0.1:8788';
-const vars = await readFile(new URL('../.dev.vars', import.meta.url), 'utf8');
+const vars = await readFile(new URL('../.env', import.meta.url), 'utf8');
 const token = /^ADMIN_TOKEN=(.+)$/m.exec(vars)?.[1]?.trim();
 
 if (cmd === 'search') {
