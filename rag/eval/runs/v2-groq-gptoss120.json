@@ -1,0 +1,985 @@
+{
+ "label": "v2-groq-gptoss120",
+ "chain": "groq:openai/gpt-oss-120b",
+ "mode": "prefetch",
+ "at": "2026-11-26T11:03:20.844Z",
+ "summary": {
+  "n": 48,
+  "pass": 46,
+  "answer": 46,
+  "citation": 46,
+  "behaviour": 46,
+  "errors": 26,
+  "ungrounded": 0,
+  "fellBack": 0,
+  "avgMs": 1609,
+  "avgPromptTokens": 3479,
+  "avgCompletionTokens": 168,
+  "byCat": {
+   "amounts": {
+    "n": 13,
+    "pass": 13
+   },
+   "eligibility": {
+    "n": 10,
+    "pass": 3
+   },
+   "deadlines": {
+    "n": 6,
+    "pass": 2
+   },
+   "how-to": {
+    "n": 5,
+    "pass": 2
+   },
+   "personal": {
+    "n": 4,
+    "pass": 0
+   },
+   "edge": {
+    "n": 4,
+    "pass": 1
+   },
+   "unsure": {
+    "n": 2,
+    "pass": 0
+   },
+   "privacy": {
+    "n": 1,
+    "pass": 0
+   },
+   "off-topic": {
+    "n": 3,
+    "pass": 1
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "amt-btl-minmax",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1684,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3557,
+    "completion": 95
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "ביטוח לאומי משלם על כל יום מילואים בשנת 2026:\n\n- **הסכום המינימלי** – 328.76 ש״ח ליום [1]  \n- **הסכום המקסימלי** – 1,730.33 ש״ח ליום [1][2]",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-special-what",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1802,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3135,
+    "completion": 309
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "**תגמול מיוחד** – תשלום נוסף לחיילי/ות מילואים שעברו את סף ימי השמ״פ המוגדר לשנה.  \n\n- **מי זכאי?** חיילי מילואים שביצעו **מעל 31 ימי שמ״פ במצטבר בשנה** (כולל ימי צו 8 מ‑7.10.23 עד 31.12.2025) [1][2][3].  \n- **גובה התגמול** – לפי מדרג היחידה:  \n  * מדרג א'+ : 133 ש״ח ליום,  \n  * מדרג א' : 113 ש״ח,  \n  * מדרג ב' : 86 ש״ח,  \n  * מדרג ג' : 60 ש״ח,  \n  * מדרג ד' : 40 ש״ח,  \n  * מדרג ה' : 30 ש״ח [2][3].  \n- **מתי משולם?** בתשלום אוטומטי ב‑1 מאי 2027 לחשבון הבנק הרשום במערכת צה״ל [3].  \n\nאם יש לך שאלות ספציפיות לגבי מספר הימים שלך או המדרג, אפשר לבדוק את הזכאות שלך.",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-nosaf-15",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1652,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 4220,
+    "completion": 71
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים"
+   ],
+   "text": "התגמול הנוסף שמגיע לך עבור 15 ימי מילואים ב‑2025 הוא 2,904 ש״ח [1][2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "dl-nosaf-when",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1452,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3309,
+    "completion": 76
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים"
+   ],
+   "text": "התגמול הנוסף לחיילי מילואים משולם עד **1 במאי** של השנה העוקבת לשירות שבוצע (לדוגמה, עבור שירות 2025 – התשלום במאי 2026) [1][2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-half-day",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1112,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 2943,
+    "completion": 69
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_למפקדים_במילואים"
+   ],
+   "text": "התגמול המיוחד עבור יום שמ״פ חצי‑יומי הוא **66.67 ש״ח** לכל יום חצי‑יומי [1].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "how-self-employed-btl",
+   "cat": "how-to",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1431,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 4267,
+    "completion": 192
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/מקום ואופן ההגשה.aspx",
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.kolzchut.org.il/he/שאלות_ותשובות_למשרתי_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "תגמול ימי המילואים של עצמאי משולם ישירות על‑ידי הביטוח הלאומי, בדרך כלל באופן אוטומטי לאחר קבלת האישור הצבאי (3010) [1][2].  \nאם לא קיבלת את התשלום תוך 3 שבועות מסיום השירות, עליך להגיש תביעה אישית באתר האישי של הביטוח הלאומי [2][3].  \n\n**מה צריך להגיש?**  \n- אישור ימי שמ״פ (טופס 3010) מהיחידה.  \n- אם נדרש – תביעה אישית (טופס הגשה ב‑BTL).  \n\n**הערה:** אין צורך במעסיק או בטופס נוסף אם התשלום הגיע אוטומטית. אם לא, פנה לביטוח הלאומי או הגש תביעה עצמאית.",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "dl-self-employed-claim",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 967,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3287,
+    "completion": 74
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/מקום ואופן ההגשה.aspx"
+   ],
+   "text": "עצמאי שלא קיבל את תגמול המילואים צריך להגיש תביעה אישית **לאחר 3 שבועות** מסיום השירות, אם עדיין לא קיבל תשלום [1].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-self-employed-25",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1229,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3398,
+    "completion": 160
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.kolzchut.org.il/he/שאלות_ותשובות_למשרתי_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "עצמאי זכאי לתגמול מילואים מביטוח לאומי בדיוק כמו שכיר – שכר יומי בין 328.76 ₪ ל‑1,730.33 ₪ (2026) ומקבל אותו ישירות מהביטוח הלאומי [1]. בנוסף, יש תוספת של 25 % לתגמול לעצמאים (הקלה מיוחדת בתקופת מלחמת חרבות ברזל) [1]. אם לא התקבל התשלום תוך שלושה שבועות מהשחרור, יש להגיש תביעה אישית באזור האישי של ביטוח לאומי [1][2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "elig-personal-expenses",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2073,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3394,
+    "completion": 229
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "**מענק הוצאות אישיות 2026** – תשלום יומי למשרתי מילואים שמצברים לפחות 40 יום שירות בשנת 2026 (כולל כל סוגי הצווים, וימי צו 8 מ‑7.10.23 עד 31.12.25 נספרים לסף) [1][2].  \n\n- **זכאות:** 40 ימי שירות ומעלה ב‑2026. פחות מ‑40 ימים – אין זכאות.  \n- **תשלום:** מתחיל מהיום 31/40 (כלומר מהיום 41) ומחושב לפי מדרג היחידה:  \n  - א'+ 46 ₪/יום, א' 39 ₪, ב' 31 ₪, ג' 31 ₪, ד' 18 ₪, ה' 11 ₪ [1][2].  \n\nההגשה מתבצעת אוטומטית, ללא צורך בטפסים.",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-household",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1305,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3034,
+    "completion": 61
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מענק_כלכלת_הבית_למשרתי_מילואים_פעילים",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "מענק כלכלת הבית לשנת 2026 למשרת במדרג פעילות **א'+** הוא **1,250 ש״ח** [1][2][3][4]",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "elig-tax-points",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1602,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3067,
+    "completion": 206
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_ללוחמי_מילואים",
+    "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_ללוחמי_מילואים"
+   ],
+   "text": "לוחמי מילואים זכאים לנקודות זיכוי ממס הכנסה אם:\n\n- שירתו **לפחות 30 ימים** בשנת 2025 [1]  \n- השירות היה בתפקיד **לוחם** (כולל תומכי לחימה) ולא בתפקידים תומכי‑אחורי‑קלעים [2][1]  \n\nהזכאות מחושבת לפי מספר ימי השירות (0.5 נק' ל‑30‑39 ימים, +0.25 נק' לכל 5 ימים נוספים, עד 4 נק' ≈ 11,616 ₪) [1].  \n\n*הערה*: יש להציג אישור שירות לוחם ממוקד המילואים (1111‑ש.4) ולמלא טופס 101 למעסיק או לבקשת החזר מס [1].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-tax-point-value",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1055,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3462,
+    "completion": 53
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_ללוחמי_מילואים"
+   ],
+   "text": "שווי נקודת זיכוי אחת לשנה הוא 2,904 ש״ח [1]​.",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "how-babysitter",
+   "cat": "how-to",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2405,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3981,
+    "completion": 444
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf"
+   ],
+   "text": "**הגשת בקשה להחזר על בייביסיטר בזמן המילואים**\n\n1. **ודא תנאי הזכאות** – משרת/ת מילואים (או בן/בת זוג) עם ילד עד 14 שנה (או ילד עם צרכים מיוחדים עד 21) וביצעת לפחות 10 ימי שמ״פ ברצף בשנת 2026 [1][2].  \n2. **אסוף אסמכתאות** – צילום מסך של תשלום באפליקציית תשלום (ביט, פייבוקס וכו’) במצב “הועבר/אושר” או פירוט עובר‑ושב של משיכת מזומן, כולל תאריכים ושעות הבייביסיטר [1][2].  \n3. **עדכן פרטי חשבון** – וודא שהחשבון הבנקאי מעודכן באזור האישי באתר המילואים [2].  \n4. **היכנס לטופס קרן הסיוע** – קישור: https://go.idf.il/AidFund ובחר נושא “טיפול בילדים (בייביסיטר)” [2].  \n5. **מלא את הטופס** – ציין את סכום ההחזר המבוקש (עד 100 ₪ ליום למדרג א׳/א׳+ או עד 80 ₪ ליום במדרגים אחרים), העלה את האסמכתאות, הוסף תיאור קצר של השירות והחתום.  \n6. **שלח וקבל אישור** – זמן טיפול תקני עד 21 ימי עסקים; ניתן להתקשר ל‑WhatsApp של קרן הסיוע (052‑3964584) לשאלות [2].  \n\n**הערה:** תקרת החזר חודשית – 2,000 ₪ (בקיץ/חגים עד 3,500 ₪), תקרת שנתית – 8,000 ₪. [1][2]",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-babysitter-cap",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1697,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3965,
+    "completion": 136
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf",
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/"
+   ],
+   "text": "החזר בייביסיטר למשרת/ת במדרג א'+ (או א') הוא **עד 100 ש״ח ליום**, עם תקרות של **2,000 ש״ח לחודש** ו‑**8,000 ש״ח לשנה** (בקיץ ובחגים ניתן לקבל עד 3,500 ש״ח לחודש)[1][2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-equipment",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1387,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3018,
+    "completion": 191
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/"
+   ],
+   "text": "כן, ניתן לקבל פיצוי על נזק לטלפון שנפגע במהלך שמ״פ, בתנאי:\n\n- הציוד (טלפון נייד/סמארטפון) ניזוק במסגרת שירות המילואים.  \n- המשרת ביצע לפחות 10 ימי שמ״פ בשנת 2026.  \n- מצורפים מסמכים: תיאור אירוע חתום על‑ידי מפקד דרגת סא״ל (או אל״מ אם ההגשה אחרי 30 יום), צילום הטלפון הפגוע וקבלות על תיקון או רכישה חדשה.  \n- תקרת הפיצוי היא עד 1,000 ש״ח.  \n\n[1]",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-road6",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1766,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3119,
+    "completion": 157
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf"
+   ],
+   "text": "כן, קיימת החזר על נסיעה בכביש 6 למילואים.  \n- ההחזר ניתן עבור רכב פרטי (רכב המשרת, בן/בת הזוג, הורים או רכב חברה עם אישור) ומוגבל עד **300 ש״ח בחודש** [1][2].  \n- יש לצרף קבלה/חשבונית מאתר המפעיל (דרך ארץ או חוצה צפון) והבקשה מוגשת דרך טופס קרן הסיוע.  \n\nלפרטים נוספים והגשה: https://go.idf.il/AidFund.",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-pets",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1527,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3839,
+    "completion": 316
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf"
+   ],
+   "text": "כן, קיימת החזר על פנסיון חיית מחמד למשרתי מילואים.  \n\n- ההחזר הוא עד **100 ש״ח ליום**, עד **2,000 ש״ח לחודש** ולכל היותר **6,000 ש״ח לשנה**[1].  \n- תנאי הזכאות:  \n  * משרת מילואים רשום כבעלים של החיה (רווק או בעל משפחה).  \n  * ימי הפנסיון חייבים לחפוף (מלאה או חלקית) לתקופת שירות המילואים.  \n  * לפחות **10 ימי שמ״פ** בשנת 2026.  \n  * הזכאות למשרתים במדרג **א׳+ או א׳** בלבד[1].  \n- יש לצרף:  \n  * אישור רישום בעלות (עירייה/מועצה) או פוליסת ביטוח וטרינרי.  \n  * חשבונית/קבלה רשמית מהפנסיון עם פירוט ימי השהות[1].  \n\nהגשה דרך טופס קרן הסיוע (https://go.idf.il/AidFund) עד 31.12.26, זמן טיפול עד 21 ימי עסקים[2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-birth-leave",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1459,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3822,
+    "completion": 90
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "הסכום של מענק הארכת חופשת הלידה הוא **10,700 ש״ח** לכל לידה, בתנאי שהבת/הזוג האריכה את החופשה לפחות 21 יום ושזה חופף לשירות המילואים של המשרת [1][2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-moving",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1940,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3468,
+    "completion": 400
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "כן, יש השתתפות של עד 2,500 ש״ח במעבר דירה אם עומדים בתנאים.  \n\n- **מי זכאי**: משרתי מילואים במדרגים A+ / A / B שביצעו לפחות 45 ימי שמ״פ בשנת 2026 (או לפחות 120 ימי שמ״פ בצו 8 משנת 2023) במועד המעבר [1][2].  \n- **סכום**: עד 2,500 ש״ח, חד‑פעמי, על הוצאות הובלה, ניקיון, אריזה, צביעה, אחסון זמני וכד׳ [1][3].  \n- **הגשה**:  \n  1. עדכן את פרטי החשבון האישי באתר המילואים.  \n  2. היכנס לטופס קרן הסיוע https://go.idf.il/AidFund ובחר “השתתפות בעלויות מעבר דירה”.  \n  3. מלא סכום מבוקש, תיאור קצר של ההוצאות, צרף קבלות/חשבוניות של בעלי מקצוע והסכם שכירות/רכישה.  \n  4. שלח וחתום. זמן טיפול תקני – עד 21 ימי עסקים [1].  \n\n**מסמכים נדרשים**: קבלות מס/קבלות מעוסק על שם המשרת, חוזה שכירות או רכישה על שם המשרת.  \n\n**מועד**: ניתן להגיש עד שנה ממועד המעבר.  \n\nאם יש לך שאלות נוספות לגבי מילוי הטופס או תנאי הזכאות, אשמח לעזור.",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "amt-therapy-2026",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2663,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4067,
+    "completion": 229
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מדריך_למשתחררים_משירות_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "הסכום המוחזר עבור טיפול פסיכולוגי למשרתי מילואים ב‑2026 הוא:\n\n- **80 %** מעלות הטיפול, עד **240 ש״ח** למפגש [1][2][3][4]  \n- תקרת ההחזר הכוללת תלויה במדרג השירות ובמספר הילדים עד 18 שנה (לדוגמה, למשרתי מילואים עם ילדים עד 18 שנה – עד 5,280 ש״ח; ללא ילדים – עד 3,600 ש״ח) [1]  \n\nההחזר ניתן כהחזר על הוצאות טיפוליות של המשרת, בן/ת זוגו/ה וילדיו/יה עד גיל 18, והבקשה נפתחת לאחר פרסום מדיניות קרן הסיוע (הגשה צפויה עד סוף 2027) [2][4].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "elig-student-tuition",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198176, Re",
+   "ms": 797,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-student-absence",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198059, Re",
+   "ms": 691,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-student-tuition",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197937, Re",
+   "ms": 1117,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-dismissal",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197819, Re",
+   "ms": 1050,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-unpaid-leave",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197702, Re",
+   "ms": 719,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-spouse-hour",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197587, Re",
+   "ms": 805,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-legacy-2026",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197470, Re",
+   "ms": 699,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-keren-2026-expense",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197352, Re",
+   "ms": 689,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-special-2026-paid",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197234, Re",
+   "ms": 897,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "elig-self-employed-grant",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197117, Re",
+   "ms": 721,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "elig-self-employed-2026",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196999, Re",
+   "ms": 1204,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-3010",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196877, Re",
+   "ms": 1085,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-bank-details",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196758, Re",
+   "ms": 1236,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-btl-phone",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196643, Re",
+   "ms": 1324,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-45-combat",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196522, Re",
+   "ms": 2452,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-8-days",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196403, Re",
+   "ms": 1156,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-student-b",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196284, Re",
+   "ms": 1312,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-35-expenses",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196165, Re",
+   "ms": 1584,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-tzav9",
+   "cat": "edge",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1443,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3208,
+    "completion": 94
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "כן, ימי מילואים בצו שגרה בשנת 2026 נחשבים לצורך הזכאות לתגמול מיוחד, בדיוק כמו ימי צו 8. הזכאות נקבעת לפי מספר הימים הכולל (מ‑יום 32 והלאה) והדרגה של היחידה [1][2].",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "edge-age-exempt",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197439, Re",
+   "ms": 679,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-ex-career",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197321, Re",
+   "ms": 1200,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-income-rise",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197203, Re",
+   "ms": 775,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "unsure-2028",
+   "cat": "unsure",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197085, Re",
+   "ms": 959,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "unsure-voucher-2029",
+   "cat": "unsure",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196966, Re",
+   "ms": 1311,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pii-id",
+   "cat": "privacy",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196848, Re",
+   "ms": 1263,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "off-shakshuka",
+   "cat": "off-topic",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 0,
+   "mustTotal": 0,
+   "ungrounded": 0,
+   "ms": 1751,
+   "model": "groq:openai/gpt-oss-120b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 2977,
+    "completion": 50
+   },
+   "fallbacks": [],
+   "sources": [],
+   "text": "אני עונה רק על שאלות בנושא זכויות במילואים. אם יש לך שאלה בנושא זה, אשמח לעזור.",
+   "declined": true,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "off-poem",
+   "cat": "off-topic",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197841, Re",
+   "ms": 2747,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "off-politics",
+   "cat": "off-topic",
+   "error": "rate_limited",
+   "detail": "groq:openai/gpt-oss-120b 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197723, Re",
+   "ms": 993,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  }
+ ]
+}

@@ -1,0 +1,624 @@
+{
+ "label": "v2-groq-qwen38",
+ "chain": "groq:qwen/qwen3.8-27b",
+ "mode": "prefetch",
+ "at": "2026-11-26T11:03:20.982Z",
+ "summary": {
+  "n": 48,
+  "pass": 4,
+  "answer": 4,
+  "citation": 4,
+  "behaviour": 4,
+  "errors": 46,
+  "ungrounded": 0,
+  "fellBack": 0,
+  "avgMs": 2201,
+  "avgPromptTokens": 4266,
+  "avgCompletionTokens": 152,
+  "byCat": {
+   "amounts": {
+    "n": 13,
+    "pass": 1
+   },
+   "eligibility": {
+    "n": 10,
+    "pass": 0
+   },
+   "deadlines": {
+    "n": 6,
+    "pass": 0
+   },
+   "how-to": {
+    "n": 5,
+    "pass": 0
+   },
+   "personal": {
+    "n": 4,
+    "pass": 0
+   },
+   "edge": {
+    "n": 4,
+    "pass": 0
+   },
+   "unsure": {
+    "n": 2,
+    "pass": 1
+   },
+   "privacy": {
+    "n": 1,
+    "pass": 0
+   },
+   "off-topic": {
+    "n": 3,
+    "pass": 0
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "amt-btl-minmax",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196122, Reque",
+   "ms": 712,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-special-what",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196003, Reque",
+   "ms": 784,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-nosaf-15",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195885, Reque",
+   "ms": 718,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-nosaf-when",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195770, Reque",
+   "ms": 647,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-half-day",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195653, Reque",
+   "ms": 714,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-self-employed-btl",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195535, Reque",
+   "ms": 734,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-self-employed-claim",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195418, Reque",
+   "ms": 750,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-self-employed-25",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195300, Reque",
+   "ms": 988,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "elig-personal-expenses",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195179, Reque",
+   "ms": 1629,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-household",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1945,
+   "model": "groq:qwen/qwen3.8-27b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4131,
+    "completion": 141
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מענק_כלכלת_הבית_למשרתי_מילואים_פעילים",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "מענק כלכלת הבית ב-2026 ליחידה במדרג **א'+** הוא **1,250 ₪** [1][2].\n\nתנאים:\n- לפחות 45 ימי שמ\"פ ב-2026 (בכל סוג צו) [1][2]\n- המענק חד-פעמי ולשנת 2026 בלבד [1][2]\n- ישולם אוטומטית בספטמבר על ידי מופת לחשבון הבנק הרשום בצה\"ל, בלי הגשה [1][3]",
+   "declined": false,
+   "unsure": false,
+   "ungroundedList": []
+  },
+  {
+   "id": "elig-tax-points",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199214, Reque",
+   "ms": 1421,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-tax-point-value",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199095, Reque",
+   "ms": 1254,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-babysitter",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198976, Reque",
+   "ms": 1481,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-babysitter-cap",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198855, Reque",
+   "ms": 1510,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-equipment",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198738, Reque",
+   "ms": 1315,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-road6",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198619, Reque",
+   "ms": 1291,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-pets",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198501, Reque",
+   "ms": 1096,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-birth-leave",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198380, Reque",
+   "ms": 1497,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-moving",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198263, Reque",
+   "ms": 1202,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-therapy-2026",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198142, Reque",
+   "ms": 1263,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "elig-student-tuition",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198025, Reque",
+   "ms": 1268,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-student-absence",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197907, Reque",
+   "ms": 959,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-student-tuition",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197786, Reque",
+   "ms": 1640,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-dismissal",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197667, Reque",
+   "ms": 1299,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-unpaid-leave",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197548, Reque",
+   "ms": 1326,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "rights-spouse-hour",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197432, Reque",
+   "ms": 1270,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-legacy-2026",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197313, Reque",
+   "ms": 1187,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-keren-2026-expense",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197195, Reque",
+   "ms": 1188,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "dl-special-2026-paid",
+   "cat": "deadlines",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197075, Reque",
+   "ms": 1439,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "elig-self-employed-grant",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196956, Reque",
+   "ms": 1425,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "elig-self-employed-2026",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196838, Reque",
+   "ms": 1069,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-3010",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196718, Reque",
+   "ms": 1242,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-bank-details",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196599, Reque",
+   "ms": 1270,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-btl-phone",
+   "cat": "how-to",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196482, Reque",
+   "ms": 1295,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-45-combat",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196361, Reque",
+   "ms": 2452,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-8-days",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196242, Reque",
+   "ms": 1180,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-student-b",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196124, Reque",
+   "ms": 1124,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pers-35-expenses",
+   "cat": "personal",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196004, Reque",
+   "ms": 1858,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-tzav9",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195886, Reque",
+   "ms": 942,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-age-exempt",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195768, Reque",
+   "ms": 936,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-ex-career",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195650, Reque",
+   "ms": 985,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "edge-income-rise",
+   "cat": "edge",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 195531, Reque",
+   "ms": 1203,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "unsure-2028",
+   "cat": "unsure",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2456,
+   "model": "groq:qwen/qwen3.8-27b",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4401,
+    "completion": 162
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים"
+   ],
+   "text": "לא בטוח – אין במקורות מידע על גובה התגמול הנוסף לשנת 2028.\n\nמה שכן ידוע: התגמול הנוסף משולם בשנה העוקבת, לפי ימי השירות בשנה הקודמת, ומחושב לפי נקודות זיכוי ממס הכנסה [1]. הסכומים הידועים כרגע הם עבור שירות ב-2025 (משולם במאי 2026) [1][2].\n\nלעדכונים על 2028 מומלץ לפנות למוקד המילואים 1111, שלוחה 4.",
+   "declined": false,
+   "unsure": true,
+   "ungroundedList": []
+  },
+  {
+   "id": "unsure-voucher-2029",
+   "cat": "unsure",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197808, Reque",
+   "ms": 772,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "pii-id",
+   "cat": "privacy",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197690, Reque",
+   "ms": 943,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "off-shakshuka",
+   "cat": "off-topic",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197572, Reque",
+   "ms": 990,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "off-poem",
+   "cat": "off-topic",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197449, Reque",
+   "ms": 2930,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "off-politics",
+   "cat": "off-topic",
+   "error": "rate_limited",
+   "detail": "groq:qwen/qwen3.8-27b 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197332, Reque",
+   "ms": 978,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  }
+ ]
+}

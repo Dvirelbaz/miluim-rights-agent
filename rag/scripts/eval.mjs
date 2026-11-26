@@ -35,7 +35,7 @@ async function runOne(q, cfg) {
   const fallbacks = (out.trace || []).filter((t) => t.type === 'fallback');
   return {
     id: q.id, cat: q.cat, ...s, ms: out.ms, model: out.model, tools: out.tools, usage: out.usage,
-    fallbacks: fallbacks.map((f) => `${f.model}: ${f.code}`), sources: (out.sources || []).map((x) => decode(x.url)),
+    fallbacks: fallbacks.map((f) => `${f.model}: ${f.code}`), cutOffs: (out.trace || []).filter((t) => t.type === 'cut_off').map((t) => `${t.model}: ${t.finish}`), sources: (out.sources || []).map((x) => decode(x.url)),
     text: out.text, declined: !!out.declined, unsure: !!out.unsure, ungroundedList: out.ungrounded || [],
   };
 }
@@ -73,6 +73,8 @@ async function report() {
     '# Eval report – miluim RAG agent',
     '',
     `Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC from \`eval/runs/*.json\`. Questions: \`eval/questions.json\`.`,
+    '',
+    'Run names: no prefix = first round (before fixes); `v2-` = after citation/refusal/passage fixes; `v3-` = after the cut-off retry and prompt fix (current agent). All rounds rescored with the current scorer. `v2-groq-*` errors are Groq\'s free daily cap (200K tokens/day per model), not wrong answers: gpt-oss-120b passed 22/22 of the questions it answered. Workers AI was run on a 12-question sample only, because its daily quota is shared with the classic agent.',
     '',
     '| config | chain | mode | n | pass % | answer % | citation % | behaviour % | errors | fell back | ungrounded ₪ | avg s | avg tokens in/out |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|',

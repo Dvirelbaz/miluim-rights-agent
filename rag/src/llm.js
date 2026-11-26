@@ -8,7 +8,7 @@ export const PROVIDERS = {
   openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', key: 'OPENROUTER_API_KEY' },
 };
 
-export const DEFAULT_CHAIN = 'groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite,workers:@cf/google/gemma-4-26b-a4b-it,workers:@cf/mistralai/mistral-small-3.1-24b-instruct';
+export const DEFAULT_CHAIN = 'gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b,workers:@cf/google/gemma-4-26b-a4b-it,workers:@cf/mistralai/mistral-small-3.1-24b-instruct';
 
 export function parseSpec(spec) {
   const i = spec.indexOf(':');
@@ -72,6 +72,7 @@ async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, 
   let text = '';
   const calls = [];
   let usage = null;
+  let finishReason = null;
   const reader = r.body.getReader();
   const dec = new TextDecoder();
   let buf = '';
@@ -91,6 +92,7 @@ async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, 
       if (j.error) throw new Error(`${m.spec}: ${JSON.stringify(j.error).slice(0, 300)}`);
       if (j.usage) usage = j.usage;
       if (j.x_groq?.usage) usage = j.x_groq.usage;
+      if (j.choices?.[0]?.finish_reason) finishReason = j.choices[0].finish_reason;
       const d = j.choices?.[0]?.delta;
       if (!d) continue;
       if (typeof d.content === 'string' && d.content) {
@@ -107,7 +109,7 @@ async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, 
       }
     }
   }
-  return { text, toolCalls: calls.filter(Boolean).map(parseCall), usage, model: m.spec };
+  return { text, toolCalls: calls.filter(Boolean).map(parseCall), usage, model: m.spec, finishReason };
 }
 
 function parseCall(c) {
@@ -167,7 +169,20 @@ export async function chat(env, chain, opts, log = () => {}) {
   let lastErr;
   for (const m of chain) {
     try {
-      const out = m.provider === 'workers' ? await chatWorkers(env, m, opts) : await chatOpenAI(env, m, opts);
+      let out;
+      // An answer that stopped for an unusual reason (recitation / safety / length) is cut off
+      // mid-sentence: try the same model once more, then fall back to the next one.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        out = m.provider === 'workers' ? await chatWorkers(env, m, opts) : await chatOpenAI(env, m, attempt ? { ...opts, temperature: 0.5 } : opts);
+        if (!out.toolCalls.length && out.finishReason && !/^(stop|tool_calls|function_call|eos|end_turn)$/i.test(out.finishReason)) {
+          log({ type: 'cut_off', model: m.spec, finish: out.finishReason, attempt });
+          opts.onReset?.();
+          out = null;
+          continue;
+        }
+        break;
+      }
+      if (!out) throw new Error(`${m.spec}: answer cut off twice`);
       if (!out.text && !out.toolCalls.length) throw new Error(`${m.spec}: empty answer`);
       return out;
     } catch (e) {

@@ -17,11 +17,12 @@
   // One Durable Object per conversation: the chat history and the anonymous profile.
   "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatSession" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatSession"] }],
-  // Daily: re-checks the pages not checked for 6 days (≈ weekly per page) and logs what changed.
+  // Daily: re-checks (via src/polite.js) the pages not checked for a week, and logs what changed.
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
-    // Model chain, first = main brain; providers without a key are skipped.
-    "MODEL_CHAIN": "groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite,workers:@cf/google/gemma-4-26b-a4b-it,workers:@cf/mistralai/mistral-small-3.1-24b-instruct",
+    // Model chain (chosen by eval/report.md, 26.11.2026): Gemini Flash-Lite 96%; Groq gpt-oss is strong but
+    // capped at 200K tokens/day (~45 questions); Gemma 4 on Workers AI 12/12. Providers without a key are skipped.
+    "MODEL_CHAIN": "gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b,workers:@cf/google/gemma-4-26b-a4b-it,workers:@cf/mistralai/mistral-small-3.1-24b-instruct",
     "AGENT_MODE": "prefetch"
   },
   "observability": { "enabled": true }

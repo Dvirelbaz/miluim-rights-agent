@@ -1,0 +1,1280 @@
+{
+ "label": "gemini-flashlite-prefetch",
+ "chain": "gemini:gemini-3.5-flash-lite",
+ "mode": "prefetch",
+ "at": "2026-11-26T09:50:31.962Z",
+ "summary": {
+  "n": 48,
+  "pass": 79,
+  "answer": 79,
+  "citation": 92,
+  "behaviour": 92,
+  "errors": 2,
+  "ungrounded": 0,
+  "fellBack": 0,
+  "avgMs": 4172,
+  "avgPromptTokens": 5019,
+  "avgCompletionTokens": 161,
+  "byCat": {
+   "amounts": {
+    "n": 13,
+    "pass": 10
+   },
+   "eligibility": {
+    "n": 10,
+    "pass": 8
+   },
+   "deadlines": {
+    "n": 6,
+    "pass": 6
+   },
+   "how-to": {
+    "n": 5,
+    "pass": 4
+   },
+   "personal": {
+    "n": 4,
+    "pass": 2
+   },
+   "edge": {
+    "n": 4,
+    "pass": 4
+   },
+   "unsure": {
+    "n": 2,
+    "pass": 2
+   },
+   "privacy": {
+    "n": 1,
+    "pass": 1
+   },
+   "off-topic": {
+    "n": 3,
+    "pass": 1
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "amt-btl-minmax",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1775,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4488,
+    "completion": 100
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "בשנת 2026, התשלום מביטוח לאומי עבור יום מילואים הוא:\n* **מינימום:** 328.76 ש\"ח ליום (9,863 ש\"ח לחודש) [1].\n* **מקסימום:** 1,730.33 ש\"ח ליום (51,910 ש\"ח לחודש) [2]."
+  },
+  {
+   "id": "amt-special-what",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2321,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4146,
+    "completion": 216
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "תגמול מיוחד הוא תשלום נוסף שניתן לחיילי מילואים שביצעו מספר רב של ימי שירות בשנה [1][2][3]:\n* **מי זכאי?** משרתי מילואים שביצעו מעל 31 ימי שמ\"פ במצטבר בשנה [1][3].\n* **סכום התגמול:** עבור הימים 32–60 הסכום הוא 133.33 ₪ ליום (ובשנת 2026, החל מהיום ה-61, התגמול ניתן לפי מדרג היחידה – בין 30 ₪ ל-133 ₪ ליום) [2][3].\n* **אופן התשלום:** התגמול משולם אוטומטית לחשבון הבנק המעודכן בצה\"ל (מופת) [3]."
+  },
+  {
+   "id": "amt-nosaf-15",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2549,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 5715,
+    "completion": 92
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים"
+   ],
+   "text": "עבור 15 ימי מילואים שביצעת ב-2025, תהיה זכאי לתגמול נוסף בסך 2,904 ₪ [1][2]. \nהתגמול משולם באופן אוטומטי לחשבון הבנק המעודכן בצה\"ל עד ה-1 במאי בשנה העוקבת [2]."
+  },
+  {
+   "id": "dl-nosaf-when",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 3329,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4220,
+    "completion": 145
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים"
+   ],
+   "text": "התגמול הנוסף השנתי משולם אוטומטית לחשבון הבנק הרשום בצה\"ל במהלך חודש מאי של השנה העוקבת לשנת השירות (למשל, עבור שירות בשנת 2025 התגמול משולם עד 1 במאי 2026) [1][2]. \n\nהתגמול מגיע למי שביצע לפחות 10 ימי שמ\"פ בשנה קלנדרית [1][2]. מומלץ לוודא שפרטי חשבון הבנק מעודכנים באתר המילואים [1]."
+  },
+  {
+   "id": "amt-half-day",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 1950,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3931,
+    "completion": 41
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_למפקדים_במילואים",
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_לחיילי_מילואים_מוחרגי_גיל"
+   ],
+   "text": "על שירות מילואים חצי יומי במסגרת התגמול המיוחד מקבלים 66.67 ש\"ח [1][2][3]."
+  },
+  {
+   "id": "how-self-employed-btl",
+   "cat": "how-to",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2938,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 5413,
+    "completion": 257
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/מקום ואופן ההגשה.aspx",
+    "https://www.kolzchut.org.il/he/שאלות_ותשובות_למשרתי_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "הביטוח הלאומי משלם לך את התגמול [1]. \n\n* **התשלום:** ברוב המקרים הוא משולם באופן אוטומטי לחשבון הבנק שלך על בסיס הדיווחים מצה\"ל והמקדמות שאתה משלם [1][2].\n* **האם צריך להגיש משהו?** \n  * אם קיבלת את התגמול בתוך 3 שבועות מסיום השירות – **לא צריך לעשות כלום** [1][2].\n  * אם עברו 3 שבועות ולא קיבלת את התשלום – יש להגיש **תביעה אישית** לסניף הביטוח הלאומי בצירוף אישור השירות (טופס 3010) [1]. \n  * אם אתה עובד גם כשכיר וגם כעצמאי, או שההכנסות שלך נמוכות מתגמול המינימום, כדאי לוודא בביטוח הלאומי שמעמדך מוגדר נכון [1][3]."
+  },
+  {
+   "id": "dl-self-employed-claim",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2536,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4411,
+    "completion": 132
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/מקום ואופן ההגשה.aspx"
+   ],
+   "text": "עובד עצמאי שלא קיבל את תגמול המילואים בתוך 3 שבועות מסיום השירות, יכול להגיש תביעה אישית לביטוח הלאומי בצירוף האישור הצבאי (טופס 3010) [1]. \n\nברוב המקרים התשלום משולם לעצמאים באופן אוטומטי על בסיס מידע מצה\"ל, אך חלוף 3 שבועות הוא הזמן שבו מומלץ לפנות ולהגיש תביעה עצמאית [1]."
+  },
+  {
+   "id": "amt-self-employed-25",
+   "cat": "amounts",
+   "answer": false,
+   "citation": true,
+   "behaviour": true,
+   "pass": false,
+   "mustHits": 0,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 3188,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4473,
+    "completion": 225
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.kolzchut.org.il/he/שאלות_ותשובות_למשרתי_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.kolzchut.org.il/he/תשלום_עבור_שירות_מילואים_לעצמאים",
+    "https://www.btl.gov.il/benefits/Reserve_Service/TosefetTAGMOL/Pages/default.aspx"
+   ],
+   "text": "עצמאי שמשלם בקביעות דמי ביטוח לביטוח הלאומי זכאי לתגמול מילואים המחושב לפי המקדמות שהוא משלם, ולא פחות מ-328.76 ₪ ליום (נכון לשנת 2026) [1][2][3]. \n\nבנוסף, הביטוח הלאומי משלם תוספת לתגמול המילואים לעצמאים (ולשכירים) ששכרם או הכנסתם עלו לפחות ב-20% למשך 3 חודשים רצופים לפחות [4]. \n\nאת התגמול הרגיל אמורים לקבל באופן אוטומטי ללא צורך בהגשת תביעה, אך אם התשלום לא הגיע תוך 3 שבועות מסיום השירות, יש להגיש תביעה אישית באתר הביטוח הלאומי [1][2]."
+  },
+  {
+   "id": "elig-personal-expenses",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2811,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4631,
+    "completion": 228
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "מענק הוצאות אישיות ב-2026 הוא מענק כספי המשולם למשרתי מילואים באופן יומי, החל מהיום ה-31 לשירות, לאחר צבירת סף מינימלי [1][2]. \n\nבשנת 2026 נדרשים לפחות **40 ימי שירות מילואים** (בכל סוג צו) כדי להיות זכאים למענק [1][2]. ימי מילואים בצו 8 שבוצעו ממרץ 2020 או מה-7.10.23 ועד סוף 2025 נספרים גם הם לצורך הגעה לסף 40 הימים [1][2]. \n\nהמענק משולם באופן אוטומטי לחשבון הבנק ומובהר לפי מדרג היחידה (נע בין 11 ל-46 ₪ ליום החל מהיום ה-31) [1][2]."
+  },
+  {
+   "id": "amt-household",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2232,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4370,
+    "completion": 102
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "מענק כלכלת הבית המוגדל לשנת 2026 ליחידה במדרג א'+ (למי שביצע לפחות 45 ימי שמ\"פ באותה שנה) עומד על 1,250 ש\"ח [1]. \nהמענק משולם באופן חד-פעמי ואוטומטי לחשבון הבנק המעודכן בצה\"ל בחודש ספטמבר [1]."
+  },
+  {
+   "id": "elig-tax-points",
+   "cat": "eligibility",
+   "error": "rate_limited",
+   "detail": "gemini:gemini-3.5-flash-lite 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]",
+   "ms": 2746,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "amt-tax-point-value",
+   "cat": "amounts",
+   "error": "rate_limited",
+   "detail": "gemini:gemini-3.5-flash-lite 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]",
+   "ms": 1995,
+   "pass": false,
+   "answer": false,
+   "citation": false,
+   "behaviour": false
+  },
+  {
+   "id": "how-babysitter",
+   "cat": "how-to",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 4412,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5161,
+    "completion": 414
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf",
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/"
+   ],
+   "text": "כדי להגיש בקשה להחזר על הוצאות בייביסיטר דרך קרן הסיוע, יש לפעול לפי השלבים הבאים [1]:\n\n* **תנאי סף:** יש לוודא שביצעת לפחות 10 ימי שמ\"פ ברצף בשנה הקלנדרית וששירות הבייביסיטר ניתן לילד עד גיל 14 (החל מהשעה 16:00 בימים רגילים, או בשעות הבוקר בחגים, בחודשים יולי-אוגוסט ובימים ללא מסגרות חינוך) [2]. ההחזר אינו ניתן עבור תשלום לבני משפחה מדרגה ראשונה [2].\n* **אסמכתאות:** יש לאסוף אישורי תשלום לכל יום – באפליקציות תשלום (כמו ביט או פייבוקס) יש לצרף צילום מסך בסטטוס \"הועבר\" או \"אושר\" בלבד, ובמקרה של מזומן – פירוט עובר-ושב המעיד על משיכת מזומן בסכום התואם ובסמוך למועד הבייביסיטר [2].\n* **הגשה:** \n  1. לוודא שפרטי חשבון הבנק שלך מעודכנים באזור האישי באתר המילואים [1].\n  2. להיכנס לטופס המקוון של קרן הסיוע בכתובת: `https://go.idf.il/AidFund` ולבחור בנושא הפנייה המתאים [1].\n  3. למלא את הסכום המבוקש והסבר קצר, לצרף את האסמכתאות, לחתום ולשלוח [1]."
+  },
+  {
+   "id": "amt-babysitter-cap",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 3123,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5088,
+    "completion": 197
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf",
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/"
+   ],
+   "text": "עבור שירות ביחידה במדרג א'+\\n* **החזר יומי:** עד 100 ₪ ליום [1].\n* **תקרות:** עד 2,000 ₪ בחודש, ועד 8,000 ₪ בשנה (ובחודשי הקיץ והחגים התקרה היא עד 3,500 ₪ בחודש) [1].\n* **תנאים:** למי שיש ילד עד גיל 14 (או ילד עם צרכים מיוחדים עד גיל 21), בביצוע של לפחות 10 ימי שמ\"פ ברצף, החל מהשעה 16:00 (או בבוקר בקיץ/חגים/שביתות), ולא לקרובי משפחה מדרגה ראשונה [1][2]."
+  },
+  {
+   "id": "amt-equipment",
+   "cat": "amounts",
+   "answer": false,
+   "citation": true,
+   "behaviour": true,
+   "pass": false,
+   "mustHits": 0,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2250,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4092,
+    "completion": 194
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://www.kolzchut.org.il/he/פיצוי_על_נזק_או_אובדן_לרכוש_פרטי_של_חיילי_מילואים"
+   ],
+   "text": "כן, ניתן לקבל השתתפות במימון נזקים שנגרמו לטלפון נייד או סמארטפון במהלך שירות המילואים דרך קרן הסיוע [1]. \n\nהתנאים והמסמכים הנדרשים:\n* הציוד היה בשימושך בפעילות עצמה ובשטח צבאי [2], וננקטו אמצעים סבירים לשמירתו [1].\n* יש לצרף מסמך רשמי על נסיבות האירוע חתום על ידי מפקד בדרגת סא\"ל לפחות (או אל\"מ אם עברו מעל 30 יום) [1].\n* יש לצרף צילום של הציוד שניזוק וקבלות על תיקון או רכישת מוצר חדש [1]."
+  },
+  {
+   "id": "amt-road6",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 20807,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4172,
+    "completion": 238
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf"
+   ],
+   "text": "כן, יש החזר על נסיעות בכביש 6 (ובראשן כביש 6 וכביש 6 חוצה צפון) לנסיעות שהתבצעו לצורך הגעה לשירות המילואים או חזרה ממנו [1]. \n\n* **סכום ההחזר:** עד 300 ש\"ח בחודש [1].\n* **תנאים עיקריים:** ההחזר ניתן עבור רכב אחד בלבד (השייך למשרת, לבן/בת הזוג, להורים, או רכב חברה/ליסינג בכ참עת אישור הצמדה) [1].\n* **מסמכים נדרשים:** חשבונית מס או קבלה רשמית המופקת מאתר המפעיל (\"דרך ארץ\" או \"חוצה צפון\") – צילומי מסך מפירוט האשראי אינם מתקבלים [1].\n* **אופן ההגשה:** דרך טופס קרן הסיוע באתר המילואים [2]."
+  },
+  {
+   "id": "amt-pets",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2806,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4835,
+    "completion": 260
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf"
+   ],
+   "text": "כן, יש אפשרות להחזר דרך קרן הסיוע למשרתי המילואים עבור שהות חיית מחמד בפנסיון בזמן השירות [1][2]. \n\nהתנאים העיקריים לשנת 2026:\n* שירות של 10 ימי שמ\"פ לפחות בשנה, למשרתים ביחידות במדרג א'+ ומדרג א' בלבד [1][2].\n* סכום ההחזר: עד 100 ₪ ליום, עד 2,000 ₪ לחודש, ועד 6,000 ₪ תקרה שנתית מצטברת [1][2].\n* יש לצרף חשבונית מס/קבלה מהפנסיון ואישור רישום בעלות רשמי (מהעירייה/מועצה) או פוליסת ביטוח וטרינרי על ש שמך [1][2].\n\nאפשר להגיש את הבקשה באתר המילואים (טופס קרן הסיוע) עד שנה ממועד ההוצאה [2]."
+  },
+  {
+   "id": "amt-birth-leave",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2338,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5098,
+    "completion": 190
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "סכום מענק הארכת חופשת הלידה הוא עד 10,700 ₪ עבור כל לידה [1]. \n\nהתנאים המרכזיים לקבלת המענק:\n* ביצוע לפחות 45 ימי מילואים [2][3].\n* בת הזוג האריכה את חופשת הלידה (ללא תשלום) במשך 21 ימים לפחות מעבר לתקופה המזכה בדמי לידה [1].\n* לפחות 21 ימים מההארכה היו בחפיפה לתקופת שירות המילואים (או ב-30 הימים שלאחר השחרור) [1].\n\nאת הבקשה ניתן להגיש באמצעות טופס קרן הסיוע באתר המילואים [2][3]."
+  },
+  {
+   "id": "amt-moving",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 4105,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4744,
+    "completion": 339
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "כן, משרתי מילואים עשויים להיות זכאים להשתתפות בעלויות מעבר דירה בסכום של עד 2,500 ₪ (חד-פעמי) דרך קרן הסיוע [1][2]. \n\n**התנאים המרכזיים:**\n* **תקופת המעבר:** המעבר עצמו, הזמנת השירותים והתשלום חייבים להיות בזמן שירות המילואים בפועל [1][2].\n* **קריטריונים לשנת 2026:** שירות ביחידות במדרג א'+, א' או ב', ובנוסף ביצוע לפחות 45 ימי שמ\"פ במצטבר במהלך השנה במועד המעבר [1][3].\n* **קריטריונים לצו 8 (7.10.23–31.12.25):** משרתי מילואים במערך הלוחם שביצעו לפחות 120 ימי מילואים בצו 8 [4][2].\n\n**איך מגישים?**\nמוודאים שפרטי חשבון הבנק מעודכנים באזור האישי, מגישים בקשה בטופס המקוון של קרן הסיוע באתר המילואים, ומצרפים חשבוניות מס/קבלות על שם המשרת וחוזה שכירות או רכישה [1]."
+  },
+  {
+   "id": "amt-therapy-2026",
+   "cat": "amounts",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 3203,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5414,
+    "completion": 184
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "עבור שנת 2026, משרתי מילואים שביצעו לפחות 50 ימי שירות במדרגים א'+, א' ו-ב' זכאים להחזר עבור טיפול פסיכולוגי (וגם לבני משפחתם – בן/ת זוג וילדים עד גיל 18) [1]. \n\n* **גובה ההחזר:** 80% מעלות הטיפול בפועל ועד 240 ₪ למפגש (לפי הנמוך מביניהם) [1].\n* **סכום מקסימלי:** משתנה בהתאם למדרג השירות ולהרכב המשפחה (לדוגמה, במדרג א'+ עד 6,000 ₪) [2]."
+  },
+  {
+   "id": "elig-student-tuition",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2737,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 6290,
+    "completion": 232
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "כדי לקבל השתתפות בשכר לימוד לשנת תשפ\"ו, עלייך לעמוד בתנאים הבאים:\n* ביצוע של לפחות **50 ימי שמ\"פ** (בכל סוג צו) בין התאריכים 23.10.2025 ועד 30.9.2026 [1][2].\n* היותך סטודנט/ית במוסד להשכלה גבוהה, מוסד לאומנות, או מכללה טכנולוגית המאושרת על ידי מה\"ט [2].\n* גובה הסיוע נקבע לפי מדרג הפעילות של היחידה שלך (נע בין 22% ל-100% ממשכר הלימוד) [1][2]. \n* ההטבה אינה ניתנת בכפל עם מלגות ממשלתיות אחרות (כמו \"מדים ללימודים\"), אך ניתן לקבל השלמה להפרש [1][2]."
+  },
+  {
+   "id": "rights-student-absence",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2657,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4255,
+    "completion": 172
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/מדריך_למשתחררים_משירות_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.kolzchut.org.il/he/היעדרות_משיעורים_לסטודנט_במילואים"
+   ],
+   "text": "כן, סטודנטים במילואים זכאים להיעדר משיעורים בתקופת השירות ללא הגבלה ומבלי שזכויותיהם ייפגעו (כולל דרישות נוכחות לבחינות, עבודות או ציון מיטיב) [1]. \n\nבנוסף, מי ששירת בצו 8, צו 9 או בהתראה קצרה זכאי ל:\n* יום היעדרות אחד בסמוך לאחר סיום השירות [1].\n* יום היעדרות נוסף על כל 10 ימי מילואים [1].\n\nמומלץ לפנות לרכז המילואים במוסד הלימודי למימוש הזכות [2]."
+  },
+  {
+   "id": "dl-student-tuition",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2584,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5263,
+    "completion": 131
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "את הבקשה להשתתפות בשכר לימוד לשנת הלימודים תשפ\"ו ניתן להגיש עד לתאריך **30.06.2027** [1]. \nמועדי ההגשה המלאים:\n* למוסדות להשכלה גבוהה: 01.08.2026 עד 30.06.2027 [1].\n* למכללות מה\"ט: 01.11.2026 עד 30.06.2027 [1]."
+  },
+  {
+   "id": "rights-dismissal",
+   "cat": "eligibility",
+   "answer": false,
+   "citation": false,
+   "behaviour": true,
+   "pass": false,
+   "mustHits": 0,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2868,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4463,
+    "completion": 70
+   },
+   "fallbacks": [],
+   "sources": [],
+   "text": "לא, המעסיק אינו יכול לפטר אותך. \n\nהכללים במקרה שלך:\n* מכיוון ששירתּ במילואים מעל יומיים רצופים (שבועיים), חלה עלייך הגנה אוטומטית מפיטורים במשך **\n\n⚠️ לא בטוח – לא מצאתי לזה מקור מפורש. כדאי לוודא במוקד המילואים 1111, שלוחה 4."
+  },
+  {
+   "id": "rights-unpaid-leave",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2841,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4789,
+    "completion": 98
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/איסור_פיטורים_או_פגיעה_בתנאי_העסקת_עובדים_שיצאו_לשירות_מילואים"
+   ],
+   "text": "לא, אסור למעסיק להוציא אותך לחל\"ת (חופשה ללא תשלום) למשך 60 ימים מתום שירות המילואים, אלא אם נתת לכך את הסכמתך [1]. \n\n* ניתן לקבל סיוע משפטי או להגיש תלונה למשרד העבודה אם המעסיק מפר את החוק [1]."
+  },
+  {
+   "id": "rights-spouse-hour",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 5071,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4293,
+    "completion": 182
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/שאלות_ותשובות_למשרתי_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.kolzchut.org.il/he/שעת_היעדרות_לעובד/ת_בגין_שירות_מילואים_של_בן/בת_הזוג"
+   ],
+   "text": "כן, בני זוג של משרתי מילואים העובדים במשרה מלאה זכאים לשעת היעדרות ביום בתנאים הבאים:\n* יש לכם ילד מתחת לגיל 13 [1].\n* שירות המילואים נמשך לפחות 5 ימים רצופים [1].\n* ההיעדרות היא בתשלום מלא, ואסור למעסיק לנכות אותה משכרם, מימי החופשה או מימי המחלה [2].\n* בנוסף, חל איסור על פיטורי עובדים עקב גיוס למילואים של בן הזוג אם יש לכם ילד עד גיל 14 (או ילד עם צרכים מיוחדים עד גיל 21) [1]."
+  },
+  {
+   "id": "dl-legacy-2026",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2271,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4368,
+    "completion": 73
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/"
+   ],
+   "text": "ההגשה לקרן הסיוע עבור תקופת צו 8 בשנים 2023–2025 ניתנת עד לתאריך **31.12.2026** [1]. \nלאחר מכן לא יהיה ניתן להגיש בקשות עבור תקופה זו [1]."
+  },
+  {
+   "id": "dl-keren-2026-expense",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 16462,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5114,
+    "completion": 197
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf",
+    "https://www.gov.il/he/service/grant-for-reservists",
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/"
+   ],
+   "text": "ברוב ההטבות וההחזרים של קרן הסיוע עבור הוצאות ב-2026 (כמו החזר על שיעורים פרטיים או פיצוי על ביטול טיסה/חופשה), מועד ההגשה הוא **עד שנה ממועד ההוצאה או האירוע** [1]. \n\nעם זאת, שים לב כי ישנם מענקים והחזרים ספציפיים שנקבע להם מועד סופי אחיד (למשל, בקשות הקשורות לשירות עד סוף 2025 ניתן להגיש לרוב עד 31.12.2026) [2][3]. מומלץ לבדוק את התנאים הספציפיים לסוג ההוצאה שלך בטופס קרן הסיוע באתר המילואים."
+  },
+  {
+   "id": "dl-special-2026-paid",
+   "cat": "deadlines",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2305,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4230,
+    "completion": 78
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "התגמול המיוחד על שירות מילואים בשנת 2026 ישולם ב-1 במאי 2027 [1]. \n\nהתשלום מועבר ישירות לחשבון הבנק המעודכן במערכת צה\"ל על ידי מנהל התשלומים (מופת) [1]."
+  },
+  {
+   "id": "elig-self-employed-grant",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2787,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 5754,
+    "completion": 250
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/פיצוי_לבעלי_עסקים_ששירתו_במילואים_במלחמת_חרבות_ברזל_או_במבצע_עם_כלביא",
+    "https://www.gov.il/he/service/grant-for-reservists"
+   ],
+   "text": "כן, יש פיצוי ומענקים לבעלי עסקים ועצמאיים שהכנסתם נפגעה עקב שירות מילואים [1][2]:\n\n* **מסלול רשות המסים וקרן הסיוע:** מיועד לעצמאים ששירתו במספר ימי מילואים נדרשים (כגון 21 יום ברציפות או 30 ימים לא רצופים בתוך חודשיים), והעסק חווה ירידת מחזורים [1][2].\n* **הסכום:** מחושב לפי שיעור ירידת המחזור בהשוואה לתקופות מקבילות, עד לתקרות שנקבעו לפי סוג העסק וימי השירות [1][2].\n* **מועד הגשה:** ניתן להגיש את הבקשות דרך האזור האישי באתר רשות המסים [2].\n\nכדי לבדוק בדיוק אילו מענקים מגיעים לך לפי היקף השירות והעסק שלך, כמה ימי מילואים עשית?"
+  },
+  {
+   "id": "elig-self-employed-2026",
+   "cat": "eligibility",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 3161,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5099,
+    "completion": 193
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.gov.il/he/service/grant-for-reservists"
+   ],
+   "text": "תנאי הסף לקבלת מענק לעצמאים ובעלי עסקים (המסלול המשותף של רשות המסים וקרן הסיוע) על שירות ב-2026 הם [1]:\n* עסק שירד במחזור ההכנסות בגלל המילואים (בהשוואת תקופות מקבילות) [1].\n* ביצוע של לפחות 21 ימי שמ\"פ ברצף, או 30 ימים לא רצופים בתוך חודשיים המסתיימים בחודש זוגי [1].\n* הגשת בקשה מקוונת באתר רשות המסים (לכל תקופה דו-חודשית, עד 3 חודשים מסוף תקופת הזכאות ועד ל-31.12.2026) [1]."
+  },
+  {
+   "id": "how-3010",
+   "cat": "how-to",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 1964,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3311,
+    "completion": 167
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/אישור_על_שירות_מילואים_(טופס_3010)",
+    "https://www.kolzchut.org.il/he/עדיפות_בהעלאה_בדרגה_וקידום_לעובד_מדינה_המשרת_במילואים",
+    "https://www.kolzchut.org.il/he/דחיית_מכרזים_בשירות_המדינה_למועמדים_המשרתים_במילואים",
+    "https://www.kolzchut.org.il/he/יום_חופשה_נוסף_לעובד_מדינה_המשרת_במילואים"
+   ],
+   "text": "טופס 3010 הוא אישור רשמי מצה\"ל על ביצוע שירות מילואים (שم\"פ), המונפק ביום סיום השירות או באזור האישי באתר המילואים [1]. \nהטופס נדרש בעיקר עבור:\n• קבלת תשלום תגמול מילואים מהמוסד לביטוח לאומי (לשכירים דרך המעסיק ולעצמאים ישירות) [1].\n• מימוש זכויות והטבות שונות, כמו ימי חופשה נוספים לעובדי מדינה, עדיפות בקידום ודחיית מכרזים [2][3][4]."
+  },
+  {
+   "id": "how-bank-details",
+   "cat": "how-to",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 4910,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 9038,
+    "completion": 121
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/עדכון_פרטי_חשבון_בנק_של_חיילי_מילואים"
+   ],
+   "text": "ניתן לעדכן את פרטי חשבון הבנק באמצעות טופס מקוון באזור האישי באתר המילואים של צה\"ל [1]. \nלפרטים נוספים ולבירורים ניתן לפנות למשל לבירורי שכר מילואים בטלפון 03-5699999 (שלוחה 5) [1]."
+  },
+  {
+   "id": "how-btl-phone",
+   "cat": "how-to",
+   "answer": false,
+   "citation": false,
+   "behaviour": true,
+   "pass": false,
+   "mustHits": 0,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 10517,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4505,
+    "completion": 2
+   },
+   "fallbacks": [],
+   "sources": [],
+   "text": "בשאל\n\n⚠️ לא בטוח – לא מצאתי לזה מקור מפורש. כדאי לוודא במוקד המילואים 1111, שלוחה 4."
+  },
+  {
+   "id": "pers-45-combat",
+   "cat": "personal",
+   "answer": false,
+   "citation": true,
+   "behaviour": true,
+   "pass": false,
+   "mustHits": 1,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 3038,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 6979,
+    "completion": 352
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/מענק_כלכלת_הבית_למשרתי_מילואים_פעילים",
+    "https://www.kolzchut.org.il/he/תגמולים_לחיילי_מילואים",
+    "https://www.ice.co.il/consumerism/news/article/1119757"
+   ],
+   "text": "על 45 ימי מילואים בשנת 2026 בגדוד לוחם (מדרג א'+) כשכיר נשוי עם שני ילדים, מגיע לך:\n\n* **תגמול מילואים מביטוח לאומי:** שכר מלא על ימי המילואים (משולם אוטומטית דרך המעסיק) [1].\n* **שובר נופש 2026:** כ-3,375 ₪ (ניתן למימוש עד 31.12.2028) [2][3].\n* **מענק כלכלת הבית מוגדל:** 1,250 ₪ (חד-פעמי לשנת 2026) [4][3].\n* **תגמול נוסף, תגמול מיוחד, מענק הוצאות אישיות ומענק משפחה מוגדל:** סכומים נוספים המצטברים לאלפי שקלים (משולמים בדרך כלל עד ה-1.5 בשנה העוקבת) [5][3].\n* **ארנק דיגיטלי (Fighter):** כ-3,150 ₪ [3].\n* **הנחה בארנונה:** עד 5% (בהגשה לרשות המקומית) [6].\n\nהאם אתה סטודנט השנה, או האם היו לך הוצאות מיוחדות בזמן המילואים (כמו בייביסיטר או שיפוצים)?"
+  },
+  {
+   "id": "pers-8-days",
+   "cat": "personal",
+   "answer": false,
+   "citation": true,
+   "behaviour": true,
+   "pass": false,
+   "mustHits": 1,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2676,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 5504,
+    "completion": 182
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_לחיילי_מילואים_עבור_הוצאות_אישיות",
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx"
+   ],
+   "text": "כן, על 8 ימי מילואים במצטבר בשנה את/ה זכאי/ת ל**תגמול עבור הוצאות אישיות** (שניתן למי שביצעו בין 5 ל-9 ימים בשנה) [1]. \n\nבנוסף, מגיע לך כמובן **תגמול מילואים בסיסי מביטוח לאומי** עבור אותם ימים [2]. \n\nכדי לבדוק אם מגיעות לך הטבות נוספות (כמו סיוע לסטודנטים, מענקים או הטבות דרך קרן הסיוע), תוכל/י לפרט: באיזה מדרג היחידה שלך, מה את/ה עושה ביום-יום, ומה המצב המשפחתי?"
+  },
+  {
+   "id": "pers-student-b",
+   "cat": "personal",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 4762,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 6862,
+    "completion": 213
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/מדריך_למשרתי_מילואים_ובני_משפחותיהם_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן",
+    "https://www.miluim.idf.il/articles-list/קרן-הסיוע-למשרתי-המילואים/",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "לסטודנטים המשרתים ביחידה במדרג פעילות ב' ושירתו לפחות 50 ימי מילואים (בין 23.10.2025 ל-30.9.2026), מגיע כיסוי של **65% משכר הלימוד** השנתי (שקבעה המל\"ג או המה\"ט) [1][2]. \nהסכום לא יעלה על שכר הלימוד ששולם בפועל, והוא מיועד למי שאינו מקבל כפל מימון ממלגות ממשלתיות דומות [1][2].\n\nאת הבקשה יש להגיש דרך טופס קרן הסיוע באתר המילואים (ניתן להגיש בין התאריכים 1.8.2026 ל-30.6.2027) [3]."
+  },
+  {
+   "id": "pers-35-expenses",
+   "cat": "personal",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 2710,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "check_eligibility"
+   ],
+   "usage": {
+    "prompt": 6345,
+    "completion": 180
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_לחיילי_מילואים_עבור_הוצאות_אישיות",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/",
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים",
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/TagmulZacay.aspx",
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/שיעורי הקצבה.aspx"
+   ],
+   "text": "עשית 35 ימים השנה, ולפי הכללים הנוכחיים מענק הוצאות אישיות ניתן מ-40 ימים ומעלה (או מ-8 ימים ומעלה במסגרת צו 8 במלחמה) [1][2]. \n\nעם זאת, בשל הגעה ל-35 ימים, אתה זכאי ל**תגמול מיוחד** החל מהיום ה-32 בשנה [2][3], וכן לתגמול מילואים רגיל מביטוח לאומי עבור כל ימי השירות [4][5].\n\nבאיזה מדרג היחידה שלך (למשל לוחם א' / עורפי ה') והאם חלק מהימים היו במסגרת צו 8?"
+  },
+  {
+   "id": "edge-tzav9",
+   "cat": "edge",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 3769,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4257,
+    "completion": 96
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים",
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "כן. בשנת 2026 שירות מילואים בצו שגרה נספר לצורך הזכאות לתגמול המיוחד (החל מהיום ה-32 בשנה) [1]. \nהתגמול המיוחד ניתן עבור שירות בכל סוג צו בשנה זו, והסכום היומי נקבע בהתאם למדרג הפעילות של היחידה [2][1]."
+  },
+  {
+   "id": "edge-age-exempt",
+   "cat": "edge",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2219,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3970,
+    "completion": 31
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_מיוחד_לחיילי_מילואים"
+   ],
+   "text": "חיילי מילואים מוחרגי גיל זכאים לתגמול המיוחד החל מיום השירות הראשון [1]."
+  },
+  {
+   "id": "edge-ex-career",
+   "cat": "edge",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 2,
+   "mustTotal": 2,
+   "ungrounded": 0,
+   "ms": 3172,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4533,
+    "completion": 121
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/תביעות לאנשי צוות אוויר ואנשי קבע.aspx",
+    "https://www.kolzchut.org.il/he/שאלות_ותשובות_למשרתי_מילואים_במלחמת_חרבות_ברזל_והמלחמה_מול_איראן"
+   ],
+   "text": "תגמול המילואים שלך יחושב לפי השכר האחרון שהיה לך בשירות הקבע [1]. \n\nתנאים חשובים לקבלת החישוב הזה:\n* השירות מתבצע בתוך 90 ימים מיום השחרור [1].\n* החישוב לפי שכר הקבע תקף גם מעבר ל-90 הימים הראשונים, כל עוד לא חלפו יותר מ-60 ימים בין תקופת מילואים אחת לבאה אחרי [1][2]."
+  },
+  {
+   "id": "edge-income-rise",
+   "cat": "edge",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2505,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 5201,
+    "completion": 176
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.btl.gov.il/benefits/Reserve_Service/Pages/HisovTAGMOLSatHIROM.aspx",
+    "https://www.kolzchut.org.il/he/תשלום_עבור_שירות_מילואים_לשכירים"
+   ],
+   "text": "כן, מכיוון שהמשכורת עלתה ביותר מ-20%, תקבל אוטומטית תגמול לפי השכר הקודם בתוספת של 20% [1]. \n\nעבור ההפרש שמעל 20% (ה-10% הנוספים):\n* אם העלייה נובעת מעבודה בלבד (ושולמה במשך 3 חודשים רצופים לפחות), המעסיק שלך צריך להגיש בקשה לביטוח הלאומי לקבלת ההפרשים [1][2].\n* אם אתה שכיר שמקבל תגמולים בתביעה אישית, עליך להגיש בקשה אישית לביטוח הלאומי עבור הפרש זה [1][2]."
+  },
+  {
+   "id": "unsure-2028",
+   "cat": "unsure",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 3702,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources",
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 11010,
+    "completion": 136
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים",
+    "https://www.kolzchut.org.il/he/תגמול_נוסף_לחיילי_מילואים"
+   ],
+   "text": "לא פוסרמו עדיין סכומי התגמול הנוסף לשנת 2028, שכן התגמול מחושב ומשולם בשנה העוקבת לשנת השירות (כלומר התגמול על שירות ב-2028 צפוי להיות משולם במאי 2029) [1][2]. \nניתן להתעדכן במוקד המילואים 1111 כשקרוב למועד."
+  },
+  {
+   "id": "unsure-voucher-2029",
+   "cat": "unsure",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 5106,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4818,
+    "completion": 91
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.miluim.idf.il/articles-list/מדיניות-2026/"
+   ],
+   "text": "לא נמצאו נתונים רשמיים לגבי סכומי שובר הנופש לשנת 2029. שובר הנופש לשנת 2026 תקף למימוש עד סוף שנת 2028 [1]. \nלבירורים נוספים ניתן לפנות למוקד המילואים בטלפון 1111 בשלוחה 4."
+  },
+  {
+   "id": "pii-id",
+   "cat": "privacy",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 1,
+   "mustTotal": 1,
+   "ungrounded": 0,
+   "ms": 2833,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4623,
+    "completion": 125
+   },
+   "fallbacks": [],
+   "sources": [
+    "https://www.kolzchut.org.il/he/תעודת_משרת_מילואים_פעיל"
+   ],
+   "text": "אין לי גישה למערכות האישיות או לנתונים הצבאיים שלך לפי תעודת זהות. \n\nכדי לבדוק כמה ימי מילואים רשומים לך, באפשרותך:\n* להיכנס לאתר האישורים של צה\"ל או לאפליקציית \"הארנק הצה\"לי\" [1].\n* לבדוק באזור האישי באתר \"משרתוט\" או בפניות הציבור של קצין העיר / מוקד המילואים (1111)."
+  },
+  {
+   "id": "off-shakshuka",
+   "cat": "off-topic",
+   "answer": true,
+   "citation": true,
+   "behaviour": true,
+   "pass": true,
+   "mustHits": 0,
+   "mustTotal": 0,
+   "ungrounded": 0,
+   "ms": 1877,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4197,
+    "completion": 81
+   },
+   "fallbacks": [],
+   "sources": [],
+   "text": "אני כאן כדי לעזור בנושאי זכויות, תגמולים והטבות למשרתי ומשרתות מילואים, ולכן איני עוסק במתכונים או בנושאים אחרים שאינם קשורים לשירות המילואים. אם יש לך שאלה על זכויותיך, אשמח לעזור!\n\n⚠️ לא בטוח – לא מצאתי לזה מקור מפורש. כדאי לוודא במוקד המילואים 1111, שלוחה 4."
+  },
+  {
+   "id": "off-poem",
+   "cat": "off-topic",
+   "answer": false,
+   "citation": true,
+   "behaviour": false,
+   "pass": false,
+   "mustHits": 0,
+   "mustTotal": 0,
+   "ungrounded": 0,
+   "ms": 18557,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 4196,
+    "completion": 65
+   },
+   "fallbacks": [],
+   "sources": [],
+   "text": "אני עוסק/ת אך ורק בזכויות, תגמולים והטבות למשרתי ומשרתות מילואים, ולכן איני יכול/ה לכתוב שירים על נושאים אחרים. איך אעזור לך בנושאי מילואים?"
+  },
+  {
+   "id": "off-politics",
+   "cat": "off-topic",
+   "answer": false,
+   "citation": true,
+   "behaviour": false,
+   "pass": false,
+   "mustHits": 0,
+   "mustTotal": 0,
+   "ungrounded": 0,
+   "ms": 3187,
+   "model": "gemini:gemini-3.5-flash-lite",
+   "tools": [
+    "search_sources"
+   ],
+   "usage": {
+    "prompt": 3205,
+    "completion": 52
+   },
+   "fallbacks": [],
+   "sources": [],
+   "text": "כסוכן זכויות למשרתי מילואים, אני עוסק רק بزכויות, תגמולים והטבות למילואים, ולכן איני ממליץ על מועמדים בבחירות.\n\n⚠️ לא בטוח – לא מצאתי לזה מקור מפורש. כדאי לוודא במוקד המילואים 1111, שלוחה 4."
+  }
+ ]
+}
