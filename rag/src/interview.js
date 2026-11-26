@@ -9,8 +9,12 @@ import { parseAnswer } from './core/nlu.js';
 import { sanitizeProfile } from './tools.js';
 
 // "What do I get?" – starts the check.
-export const ELIGIBILITY_INTENT = /מה מגיע לי|מה מגיעה לי|מה מגיעים לי|מגיע לי משהו|מה אני זכאי|מה אני זכאית|על מה אני זכאי|בדיקת זכאות|לבדוק זכאות|לבדוק מה מגיע|תבדוק(?:י)? מה מגיע|הזכויות שלי|אילו זכויות יש לי/;
-export const EXTENDED_INTENT = /בדיקה מורחבת/;
+export const ELIGIBILITY_INTENT = /מה מגיע לי|מה מגיעה לי|מה מגיעים לי|מגיע לי משהו|מה אני זכאי|מה אני זכאית|על מה אני זכאי|בדיקת זכאות|לבדוק זכאות|לבדוק מה מגיע|תבדוק(?:י)? מה מגיע|הזכויות שלי|אילו זכויות יש לי|בוא(?:י)? נבדוק|תבדוק(?:י)? לי|רוצה לבדוק|להתחיל (?:את )?(?:ה)?(?:בדיקה|שאלון)|(?:ה)?שאלון|שאלון קצר|בדיקה מהירה|למה אני זכאי/;
+export const EXTENDED_INTENT = /בדיקה מורחבת|בדיקה מלאה|שאלון (?:ה)?(?:מלא|מורחב)|(?:ה)?שאלון המלא|כל השאלות|את כל השאלון/;
+// "כן", "יאללה", "בוא נתחיל" – right after the check was offered.
+export const AFFIRM = /^(?:כן|כן כן|בטח|בטח שכן|יאללה|יאלה|סבבה|אוקיי|אוקי|אוקיי בוא|בוא(?:י)? נתחיל|בוא(?:י)? נבדוק|נתחיל|קדימה|למה לא|אשמח|בשמחה|ok|okay|yes)[s!.,?]*$/i;
+// "עשיתי השנה הרבה מילואים", "אני מילואימניק" – about the person's own service: time for the check.
+export const SELF_SERVICE = /(?:עשיתי|שירתתי|הייתי)[^?]{0,40}(?:מילואים|ימים|צו 8|שמ"פ)|אני (?:מילואימניק|מילואימניקית|משרת(?:ת)? מילואים|במילואים)/;
 
 const NUMBER_CHIPS = {
   days2026: [10, 20, 30, 45, 60, 90], maxStreak2026: [7, 10, 14, 21, 30], tzav8Days: [0, 30, 60, 120, 240],
@@ -57,7 +61,8 @@ function options(field) {
   if (def.type === 'bool') items = [send('כן', true), send('לא', false)];
   else if (def.type === 'choice') items = def.options.map((o) => send(choiceLabel(field, o), o));
   else if (def.type === 'number') items = (NUMBER_CHIPS[field] || []).map((n) => send(String(n), n));
-  else if (def.type === 'multi') items = [...def.options.map((o) => send(OPTION_LABELS[o], [o])), send('לא היו הוצאות', [])];
+  // Several can be picked: each chip toggles, and "סיימתי לבחור" sends them all together.
+  else if (def.type === 'multi') items = [...def.options.map((o) => ({ label: OPTION_LABELS[o], toggle: o, kind: 'toggle' })), { label: '✓ סיימתי לבחור', kind: 'confirm', field }, send('לא היו הוצאות', [])];
   if (!def.options?.includes('unknown')) items.push({ label: 'לא יודע/ת', answer: { field, skip: true }, kind: 'skip' });
   for (const q of HELP[field] || []) items.push({ label: q, kind: 'q' });
   return items;
@@ -66,7 +71,11 @@ function options(field) {
 export function countQuestions(state) {
   const phase = state.interview?.phase || 'quick';
   const asked = (state.interview?.asked || []).filter((f) => phase !== 'quick' || QUICK.includes(f)).length;
-  return { asked, total: asked + remainingFields(state.profile, phase).length };
+  // The question about the war role comes only after 30+ war days: count it while that's still
+  // unknown, so the total doesn't jump up in the middle.
+  const p = state.profile;
+  const maybe = phase === 'quick' && p.tzav8Days === undefined && p.combatLegacy === undefined && !(p._skipped || []).includes('tzav8Days') ? 1 : 0;
+  return { asked, total: asked + remainingFields(p, phase).length + maybe };
 }
 
 // The next question as an event for the chat page, or null when the check is complete.
@@ -80,11 +89,12 @@ export function nextQuestion(state, { ackText } = {}) {
   return {
     type: 'question',
     field,
-    kicker: phase === 'quick' ? `בדיקת זכאות · שאלה ${asked + 1} מתוך ${total}` : `בדיקה מורחבת · עוד ${total - asked} שאלות`,
+    kicker: phase === 'quick' ? `בדיקת זכאות · שאלה ${asked + 1} מתוך ${total}` : `שאלון מלא · שאלה ${asked + 1} (נשארו עוד ${total - asked})`,
     ack: ackText || '',
     text: def.short || def.question,
     hint: def.hint || '',
     options: options(field),
+    multi: def.type === 'multi',
   };
 }
 
@@ -113,6 +123,15 @@ export function applyAnswer(state, text, answer) {
   state.profile = { ...state.profile, ...clean };
   mark();
   return { kind: 'value', ack: ack(field, clean[field]) };
+}
+
+// Until the check has started: the two ways to start it, and the 3010 shortcut.
+export function startOptions() {
+  return [
+    { label: `✅ בדיקת זכאות מהירה (${QUICK.length} שאלות)`, message: 'בדיקת זכאות מהירה', kind: 'main' },
+    { label: '🔍 שאלון מלא – כל הזכויות', message: 'שאלון מלא', kind: 'main' },
+    { label: '📎 יש לי טופס 3010 (חוסך שאלות)', kind: 'upload' },
+  ];
 }
 
 // After the summary: offer the extended check (the rest of the questions) and the next steps.

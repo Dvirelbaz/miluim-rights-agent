@@ -91,6 +91,7 @@ const ERRORS = {
   daily_limit: 'הגעת למגבלת השימוש היומית (כדי שהשירות החינמי יספיק לכולם). אפשר להמשיך מחר. בינתיים: מוקד המילואים 1111 שלוחה 4.',
   not_configured: 'השירות עוד לא הוגדר (אין מודל זמין).',
   network: 'בעיית תקשורת. כדאי לבדוק את החיבור ולנסות שוב.',
+  cut: 'התשובה נקטעה באמצע. אפשר לשלוח שוב את ההודעה.',
 };
 
 function setBusy(on, text = 'חושבת…') {
@@ -104,15 +105,28 @@ function setBusy(on, text = 'חושבת…') {
 // ───────── answer buttons under the latest message ─────────
 const suggest = $('#suggest');
 function setChips(options = []) {
+  // A question with several possible answers: chips toggle, "סיימתי לבחור" sends them together.
+  const picked = new Map();
   suggest.replaceChildren(...options.map((o) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `chip ${o.kind || ''}`;
     b.textContent = o.label;
+    if (o.kind === 'toggle') b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
       if (controller) return;
       if (o.kind === 'upload') { $('#file').click(); return; }
       if (o.kind === 'plan') { openPlan(); return; }
+      if (o.kind === 'toggle') {
+        if (picked.has(o.toggle)) picked.delete(o.toggle); else picked.set(o.toggle, o.label);
+        b.setAttribute('aria-pressed', String(picked.has(o.toggle)));
+        return;
+      }
+      if (o.kind === 'confirm') {
+        if (!picked.size) return;
+        ask([...picked.values()].join(', '), { field: o.field, value: [...picked.keys()] });
+        return;
+      }
       ask(o.message || o.label, o.answer);
     });
     return b;
@@ -138,7 +152,9 @@ async function ask(message, answer) {
   let bubble = addMsg('bot', '');
   bubble.parentElement.hidden = true;
   let streamed = '';
-  let finalized = false; // a turn can hold two answers (an explanation, then the summary): each gets its own bubble
+  let finalized = false;
+  let openAfter = false; // the work plan opens by itself at the end of the questions
+  let answered = false; // a turn can hold two answers (an explanation, then the summary): each gets its own bubble
   const freshBubble = () => { if (finalized) { bubble = addMsg('bot', ''); streamed = ''; finalized = false; } };
   controller = new AbortController();
   try {
@@ -176,21 +192,24 @@ async function ask(message, answer) {
           streamed = '';
           bubble.innerHTML = '';
         } else if (ev.type === 'final') {
+          answered = true;
           freshBubble();
           finalized = true;
           bubble.parentElement.hidden = false;
           bubble.innerHTML = render(ev.text, ev.sources) + sourceChips(ev.sources);
           bubble.parentElement.scrollIntoView({ block: 'end', behavior: 'smooth' });
         } else if (ev.type === 'question') {
+          answered = true;
           // Its own bubble when an answer was already shown in this turn (a question mid-interview).
           const target = bubble.innerHTML ? addMsg('bot', '') : bubble;
           target.parentElement.hidden = false;
           target.parentElement.classList.add('question');
           target.innerHTML = questionHtml(ev);
           setChips(ev.options);
-          input.placeholder = 'אפשר ללחוץ על תשובה, לכתוב במילים שלך, או לשאול שאלה…';
+          input.placeholder = ev.multi ? 'אפשר לסמן כמה תשובות ואז "סיימתי לבחור", או לכתוב במילים שלך…' : 'אפשר ללחוץ על תשובה, לכתוב במילים שלך, או לשאול שאלה…';
         } else if (ev.type === 'plan') {
           savePlan(ev.plan);
+          if (ev.open) openAfter = true;
         } else if (ev.type === 'options') {
           setChips(ev.options);
           input.placeholder = 'שאלה על זכויות במילואים…';
@@ -199,10 +218,13 @@ async function ask(message, answer) {
         }
       }
     }
+    // The stream ended without an answer (the connection dropped or the model stopped).
+    if (!answered) throw Object.assign(new Error('cut'), { code: 'cut' });
+    if (openAfter) setTimeout(openPlan, 600);
   } catch (e) {
     bubble.parentElement.hidden = false;
     if (e.name === 'AbortError') bubble.innerHTML = `${render(streamed)}<p class="muted">(נעצר)</p>`;
-    else bubble.innerHTML = `<p class="warn">${esc(ERRORS[e.code] || ERRORS.network)}</p>`;
+    else bubble.innerHTML = `${e.code === 'cut' && streamed ? render(streamed) : ''}<p class="warn">${esc(ERRORS[e.code] || ERRORS.network)}</p>`;
   } finally {
     controller = null;
     setBusy(false);
@@ -298,7 +320,8 @@ input.addEventListener('keydown', (e) => {
 form.addEventListener('submit', (e) => { e.preventDefault(); if (!controller) ask(input.value); });
 stopBtn.addEventListener('click', () => controller?.abort());
 const START = [
-  { label: '✅ בדיקת זכאות – מה מגיע לי?', message: 'מה מגיע לי?', kind: 'main' },
+  { label: '✅ בדיקת זכאות מהירה (10 שאלות)', message: 'בדיקת זכאות מהירה', kind: 'main' },
+  { label: '🔍 שאלון מלא – כל הזכויות', message: 'שאלון מלא', kind: 'main' },
   { label: '📎 יש לי טופס 3010 (חוסך שאלות)', kind: 'upload' },
   { label: 'מה זה מענק עוסקים ועד מתי מגישים?' },
   { label: 'כמה מחזירים על בייביסיטר בזמן המילואים?' },

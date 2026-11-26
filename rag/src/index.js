@@ -44,7 +44,9 @@ const isAdmin = (request, env) => !!env.ADMIN_TOKEN && request.headers.get('auth
 // Dvir, 26.11.2026: 5 form readings a day. Local testing may raise them (TEST_DOC_LIMIT in rag/.env),
 // but only when ALLOW_EVAL=1 – which production never has – so the live site always keeps these.
 const IP_LIMITS = { chat: 60, document: 5 };
-const limitFor = (env, kind) => (env.ALLOW_EVAL === '1' && kind === 'document' && Number(env.TEST_DOC_LIMIT) > 0 ? Number(env.TEST_DOC_LIMIT) : IP_LIMITS[kind]);
+// Local testing only (ALLOW_EVAL=1, never set on the live site): TEST_DOC_LIMIT / TEST_CHAT_LIMIT.
+const TEST_LIMIT = { document: 'TEST_DOC_LIMIT', chat: 'TEST_CHAT_LIMIT' };
+const limitFor = (env, kind) => (env.ALLOW_EVAL === '1' && Number(env[TEST_LIMIT[kind]]) > 0 ? Number(env[TEST_LIMIT[kind]]) : IP_LIMITS[kind]);
 
 export class IpLimiter extends DurableObject {
   async fetch(request) {

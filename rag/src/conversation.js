@@ -7,12 +7,20 @@ import { extractProfile } from './profile.js';
 import { updatesFromPeriods } from '../public/service.js';
 import { FIELDS } from './core/kb/fields.js';
 import { QUICK } from './core/engine.js';
-import { ELIGIBILITY_INTENT, EXTENDED_INTENT, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, ack } from './interview.js';
+import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
 import { understand, SMALLTALK_RE } from './understand.js';
 import { looksLikeQuestion } from './core/nlu.js';
 import { buildSummary, buildPlan } from './plan.js';
-import { Citations } from './tools.js';
 
+
+const CAPABILITY_RE = /מה (?:את|אתה|אתם)? ?(?:יודע|יודעת|יכול|יכולה)(?: לעשות)?\??$|מי (?:את|אתה)\??$|במה (?:את|אתה) (?:יכול|יכולה) לעזור|איך (?:את|אתה) (?:עובד|עובדת|יכול|יכולה) לעזור|מה (?:את|אתה) עושה\??$/;
+const CAPABILITIES = [
+  'אני דיסקית, סוכנת AI לזכויות משרתי ומשרתות מילואים. מה אני יודעת לעשות:',
+  '- **בדיקת זכאות:** שאלון קצר (שאלה אחת בכל פעם, עם כפתורי תשובה), ובסופו תכנית עבודה – מה להגיש, אילו מסמכים, עד מתי, ומה מגיע אוטומטית.',
+  '- **שאלון מלא:** עוד שאלות, לכל הזכויות (בן/בת זוג, מס, הוצאות ועוד).',
+  '- **קריאת טופס 3010:** מצרפים את האישור ואני קוראת ממנו את ימי השירות – פחות שאלות.',
+  '- **שאלות חופשיות:** תגמולים, מענקים, קרן הסיוע, סטודנטים, עבודה ומועדים – כל תשובה עם קישור למקור הרשמי.',
+].join('\n');
 
 export async function converse({ env, state, message, answer, emit, chainSpec }) {
   const q = redactPII(String(message || '').slice(0, 1500));
@@ -37,11 +45,10 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     if (ackText) emit({ type: 'notice', text: `✓ ${ackText}` });
     // Built by code from the eligibility engine: exact amounts and dates, one line per right,
     // grouped by what to do – and the work plan that goes with it.
-    const cites = new Citations();
-    const text = buildSummary(state, cites);
+    const text = buildSummary(state);
     remember(text.replace(/[d+]/g, '').slice(0, 1200));
-    emit({ type: 'final', text, sources: cites.list.map(({ n, url, title, source }) => ({ n, url, title, source })) });
-    emit({ type: 'plan', plan: buildPlan(state) });
+    emit({ type: 'final', text, sources: [] });
+    emit({ type: 'plan', plan: buildPlan(state), open: true });
     emit({ type: 'options', options: afterSummaryOptions(state) });
   };
 
@@ -54,6 +61,11 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
   // 1) An answer to the pending question.
   if (state.interview?.pending) {
     const field = state.interview.pending;
+    // "שאלון מלא" in the middle of the quick check: carry on with all the questions.
+    if (EXTENDED_INTENT.test(q) && state.interview.phase === 'quick') {
+      state.interview.phase = 'all';
+      return proceed('עוברים לשאלון המלא – נמשיך מאותה נקודה');
+    }
     // A button, or a short plain answer ("45", "מאה ושתיים", "לוחם", "לא יודע"): code reads it at once.
     const short = q.trim().split(/\s+/).length <= 3;
     if (answer || short) {
@@ -92,17 +104,21 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     return;
   }
 
-  // Small talk outside the check ("מה קורה", "תודה"): a warm, short reply.
-  if (SMALLTALK_RE.test(q)) {
-    await runAgent({ env, state, question: q, emit, chainSpec, smalltalk: true });
-    if (!state.interview?.done) emit({ type: 'options', options: [{ label: '✅ בדיקת זכאות – מה מגיע לי?', message: 'מה מגיע לי?', kind: 'main' }, { label: '📎 יש לי טופס 3010 (חוסך שאלות)', kind: 'upload' }] });
-    return;
-  }
+  // Under every free answer: the way to start the check (until it has started), or – after it –
+  // the work plan and the extended check.
+  const nextOptions = () => {
+    if (state.interview?.done) emit({ type: 'options', options: afterSummaryOptions(state) });
+    else if (!state.interview?.pending) { state.offered = true; emit({ type: 'options', options: startOptions() }); }
+  };
 
-  // 2) Starting the check: "מה מגיע לי?", the extended check, or a 3010 that was just read.
+  // 2) Starting the check: "מה מגיע לי?", "שאלון מלא", "כן" right after it was offered, talking about
+  //    one's own service ("עשיתי השנה הרבה מילואים"), or a 3010 that was just read.
   const docTurn = !!state.doc && /העליתי/.test(q);
   const extended = EXTENDED_INTENT.test(q);
-  if (ELIGIBILITY_INTENT.test(q) || extended || (docTurn && !state.interview?.done)) {
+  const fresh = !state.interview?.done;
+  const accepted = fresh && state.offered && AFFIRM.test(q.trim());
+  const aboutMe = fresh && !state.interview && SELF_SERVICE.test(q) && !looksLikeQuestion(q);
+  if (ELIGIBILITY_INTENT.test(q) || extended || accepted || aboutMe || (docTurn && fresh)) {
     startInterview(state, extended ? 'all' : 'quick');
     const acks = [];
     // Details already known from earlier in this conversation are not asked again – say so.
@@ -131,6 +147,20 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     return proceed(acks.join(' · '));
   }
 
+  // "מה את/ה יודע/ת לעשות?": a fixed answer about this service (there is no source to cite for it).
+  if (CAPABILITY_RE.test(q)) {
+    remember(CAPABILITIES);
+    emit({ type: 'final', text: CAPABILITIES, sources: [] });
+    return nextOptions();
+  }
+
+  // Small talk ("מה קורה", "תודה"): a warm, short reply.
+  if (SMALLTALK_RE.test(q)) {
+    await runAgent({ env, state, question: q, emit, chainSpec, smalltalk: true });
+    return nextOptions();
+  }
+
   // 3) A free question.
   await runAgent({ env, state, question: q, emit, chainSpec });
+  return nextOptions();
 }

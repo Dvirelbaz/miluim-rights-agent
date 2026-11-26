@@ -48,7 +48,9 @@ function relevant(field, p) {
 
 // The quick check: few questions that unlock most of the money, results right after.
 // Everything else is the optional extended check.
-export const QUICK = ['days2026', 'tier', 'employment', 'partner', 'kidsUnder14', 'isStudent', 'tzav8Days'];
+// 8–10 questions (combatLegacy only after 30+ war days): the ones that decide most of the money,
+// including the 2025 payments and the Keren reimbursements.
+export const QUICK = ['days2026', 'tier', 'employment', 'partner', 'kidsUnder14', 'isStudent', 'tzav8Days', 'combatLegacy', 'days2025', 'expenses'];
 
 // Picks the unanswered field that unlocks the most "possible" rights.
 export function nextField(p, phase = 'all') {
@@ -95,7 +97,14 @@ export function remainingFields(p, phase = 'all') {
     for (const f of r.missing) score[f] = (score[f] || 0) + (r.right.kind === 'expense' ? 0.3 : 1);
   }
   const open = (f) => !skipped.has(f) && (p[f] === undefined || p[f] === null) && relevant(f, p);
-  if (phase === 'quick') return QUICK.filter(open);
+  if (phase === 'quick') {
+    // An expense picked in the quick check is followed up: the details its refund depends on
+    // (e.g. babysitter → the longest call-up) are asked right after.
+    const follow = Array.isArray(p.expenses)
+      ? res.possible.filter((r) => r.right.kind === 'expense').flatMap((r) => r.missing).filter((f) => FIELDS[f] && !QUICK.includes(f))
+      : [];
+    return [...QUICK.filter(open), ...new Set(follow.filter(open))];
+  }
   const candidates = Object.keys(FIELDS)
     .filter(open)
     .filter((f) => FIELDS[f].priority <= 6 || score[f]);

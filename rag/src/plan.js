@@ -25,7 +25,7 @@ const TIMING = {
   special_needs_parent: { kind: 'auto', label: 'משולם אוטומטית' },
   commander_grant: { kind: 'auto', label: 'משולם אוטומטית' },
 };
-const INFO = new Set(['job_protection', 'arnona']);
+const INFO = new Set(['job_protection']);
 // Shorter titles where the knowledge base's title explains too much for one line.
 const SHORT = { btl_tagmul: 'שכר על ימי המילואים' };
 const titleOf = (r) => SHORT[r.id] || r.title;
@@ -55,7 +55,7 @@ export function classify(p) {
     let date = null;
     let label;
     if (r.id === 'btl_tagmul') { kind = 'auto'; label = salaryTiming(p); } else if (TIMING[r.id]) ({ kind, date = null, label } = TIMING[r.id]);
-    else if (INFO.has(r.id)) { kind = 'info'; label = r.id === 'arnona' ? 'מבקשים מהרשות המקומית' : 'זכות בעבודה'; } else if (r.claim === 'auto') { kind = 'auto'; label = 'משולם אוטומטית'; } else {
+    else if (INFO.has(r.id)) { kind = 'info'; label = 'זכות בעבודה'; } else if (r.claim === 'auto') { kind = 'auto'; label = 'משולם אוטומטית'; } else {
       kind = 'apply';
       date = firstDate(r.deadline);
       label = date ? `להגיש עד ${fmt(date)}` : r.deadline;
@@ -79,47 +79,39 @@ export function profileLine(p) {
   return parts.join(' · ');
 }
 
-// The summary as Markdown with [n] citations (the chat page renders them), and its sources.
-export function buildSummary(state, cites) {
+const byDue = (a, b) => Number(b.urgent) - Number(a.urgent) || (a.date || '9').localeCompare(b.date || '9');
+
+// The message at the end of the questions: short – the details are in the work plan, which opens
+// right after it. Numbers come from the engine.
+export function buildSummary(state) {
   const p = state.profile;
   const items = classify(p);
-  const ref = (r) => r.sources.slice(0, 1).map((s) => `[${cites.add({ url: s.url, title: s.title, source: 'מאגר הזכויות' })}]`).join('');
-  const line = (it) => `- **${titleOf(it.right)}** – ${it.amount} · ${it.label} ${ref(it.right)}`;
-  const urgent = items.filter((i) => i.kind === 'apply' && i.urgent).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
-  const apply = items.filter((i) => i.kind === 'apply' && !i.urgent).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+  const apply = items.filter((i) => i.kind === 'apply').sort(byDue);
+  const auto = items.filter((i) => i.kind === 'auto');
   const paid = items.filter((i) => i.kind === 'paid');
-  const auto = items.filter((i) => i.kind === 'auto').sort((a, b) => (a.date || '0').localeCompare(b.date || '0'));
-  const info = items.filter((i) => i.kind === 'info');
-
-  const out = [`**הסיכום שלך** – לפי מה שסיפרת: ${profileLine(p)}`];
-  const section = (title, list) => { if (list.length) out.push('', `**${title}**`, ...list.map(line)); };
-  section('⏰ דחוף – להגיש בקרוב', urgent);
-  section('📝 להגיש בקשה', apply);
-  section('💸 היה אמור להיכנס כבר – לבדוק בחשבון הבנק', paid);
-  section('📅 ייכנס אוטומטית – רק לוודא שפרטי הבנק מעודכנים', auto);
-  section('🛡️ זכויות שחשוב להכיר', info);
-
-  const future = [...urgent, ...apply, ...auto].reduce((s, i) => s + i.value, 0);
-  if (future) out.push('', `**סה"כ משוער שעוד יגיע אליך: כ-${future.toLocaleString('he-IL')} ₪** (בלי שכר המילואים, ובלי החזרים שתלויים בהוצאות שלך).`);
-
-  // What else could be checked – said plainly, with how many questions it takes.
-  const res = evaluate(p);
-  const more = res.possible.length;
-  const left = state.interview?.phase === 'all' ? 0 : remainingFields(p, 'all').length;
-  if (more && left) out.push('', `🔍 **בדקתי את הזכויות העיקריות.** יש עוד ${more} זכויות שתלויות בפרטים שעוד לא שאלתי – למשל הוצאות שהיו לך בזמן המילואים, עבודה של בן/בת הזוג או נקודות זיכוי במס. כדי לבדוק גם אותן: "בדיקה מורחבת" – עוד ${left} שאלות קצרות.`);
-  out.push('', '📋 **תכנית העבודה שלך מוכנה:** מה לעשות, אילו מסמכים להכין ועד מתי – מסודר מהדחוף ביותר. לוחצים על "תכנית העבודה שלי".');
+  const future = [...apply, ...auto].reduce((sum, i) => sum + i.value, 0);
+  const out = [`**סיימנו ✓** לפי מה שסיפרת: ${profileLine(p)}`, ''];
+  const parts = [];
+  if (apply.length) parts.push(`**${apply.length} ${apply.length === 1 ? 'בקשה להגיש' : 'בקשות להגיש'}**${apply[0].urgent ? ` (הדחופה: ${titleOf(apply[0].right)} – ${apply[0].label})` : ''}`);
+  if (auto.length) parts.push(`**${auto.length} תשלומים שמגיעים אוטומטית**`);
+  if (paid.length) parts.push(`**${paid.length} תשלומים שהיו אמורים להיכנס כבר** – כדאי לבדוק בבנק`);
+  out.push(`הכנתי לך תכנית עבודה: ${parts.join(', ')}.`);
+  if (future) out.push(`סה"כ משוער שעוד יגיע אליך: **כ-${future.toLocaleString('he-IL')} ₪** (בלי שכר המילואים, ובלי החזרים שתלויים בהוצאות).`);
+  out.push('', '📋 התכנית נפתחת עכשיו, ואפשר לחזור אליה בכל רגע בכפתור "התכנית שלי" למעלה.');
+  const more = state.interview?.phase === 'all' ? 0 : remainingFields(p, 'all').length;
+  if (more) out.push('', `🔍 עניתי לפי השאלון המהיר. עם עוד ${more} שאלות בשאלון המלא אבדוק גם את שאר הזכויות (למשל עבודה של בן/בת הזוג, נקודות זיכוי במס, הוצאות נוספות).`);
   return out.join('\n');
 }
 
-// The work plan: what to do, which documents each request needs, until when – most urgent first:
-// urgent requests, then checks to do now (bank details, payments that should have arrived),
-// then the other requests by deadline, and last the automatic payments still to come.
-const BANK_STEP = /פרטי חשבון הבנק מעודכנים|לחשבון הבנק הרשום/;
+// The work plan.
+// actions   – what the person has to do, one entry per right (one status each), most urgent first;
+//             each with its steps, documents and the official form.
+// automatic – what arrives by itself (or should already have arrived), shown at the end.
+// know      – rights worth knowing about, nothing to submit.
 export function buildPlan(state) {
   const p = state.profile;
   const items = classify(p);
-  const plan = [];
-  const src = (r) => r.sources.slice(0, 2).map((s) => ({ title: s.title, url: s.url }));
+  const src = (r) => r.sources.slice(0, 2).map((x) => ({ title: x.title, url: x.url }));
   const formOf = (r) => {
     const f = formFields(r.id);
     if (f) return { link: f.url, formTitle: f.title, topic: f.topic };
@@ -129,44 +121,26 @@ export function buildPlan(state) {
   };
   // ID number and bank details are typed into the official form, never collected here.
   const docsOf = (r) => (r.documents(p) || []).filter((d) => !/^מספר תעודת זהות|^פרטי חשבון בנק|^אין לצרף/.test(d));
-  const request = (it) => {
+  const BANK = /פרטי חשבון הבנק מעודכנים|לחשבון הבנק הרשום/;
+
+  const actions = items.filter((i) => i.kind === 'apply').sort(byDue).map((it) => {
     const r = it.right;
     return {
-      id: r.id, group: it.urgent ? 'urgent' : 'apply', title: titleOf(r), amount: it.amount, due: it.date, dueLabel: it.label, daysLeft: it.daysLeft,
+      id: r.id, urgent: it.urgent, title: titleOf(r), amount: it.amount, due: it.date, dueLabel: it.label, daysLeft: it.daysLeft,
       provider: r.provider, ...formOf(r),
-      steps: (r.steps(p) || []).filter((t) => !BANK_STEP.test(t)).map((text, i) => ({ id: `${r.id}#${i}`, text })),
+      steps: (r.steps(p) || []).filter((t) => !BANK.test(t)),
       documents: docsOf(r), sources: src(r),
     };
-  };
-  const byDue = (a, b) => (a.date || '9').localeCompare(b.date || '9');
-  const apply = items.filter((i) => i.kind === 'apply');
-
-  apply.filter((i) => i.urgent).sort(byDue).forEach((it) => plan.push(request(it)));
-  if (items.some((i) => i.kind !== 'info')) {
-    plan.push({
-      id: 'bank_details', group: 'check', title: 'לוודא שפרטי חשבון הבנק מעודכנים באתר המילואים', amount: '', due: null,
-      dueLabel: 'עכשיו – כל התשלומים וההחזרים נכנסים לחשבון הזה', provider: 'אתר המילואים', link: LINKS.miluimSite, formTitle: 'אתר המילואים – האזור האישי', topic: null,
-      steps: [{ id: 'bank_details#1', text: 'להיכנס לאזור האישי באתר המילואים ולבדוק את פרטי חשבון הבנק' }],
-      documents: [], sources: [],
-    });
-  }
-  for (const it of items.filter((i) => i.kind === 'paid')) {
-    plan.push({
-      id: it.right.id, group: 'check', title: titleOf(it.right), amount: it.amount, due: it.date, dueLabel: it.label,
-      provider: it.right.provider, link: null,
-      steps: [{ id: `${it.right.id}#check`, text: 'לבדוק בדפי חשבון הבנק שהתשלום נכנס' }, { id: `${it.right.id}#call`, text: `לא נכנס או לא תואם – לפנות ל${CONTACTS.miluimHotline}` }],
-      documents: [], sources: src(it.right),
-    });
-  }
-  apply.filter((i) => !i.urgent).sort(byDue).forEach((it) => plan.push(request(it)));
-  for (const it of items.filter((i) => i.kind === 'auto').sort((a, b) => (a.date || '0').localeCompare(b.date || '0'))) {
-    plan.push({
-      id: it.right.id, group: 'auto', title: titleOf(it.right), amount: it.amount, due: it.date, dueLabel: it.label,
-      provider: it.right.provider, link: null,
-      steps: [{ id: `${it.right.id}#arrived`, text: it.date ? `לבדוק שנכנס (${fmt(it.date)})` : 'לבדוק שנכנס' }],
-      documents: [], sources: src(it.right),
-    });
-  }
-  for (const it of items.filter((i) => i.kind === 'info')) plan.push({ ...request(it), group: 'info', dueLabel: it.label });
-  return { profile: profileLine(p), createdAt: todayISO(), items: plan };
+  });
+  const automatic = items.filter((i) => i.kind === 'auto' || i.kind === 'paid')
+    .sort((a, b) => (a.kind === 'paid' ? 0 : 1) - (b.kind === 'paid' ? 0 : 1) || (a.date || '0').localeCompare(b.date || '0'))
+    .map((it) => ({
+      id: it.right.id, title: titleOf(it.right), amount: it.amount, label: it.label, paid: it.kind === 'paid',
+      check: it.kind === 'paid' ? `לא נכנס? ${CONTACTS.miluimHotline}` : null, sources: src(it.right),
+    }));
+  const know = items.filter((i) => i.kind === 'info').map((it) => ({
+    id: it.right.id, title: titleOf(it.right), summary: it.right.summary, amount: it.amount, sources: src(it.right),
+  }));
+  const total = [...items.filter((i) => i.kind === 'apply' || i.kind === 'auto')].reduce((sum, i) => sum + i.value, 0);
+  return { profile: profileLine(p), createdAt: todayISO(), total, bankLink: LINKS.miluimSite, actions, automatic, know };
 }

@@ -77,7 +77,13 @@ async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, 
   const dec = new TextDecoder();
   let buf = '';
   for (;;) {
-    const { value, done } = await reader.read();
+    // A stream that stops sending mid-answer (the model hangs) is abandoned after STALL_MS, so the
+    // chain falls back to the next model instead of leaving the answer stuck half-written.
+    let timer;
+    const stalled = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('stream stalled')), STALL_MS); });
+    let chunk;
+    try { chunk = await Promise.race([reader.read(), stalled]); } catch (e) { reader.cancel().catch(() => {}); throw e; } finally { clearTimeout(timer); }
+    const { value, done } = chunk;
     if (done) break;
     buf += dec.decode(value, { stream: true });
     let nl;
@@ -162,6 +168,8 @@ async function chatWorkers(env, m, { messages, tools, onDelta, maxTokens = 1400,
   if (text && onDelta && !toolCalls.length) onDelta(text);
   return { text, toolCalls, usage: r?.usage || null, model: m.spec };
 }
+
+const STALL_MS = 20000;
 
 // ───────── one call, with fallback down the chain ─────────
 

@@ -16,7 +16,7 @@ test('quick check asks the classic questions in order, one at a time, with answe
   startInterview(s);
   const q1 = nextQuestion(s);
   assert.equal(q1.field, QUICK[0]);
-  assert.match(q1.kicker, /שאלה 1 מתוך 7/);
+  assert.match(q1.kicker, /שאלה 1 מתוך (?:9|10)/); // 8–10 questions: combatLegacy only after 30+ war days
   assert.ok(q1.options.some((o) => o.answer?.value === 45));
   // a button answer
   const r = applyAnswer(s, '45', { field: 'days2026', value: 45 });
@@ -48,7 +48,7 @@ test('free-text answers, "לא יודע" and questions mid-way', () => {
 
 test('the check ends when all quick questions are answered; then the extended check is offered', () => {
   const s = fresh();
-  s.profile = { days2026: 45, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 0 };
+  s.profile = { days2026: 45, tier: 'A+', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: false, tzav8Days: 0, days2025: 20, expenses: [] };
   startInterview(s);
   assert.equal(nextQuestion(s), null);
   assert.ok(afterSummaryOptions(s).some((o) => /בדיקה מורחבת/.test(o.label)));

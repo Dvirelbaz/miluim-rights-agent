@@ -1,10 +1,11 @@
-// "תכנית העבודה שלי": the work plan built by the server after the eligibility check (src/plan.js),
-// shown as a full-screen panel. Every step has a status – טרם / בתהליך / בוצע – kept in this
-// browser only (localStorage, own keys: nothing else on the site is touched). Download = the
-// browser's "save as PDF" print dialog.
+// "תכנית העבודה שלי": the work plan built by the server at the end of the questions (src/plan.js),
+// shown as a full-screen panel. Each right to claim has one status – טרם / בתהליך / בוצע – kept in
+// this browser only (localStorage, own keys: nothing else on the site is touched). The order follows
+// the status: still to do (most urgent first), in progress, what arrives by itself, and done last.
+// Download = the browser's "save as PDF" print dialog.
 
 const PLAN_KEY = 'rag-plan';
-const STATUS_KEY = 'rag-plan-status';
+const STATUS_KEY = 'rag-plan-status-v2';
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
@@ -13,72 +14,74 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s)<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${decodeURI(u).replace(/^https?:\/\/(www\.)?/, '')}</a>`);
 const fmt = (iso) => { const [y, m, d] = String(iso).split('-'); return `${Number(d)}.${Number(m)}.${y}`; };
 
-const GROUPS = [
-  ['urgent', '⏰ דחוף – להגיש בקרוב'],
-  ['check', '🔎 לבדוק עכשיו'],
-  ['apply', '📝 בקשות להגיש'],
-  ['auto', '📅 תשלומים אוטומטיים שעוד יגיעו'],
-  ['info', '🛡️ זכויות שחשוב להכיר'],
-];
 const STATES = [['todo', 'טרם'], ['doing', 'בתהליך'], ['done', 'בוצע']];
 const STATE_LABEL = Object.fromEntries(STATES);
 
 let plan = store.get(PLAN_KEY);
 let status = store.get(STATUS_KEY) || {};
 
-export const hasPlan = () => Boolean(plan?.items?.length);
+// A plan saved by an older version of the page has another shape: it is simply not shown.
+export const hasPlan = () => Array.isArray(plan?.actions) && Boolean(plan.actions.length || plan.automatic?.length);
 export function savePlan(p) {
   plan = p;
   store.set(PLAN_KEY, p);
   document.dispatchEvent(new CustomEvent('plan-ready'));
 }
 
-const stepState = (id) => status[id] || 'todo';
-function itemState(it) {
-  const s = it.steps.map((x) => stepState(x.id));
-  if (s.length && s.every((x) => x === 'done')) return 'done';
-  return s.some((x) => x !== 'todo') ? 'doing' : 'todo';
-}
-function counts() {
-  const steps = plan.items.flatMap((it) => it.steps);
-  return { done: steps.filter((x) => stepState(x.id) === 'done').length, all: steps.length };
-}
+const stateOf = (id) => status[id] || 'todo';
 
 function dueBadge(it) {
-  if (it.group === 'urgent' && it.daysLeft !== null && it.daysLeft !== undefined) {
-    return `<span class="due hot">${it.daysLeft > 0 ? `עוד ${it.daysLeft} ימים` : 'היום'}</span>`;
-  }
-  return '';
+  if (!it.urgent || it.daysLeft === null || it.daysLeft === undefined) return '';
+  return `<span class="due hot">${it.daysLeft > 0 ? `עוד ${it.daysLeft} ימים` : 'היום'}</span>`;
 }
 
-function itemHtml(it) {
-  const st = itemState(it);
-  return `<article class="pi ${st}" data-id="${esc(it.id)}">
+function actionHtml(it) {
+  const st = stateOf(it.id);
+  return `<article class="pi ${st}${it.urgent && st === 'todo' ? ' urgent' : ''}" data-id="${esc(it.id)}">
     <header class="pi-head">
       <h4>${esc(it.title)}</h4>
-      <span class="pi-state ${st}">${STATE_LABEL[st]}</span>
+      <span class="seg" role="group" aria-label="סטטוס">${STATES.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${st === v}">${l}</button>`).join('')}</span>
     </header>
     <p class="pi-meta">${it.amount ? `<b>${esc(it.amount)}</b> · ` : ''}${esc(it.dueLabel || '')} ${dueBadge(it)}${it.provider ? `<span class="muted"> · ${esc(it.provider)}</span>` : ''}</p>
+    ${st === 'done' ? '' : `
     ${it.link ? `<p class="pi-form"><a class="btn sm primary" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.formTitle || 'לטופס')} ↗</a>${it.topic ? `<span class="muted">נושא הפנייה לבחור: <b>${esc(it.topic)}</b></span>` : ''}</p>` : ''}
-    ${it.documents?.length ? `<div class="pi-docs"><b>מסמכים להכין:</b><ul>${it.documents.map((d) => `<li>${linkify(d)}</li>`).join('')}</ul></div>` : ''}
-    <ol class="pi-steps">${it.steps.map((s) => `<li data-step="${esc(s.id)}"><span class="st-text">${linkify(s.text)}</span>
-      <span class="seg" role="group" aria-label="סטטוס">${STATES.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${stepState(s.id) === v}">${l}</button>`).join('')}</span></li>`).join('')}</ol>
-    ${it.sources?.length ? `<p class="pi-src muted">מקור: ${it.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</p>` : ''}
+    <div class="pi-cols">
+      ${it.steps?.length ? `<div><b>מה עושים</b><ol>${it.steps.map((s) => `<li>${linkify(s)}</li>`).join('')}</ol></div>` : ''}
+      ${it.documents?.length ? `<div class="pi-docs"><b>מסמכים להכין</b><ul>${it.documents.map((d) => `<li>${linkify(d)}</li>`).join('')}</ul></div>` : ''}
+    </div>
+    ${it.sources?.length ? `<p class="pi-src muted">מקור: ${it.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</p>` : ''}`}
   </article>`;
 }
 
+function automaticHtml() {
+  const auto = plan.automatic || [];
+  const know = plan.know || [];
+  if (!auto.length && !know.length) return '';
+  return `<section class="pg auto"><h3>💰 מתקבל אוטומטית – בלי להגיש כלום</h3>
+    ${auto.length ? `<p class="muted">כל התשלומים נכנסים לחשבון הבנק הרשום באתר המילואים – <a href="${esc(plan.bankLink)}" target="_blank" rel="noopener">כדאי לוודא שהפרטים מעודכנים</a>.</p>
+    <ul class="auto-list">${auto.map((a) => `<li class="${a.paid ? 'paid' : ''}"><b>${esc(a.title)}</b>${a.amount ? ` – ${esc(a.amount)}` : ''}<span class="muted"> · ${esc(a.label)}${a.check ? ` · ${esc(a.check)}` : ''}</span></li>`).join('')}</ul>` : ''}
+    ${know.length ? `<h4 class="know-h">🛡️ וחשוב לדעת</h4><ul class="auto-list">${know.map((k) => `<li><b>${esc(k.title)}</b><span class="muted"> – ${esc(k.summary)}</span></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+
 function bodyHtml() {
-  const c = counts();
-  const pct = c.all ? Math.round((c.done / c.all) * 100) : 0;
-  const groups = GROUPS.map(([g, title]) => {
-    const list = plan.items.filter((it) => it.group === g);
-    return list.length ? `<section class="pg"><h3>${title}</h3>${list.map(itemHtml).join('')}</section>` : '';
-  }).join('');
+  const by = (st) => plan.actions.filter((a) => stateOf(a.id) === st);
+  const todo = by('todo');
+  const doing = by('doing');
+  const done = by('done');
+  const n = plan.actions.length;
+  const pct = n ? Math.round((done.length / n) * 100) : 0;
+  const group = (title, list, cls = '') => (list.length ? `<section class="pg ${cls}"><h3>${title}</h3>${list.map(actionHtml).join('')}</section>` : '');
   return `<div class="plan-top">
       <p class="muted">לפי מה שסיפרת: ${esc(plan.profile)} · נוצרה ב-${fmt(plan.createdAt)}</p>
-      <div class="prog" aria-label="התקדמות"><span style="width:${pct}%"></span></div>
-      <p class="prog-text"><b>${c.done} מתוך ${c.all} שלבים בוצעו</b> · הסטטוס נשמר בדפדפן הזה בלבד</p>
-    </div>${groups}
+      ${plan.total ? `<p class="plan-total">סה"כ משוער שעוד יגיע אליך: <b>כ-${Number(plan.total).toLocaleString('he-IL')} ₪</b></p>` : ''}
+      ${n ? `<div class="prog" aria-label="התקדמות"><span style="width:${pct}%"></span></div>
+      <p class="prog-text"><b>${done.length} מתוך ${n} בקשות בוצעו</b> · הסטטוס נשמר בדפדפן הזה בלבד</p>` : ''}
+    </div>
+    ${group('📝 מה לעשות', todo, 'todo')}
+    ${group('⏳ בתהליך', doing, 'doing')}
+    ${automaticHtml()}
+    ${group('✅ בוצע', done, 'done')}
     <p class="muted plan-foot">התכנית מבוססת על הפרטים שמסרת ועל המקורות הרשמיים, ואינה ייעוץ משפטי. בירור רשמי: מוקד המילואים 1111 שלוחה 4.</p>`;
 }
 
@@ -104,8 +107,7 @@ function ensureDialog() {
     else if (act === 'pdf') printPlan();
     const btn = e.target.closest('.seg button');
     if (btn) {
-      const id = btn.closest('[data-step]').dataset.step;
-      status[id] = btn.dataset.v;
+      status[btn.closest('[data-id]').dataset.id] = btn.dataset.v;
       store.set(STATUS_KEY, status);
       refresh();
     }
@@ -125,6 +127,7 @@ export function openPlan() {
   ensureDialog();
   refresh();
   if (!dialog.open) dialog.showModal();
+  dialog.querySelector('.plan-body').scrollTop = 0;
 }
 
 // "Save as PDF" in the browser's print dialog: the print stylesheet shows only the plan.
@@ -135,4 +138,3 @@ function printPlan() {
   window.print();
   setTimeout(done, 1000);
 }
-
