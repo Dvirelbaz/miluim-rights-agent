@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // A separate Worker from the live site (miluim-rights): its own name, data and address.
+  "name": "miluim-rag",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Workers AI on the Free plan: embeddings (bge-m3), the fallback models and vision. Hard daily cap, never billed.
+  "ai": { "binding": "AI" },
+  // Vectorize and D1 have no local simulator for vectors, so dev uses the real (free) resources.
+  "vectorize": [{ "binding": "VECTORIZE", "index_name": "miluim-rag", "remote": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "miluim-rag", "database_id": "08edf28b-3610-476c-a7f5-7337faffd3ce", "remote": true }],
+  // One Durable Object per conversation: the chat history and the anonymous profile.
+  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatSession" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatSession"] }],
+  // Daily: re-checks the pages not checked for 6 days (≈ weekly per page) and logs what changed.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    // Model chain, first = main brain; providers without a key are skipped.
+    "MODEL_CHAIN": "groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite,workers:@cf/google/gemma-4-26b-a4b-it,workers:@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "AGENT_MODE": "prefetch"
+  },
+  "observability": { "enabled": true }
+}

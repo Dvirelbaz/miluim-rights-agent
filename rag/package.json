@@ -1,0 +1,17 @@
+{
+  "name": "miluim-rag",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "crawl": "node scripts/crawl.mjs",
+    "ingest": "node scripts/ingest.mjs",
+    "eval": "node scripts/eval.mjs",
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.162.0"
+  }
+}

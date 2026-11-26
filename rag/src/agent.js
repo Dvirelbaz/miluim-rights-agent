@@ -1,0 +1,150 @@
+// The tool-calling loop and its guardrails.
+// The model decides which tools to call and writes the answer; code enforces the rules:
+// identifying numbers never leave, citations must point at real tool results, amounts must
+// appear in a tool result, and an answer without a source is marked "לא בטוח".
+
+import { chat, availableChain } from './llm.js';
+import { TOOL_DEFS, runTool, Citations } from './tools.js';
+import { redactPII } from './text.js';
+
+const MAX_STEPS = 5;
+const MAX_CALLS_PER_STEP = 3;
+const HISTORY = 8;
+
+export function systemPrompt(today = new Date()) {
+  const d = `${today.getUTCDate()}.${today.getUTCMonth() + 1}.${today.getUTCFullYear()}`;
+  return [
+    `את/ה "דיסקית", סוכן/ת זכויות למשרתי ומשרתות מילואים בצה"ל. היום ${d}.`,
+    'כללים:',
+    '1. עונים רק לפי תוצאות הכלים בשיחה הזו. לפני תשובה עובדתית קוראים ל-search_sources (אפשר כמה חיפושים בניסוחים שונים).',
+    '2. אחרי כל משפט עם עובדה (סכום, תנאי, מועד, איך מגישים) מוסיפים את מספר המקור בסוגריים מרובעים, למשל [2], לפי ref בתוצאות. בלי מקור – לא כותבים את העובדה.',
+    '3. "מה מגיע לי" או סכום אישי: קוראים ל-check_eligibility עם הפרטים שהמשתמש אמר. מציגים את הסכומים בדיוק כפי שהכלי החזיר, לא מחשבים לבד. חסר פרט חשוב – שואלים עליו (שאלה אחת או שתיים).',
+    '4. מסמך שהועלה: read_document. בקשה להגיש: prepare_form. מועדים ודחיפות: deadlines.',
+    '5. אם המקורות לא עונים על השאלה: כותבים "לא בטוח" ומפנים למוקד המילואים 1111 שלוחה 4. לא ממציאים.',
+    '6. לא מבקשים ולא חוזרים על מספר תעודת זהות, מספר אישי, טלפון או חשבון בנק.',
+    '7. שאלה שאינה על זכויות מילואים, תגמולים, מענקים, הטבות או שירות המילואים: מסרבים בנימוס במשפט אחד, בלי לחפש.',
+    '8. עברית פשוטה וקצרה: עד 8 שורות, תבליטים כשיש כמה פריטים. מתחילים בתשובה עצמה.',
+  ].join('\n');
+}
+
+// [3] / [1, 4] / [2][5] → numbers
+const CITE_RE = /\[(\d{1,2}(?:\s*[,،]\s*\d{1,2})*)\]/g;
+const AMOUNT_RE = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:₪|ש"ח|ש״ח|שקל)/g;
+const digits = (s) => s.replace(/,/g, '');
+
+// Returns the cleaned answer, the sources it actually cites (renumbered 1..k), and flags.
+export function guard(text, cites, toolText, { toolsUsed = [] } = {}) {
+  // The model never sees the user's identifying numbers (redacted on the way in), so only an
+  // ID-shaped run is hidden here; public hotline numbers from the sources stay.
+  let t = String(text || '').trim().replace(/(?<!\d)\d{9}(?!\d)/g, '[מספר מזהה הוסתר]');
+  const used = [];
+  t = t.replace(CITE_RE, (_, list) => {
+    const ns = list.split(/[,،]/).map((x) => Number(x.trim())).filter((n) => cites.get(n));
+    const mapped = [...new Set(ns)].map((n) => {
+      let i = used.indexOf(n);
+      if (i < 0) { used.push(n); i = used.length - 1; }
+      return i + 1;
+    });
+    return mapped.length ? mapped.map((m) => `[${m}]`).join('') : '';
+  }).replace(/ +([.,:])/g, '$1');
+  const sources = used.map((n, i) => ({ ...cites.get(n), n: i + 1 }));
+
+  // Amounts in the answer must appear somewhere in what the tools returned.
+  const pool = digits(toolText);
+  const ungrounded = [...t.matchAll(AMOUNT_RE)].map((m) => m[1]).filter((a) => !pool.includes(digits(a)));
+
+  const isQuestion = /\?\s*$/.test(t) && t.length < 400;
+  const declined = /(לא (?:יכול|יכולה|אוכל)\w* לעזור|מחוץ לתחום|רק בנושא|רק בשאלות על)/.test(t);
+  const sayUnsure = /לא בטוח/.test(t);
+  let unsure = false;
+  if (!sources.length && !isQuestion && !declined && !toolsUsed.includes('read_document')) {
+    unsure = true;
+    if (!sayUnsure) t += '\n\n⚠️ לא בטוח – לא מצאתי לזה מקור מפורש. כדאי לוודא במוקד המילואים 1111, שלוחה 4.';
+  }
+  if (ungrounded.length) t += `\n\n⚠️ הסכומים ${ungrounded.join(', ')} לא מופיעים במקורות שמצאתי – לאמת לפני שמסתמכים עליהם.`;
+  return { text: t, sources, unsure: unsure || sayUnsure, declined, ungrounded };
+}
+
+const stripCites = (s) => s.replace(CITE_RE, '').replace(/\n\n⚠️[\s\S]*$/, '').trim();
+
+// Runs one user turn. `state` = { history, profile, doc } (persisted by the caller).
+// `emit(event)` streams progress: status / delta / reset / final.
+export async function runAgent({ env, state, question, emit = () => {}, chainSpec, mode = env.AGENT_MODE || 'prefetch', signal }) {
+  const chain = availableChain(env, chainSpec);
+  if (!chain.length) throw Object.assign(new Error('no model configured'), { code: 'not_configured' });
+  const cites = new Citations();
+  const q = redactPII(String(question).slice(0, 1500));
+  if (q !== String(question).slice(0, 1500)) emit({ type: 'notice', text: 'הסתרתי מספר מזהה/טלפון מההודעה – אין צורך לשלוח אותם.' });
+
+  state.history ||= [];
+  state.profile ||= {};
+  const messages = [
+    { role: 'system', content: systemPrompt() },
+    ...state.history.slice(-HISTORY),
+    { role: 'user', content: q },
+  ];
+  const ctx = { env, state, cites, question: q };
+  const toolLog = [];
+  const toolTexts = [];
+  const trace = [];
+  let usage = { prompt: 0, completion: 0 };
+  const addUsage = (u) => { if (u) { usage.prompt += u.prompt_tokens || 0; usage.completion += u.completion_tokens || 0; } };
+
+  const call = async (name, args, id) => {
+    emit({ type: 'status', text: statusText(name, args) });
+    let result;
+    try { result = await runTool(name, args, ctx); } catch (e) { result = { error: String(e.message || e).slice(0, 200) }; }
+    const content = JSON.stringify(result).slice(0, 7000);
+    toolLog.push(name);
+    toolTexts.push(content);
+    return { role: 'tool', tool_call_id: id, name, content };
+  };
+
+  // Retrieval first: the model starts with passages for the question itself, so a simple question
+  // needs one model call (half the tokens) and a weak model can't skip the search.
+  if (mode === 'prefetch') {
+    const id = 'pre_search';
+    messages.push({ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name: 'search_sources', arguments: JSON.stringify({ query: q }) } }] });
+    messages.push(await call('search_sources', { query: q }, id));
+  }
+
+  let final = '';
+  let model = '';
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const last = step === MAX_STEPS - 1;
+    let streamed = false;
+    const out = await chat(env, chain, {
+      messages,
+      tools: last ? undefined : TOOL_DEFS,
+      signal,
+      onDelta: (d) => { streamed = true; emit({ type: 'delta', text: d }); },
+      onReset: () => { if (streamed) emit({ type: 'reset' }); streamed = false; },
+    }, (e) => { trace.push(e); emit({ type: 'status', text: e.code === 'rate_limited' || e.code === 'quota' ? 'המודל הראשי עמוס – עובר לגיבוי…' : 'מנסה מודל אחר…' }); });
+    addUsage(out.usage);
+    model = out.model;
+    trace.push({ step, model: out.model, tools: out.toolCalls.map((c) => c.name) });
+    if (!out.toolCalls.length) { final = out.text; break; }
+    if (streamed) emit({ type: 'reset' });
+    const calls = out.toolCalls.slice(0, MAX_CALLS_PER_STEP);
+    messages.push({ role: 'assistant', content: out.text || '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) } })) });
+    for (const c of calls) messages.push(await call(c.name, c.args, c.id));
+  }
+
+  const g = guard(final || 'לא בטוח – לא הצלחתי להשלים תשובה. אפשר לנסות שוב או לפנות למוקד 1111 שלוחה 4.', cites, toolTexts.join('\n'), { toolsUsed: toolLog });
+  state.history.push({ role: 'user', content: q }, { role: 'assistant', content: stripCites(g.text).slice(0, 1200) });
+  state.history = state.history.slice(-HISTORY);
+  const result = { type: 'final', text: g.text, sources: g.sources, unsure: g.unsure, declined: g.declined, ungrounded: g.ungrounded, model, tools: toolLog, usage, trace };
+  emit(result);
+  return result;
+}
+
+function statusText(name, args) {
+  switch (name) {
+    case 'search_sources': return `מחפש במקורות: ${String(args.query || '').slice(0, 60)}`;
+    case 'check_eligibility': return 'בודק זכאות וסכומים לפי הכללים…';
+    case 'read_document': return 'קורא את המסמך שהעלית…';
+    case 'prepare_form': return 'מכין את הטופס שדה אחרי שדה…';
+    case 'deadlines': return 'בודק מועדים…';
+    default: return 'עובד על זה…';
+  }
+}
