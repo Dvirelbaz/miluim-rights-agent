@@ -327,7 +327,8 @@ function confirmImage(image) {
 async function upload(file) {
   setChips([]);
   addMsg('me', `<p>📎 ${esc(file.name)}</p>`);
-  setBusy(true, 'קוראת את המסמך במחשב שלך – שום דבר עוד לא נשלח…');
+  addMsg('bot', '<p>🔒 <b>אין ממה לחשוש:</b> אני קוראת את הטופס רק אחרי שהפרטים האישיים – שם, ת"ז ומספר אישי – מושחרים, וזה קורה כאן, במחשב שלך. הם לא נשלחים לשום מקום; נשלחים רק תאריכי הסבבים והימים.</p>');
+  setBusy(true, 'משחירה את הפרטים האישיים וקוראת את הטופס במחשב שלך…');
   try {
     const read = await extractText(file, (s) => { statusText.textContent = s; });
     let body;

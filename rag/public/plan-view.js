@@ -101,6 +101,7 @@ function ensureDialog() {
     </div>
     <div class="plan-body"></div>`;
   document.body.append(dialog);
+  dialog.addEventListener('close', printCopy);
   dialog.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'close' || e.target === dialog) dialog.close();
@@ -120,6 +121,17 @@ function refresh() {
   const y = body.scrollTop;
   body.innerHTML = bodyHtml();
   body.scrollTop = y;
+  printCopy();
+}
+
+// What gets printed / saved as PDF: a copy of the plan in the normal page flow (#plan-print),
+// kept up to date while the plan is open. The panel itself has a fixed height and sits above the
+// page, so printing it directly cuts it after one page – and on phones window.print() returns at
+// once, so nothing may depend on timing.
+function printCopy() {
+  let el = document.getElementById('plan-print');
+  if (!el) { el = document.createElement('div'); el.id = 'plan-print'; el.dir = 'rtl'; document.body.append(el); }
+  el.innerHTML = dialog?.open ? `<h1>📋 תכנית העבודה שלי</h1>${bodyHtml()}` : '';
 }
 
 export function openPlan() {
@@ -128,13 +140,11 @@ export function openPlan() {
   refresh();
   if (!dialog.open) dialog.showModal();
   dialog.querySelector('.plan-body').scrollTop = 0;
+  printCopy();
 }
 
 // "Save as PDF" in the browser's print dialog: the print stylesheet shows only the plan.
 function printPlan() {
-  document.body.classList.add('printing-plan');
-  const done = () => { document.body.classList.remove('printing-plan'); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
+  printCopy();
   window.print();
-  setTimeout(done, 1000);
 }

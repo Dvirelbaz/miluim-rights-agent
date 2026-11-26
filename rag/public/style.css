@@ -200,16 +200,24 @@ dialog.plan::backdrop { background: rgba(15, 12, 50, .45); }
   dialog.plan { border-radius: 0; height: 100dvh; }
   .pi-cols { grid-template-columns: 1fr; }
 }
+#plan-print { display: none; }
 @media print {
-  body.printing-plan > *:not(dialog.plan) { display: none !important; }
-  body.printing-plan { background: #fff; }
-  body.printing-plan dialog.plan { position: static; display: block; width: auto; height: auto; max-height: none; box-shadow: none; border-radius: 0; background: #fff; color: #000; overflow: visible; }
-  body.printing-plan .plan-body { overflow: visible; padding: 0; }
-  body.printing-plan .plan-actions, body.printing-plan .seg button[aria-pressed="false"] { display: none; }
-  body.printing-plan .seg { border: 0; }
-  body.printing-plan .pi, body.printing-plan .pg.auto { break-inside: avoid; box-shadow: none; }
-  body.printing-plan a { color: #000; }
-  body.printing-plan .pi-form a.btn::after { content: " – " attr(href); font-weight: 400; }
+  /* Only while the plan is open: the page prints the copy of the plan, nothing else. */
+  body:has(#plan-print:not(:empty)) > *:not(#plan-print) { display: none !important; }
+  body:has(#plan-print:not(:empty)) { background: #fff; min-height: 0; }
+  #plan-print:not(:empty) { display: block; color: #000; font-size: 12pt; }
+  #plan-print h1 { font-size: 18pt; margin: 0 0 6px; }
+  #plan-print h3, #plan-print h4, #plan-print .pi-head { break-after: avoid; }
+  #plan-print .pi, #plan-print .pg.auto { box-shadow: none; background: #fff; break-inside: avoid; opacity: 1; }
+  #plan-print .pi-docs { background: #f4f4f4; }
+  #plan-print .seg { border: 0; }
+  #plan-print .seg button[aria-pressed="false"] { display: none; }
+  #plan-print .seg button { color: #000; background: #eee; border-radius: 99px; }
+  #plan-print .pi-cols { grid-template-columns: 1fr 1fr; }
+  #plan-print a { color: #000; }
+  #plan-print .pi-form a.btn { background: none; color: #000; border: 1px solid #999; box-shadow: none; }
+  #plan-print .pi-form a.btn::after { content: " – " attr(href); font-weight: 400; }
+  #plan-print .prog span { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 /* the photo of form 3010 as it will be sent: the table only, the rest blacked out */
