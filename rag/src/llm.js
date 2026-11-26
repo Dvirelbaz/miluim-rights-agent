@@ -46,11 +46,14 @@ const stripExtra = (messages) => messages.map((msg) => (msg.tool_calls ? { ...ms
 
 async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, temperature = 0.2, signal }) {
   const p = PROVIDERS[m.provider];
+  // Gemini 3 spends part of the budget thinking (answers were cut off at 1,400); Groq's free tier
+  // counts max_tokens toward its 8K tokens-per-minute request size, so it gets less.
+  const budget = m.provider === 'gemini' ? 3000 : m.provider === 'groq' ? 1000 : maxTokens;
   const body = {
     model: m.model,
     messages: m.provider === 'gemini' ? withThoughtSignatures(messages) : stripExtra(messages),
     temperature,
-    max_tokens: maxTokens,
+    max_tokens: budget,
     stream: true,
     ...(tools?.length ? { tools, tool_choice: 'auto' } : {}),
     ...(m.provider === 'groq' && /gpt-oss/.test(m.model) ? { reasoning_effort: 'low' } : {}),

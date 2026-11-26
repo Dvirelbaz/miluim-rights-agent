@@ -18,7 +18,8 @@ export function rightText(r) {
     `סכום: ${r.amount(p)}`,
     `מועד: ${r.deadline}`,
   ];
-  const steps = r.steps(p) || [];
+  // Steps can differ by work status (e.g. the 25% extra for the self-employed): list every variant.
+  const steps = [...new Set([{}, { employment: 'employee' }, { employment: 'self_employed' }, { employment: 'unemployed' }].flatMap((v) => r.steps(v) || []))];
   if (steps.length) lines.push('איך מממשים:', ...steps.map((s, i) => `${i + 1}. ${s}`));
   const docs = (r.documents(p) || []).filter((d) => !/^מספר תעודת זהות|^פרטי חשבון בנק|^אין לצרף/.test(d));
   if (docs.length) lines.push('מסמכים:', ...docs.map((d) => `• ${d}`));

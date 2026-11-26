@@ -114,3 +114,17 @@ test('guard writes thousands with a comma ("5 808 ₪" → "5,808 ₪")', () => 
   assert.match(g.text, /1,245 ₪/);
   assert.equal(g.ungrounded.length, 0);
 });
+
+test('guard understands 【n†…】 citations and recognizes polite refusals', () => {
+  const c = new Citations();
+  c.add({ url: 'https://a' });
+  c.add({ url: 'https://b' });
+  const g = guard('מינימום 328.76 ₪ ליום【2†text】 ועוד【1】.', c, '328.76');
+  assert.equal(g.sources.length, 2);
+  assert.match(g.text, /\[1\].*\[2\]/);
+  const d = guard('מצטער, אינני יכול לעזור בנושא זה. [1]', c, '');
+  assert.equal(d.declined, true);
+  assert.equal(d.unsure, false);
+  assert.equal(d.sources.length, 0);
+  assert.ok(!/לא בטוח/.test(d.text));
+});

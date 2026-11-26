@@ -144,7 +144,7 @@ export async function runTool(name, args, ctx) {
   switch (name) {
     case 'search_sources': {
       const query = String(args.query || ctx.question || '').slice(0, 200);
-      const hits = await hybridSearch(env, query, { k: ctx.k || 6 });
+      const hits = await hybridSearch(env, query, { k: ctx.k || 5 });
       if (!hits.length) return { passages: [], note: 'לא נמצאו מקורות. אם אין מקור – לכתוב "לא בטוח" ולהפנות ל-1111.' };
       return {
         passages: hits.map((h) => ({
@@ -153,7 +153,8 @@ export async function runTool(name, args, ctx) {
           title: h.title,
           heading: h.heading,
           updated: h.date,
-          text: clip(h.text, ctx.passageChars || 750),
+          // Whole chunks (≤ ~1,100 chars): a cap in the last line ("תקרת הפיצוי: עד 1,000 ש\"ח") must not be cut off.
+          text: clip(h.text, ctx.passageChars || 1150),
         })),
       };
     }

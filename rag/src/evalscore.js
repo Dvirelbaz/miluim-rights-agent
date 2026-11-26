@@ -1,14 +1,18 @@
 // Scoring for scripts/eval.mjs (kept separate so tests can import it without running the eval).
 
-// Dates: 30.06.2027 = 30.6.2027 = 30/6/2027.
-const normDates = (s) => s.replace(/(?<!\d)0?(\d{1,2})[./]0?(\d{1,2})[./](\d{4}|\d{2})(?!\d)/g, (_, d, m, y) => `${d}.${m}.${y}`);
+import { DECLINE_RE } from './agent.js';
+
+// Dates: 30.06.2027 = 30.6.2027 = 30/6/2027 = "30 ביוני 2027" = "30 יוני 2027".
+const MONTHS = { ינואר: 1, פברואר: 2, מרץ: 3, מרס: 3, אפריל: 4, מאי: 5, יוני: 6, יולי: 7, אוגוסט: 8, ספטמבר: 9, אוקטובר: 10, נובמבר: 11, דצמבר: 12 };
+const normDates = (s) => s
+  .replace(/(?<!\d)(\d{1,2})\s+ב?(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)\s+(\d{4})/g, (_, d, m, y) => `${Number(d)}.${MONTHS[m]}.${y}`)
+  .replace(/(?<!\d)0?(\d{1,2})[./]0?(\d{1,2})[./](\d{4}|\d{2})(?!\d)/g, (_, d, m, y) => `${d}.${m}.${y}`)
+  .replace(/(\d)\s+%/g, '$1%');
 // Thousands: "5,808" = "5 808" (narrow / no-break / thin / regular space) = "5808".
 const normNumbers = (s) => s.replace(/(\d)[,    ](?=\d{3}(?!\d))/g, '$1');
 const norm = (s) => normNumbers(normDates(String(s || '').toLowerCase()).replace(/[״“”]/g, '"').replace(/[׳’]/g, "'"));
 const decode = (u) => { try { return decodeURI(u); } catch { return u; } };
 
-// A polite refusal of an off-topic question.
-export const DECLINE_RE = /(לא (?:יכול|יכולה|אוכל)\S* לעזור|רק בשאלות|רק בנושא|עוסק(?:ת)? רק|איני עוסק|אינני עוסק|לא עוסק|מחוץ לתחום|אינו קשור|אינה קשורה|לא קשור|אני כאן כדי לעזור ב|עונה רק)/;
 
 export function score(q, out) {
   const text = norm(out.text);

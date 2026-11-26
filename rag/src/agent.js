@@ -23,13 +23,17 @@ export function systemPrompt(today = new Date()) {
     '4. מסמך שהועלה: read_document. בקשה להגיש: prepare_form. מועדים ודחיפות: deadlines.',
     '5. אם המקורות לא עונים על השאלה: כותבים "לא בטוח" ומפנים למוקד המילואים 1111 שלוחה 4. לא ממציאים.',
     '6. לא מבקשים ולא חוזרים על מספר תעודת זהות, מספר אישי, טלפון או חשבון בנק.',
-    '7. שאלה שאינה על זכויות מילואים, תגמולים, מענקים, הטבות או שירות המילואים: מסרבים בנימוס במשפט אחד, בלי לחפש.',
+    '7. שאלה שאינה על זכויות מילואים, תגמולים, מענקים, הטבות או שירות המילואים: עונים רק "אני עונה רק על שאלות בנושא זכויות במילואים." ומציעים לשאול על זכויות. בלי מקורות.',
     '8. עברית פשוטה וקצרה: עד 8 שורות, תבליטים כשיש כמה פריטים. מתחילים בתשובה עצמה.',
   ].join('\n');
 }
 
 // [3] / [1, 4] / [2][5] → numbers
 const CITE_RE = /\[(\d{1,2}(?:\s*[,،]\s*\d{1,2})*)\]/g;
+// Some models (gpt-oss) cite in their own format: 【3】, 【3†text】, 【3†L1-L3】, [3†source].
+const ALT_CITE_RE = /[【[](\d{1,2})†[^】\]]*[】\]]|【(\d{1,2})】/g;
+// A polite refusal of an off-topic question (also used by the eval scorer).
+export const DECLINE_RE = /(אני עונה רק על שאלות|לא (?:יכול|יכולה|אוכל)\S* (?:לעזור|לסייע|למלא)|(?:אינני|איני) (?:יכול|יכולה|עוסק|עוסקת)|רק בשאלות|רק בנושא|עוסק(?:ת)? רק|לא עוסק|מחוץ לתחום|אינו קשור|אינה קשורה|לא קשור|כאן רק ל|אני כאן כדי לעזור ב)/;
 const AMOUNT_RE = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:₪|ש"ח|ש״ח|שקל)/g;
 const digits = (s) => s.replace(/,/g, '');
 
@@ -41,8 +45,11 @@ export function guard(text, cites, toolText, { toolsUsed = [] } = {}) {
     // Thousands written with a (narrow) space – "5 808 ₪" – become "5,808 ₪", as in the sources.
     .replace(/(\d)[   ](?=\d{3}(?!\d))/g, '$1,')
     .replace(/(\d) (?=\d{3}\s*(?:₪|ש"ח))/g, '$1,');
+  t = t.replace(ALT_CITE_RE, (_, a, b) => `[${a || b}]`);
+  const declined = DECLINE_RE.test(t) && t.length < 400;
   const used = [];
   t = t.replace(CITE_RE, (_, list) => {
+    if (declined) return ''; // a refusal cites nothing
     const ns = list.split(/[,،]/).map((x) => Number(x.trim())).filter((n) => cites.get(n));
     const mapped = [...new Set(ns)].map((n) => {
       let i = used.indexOf(n);
@@ -58,7 +65,6 @@ export function guard(text, cites, toolText, { toolsUsed = [] } = {}) {
   const ungrounded = [...t.matchAll(AMOUNT_RE)].map((m) => m[1]).filter((a) => !pool.includes(digits(a)));
 
   const isQuestion = /\?\s*$/.test(t) && t.length < 400;
-  const declined = /(לא (?:יכול|יכולה|אוכל)\w* לעזור|מחוץ לתחום|רק בנושא|רק בשאלות על)/.test(t);
   const sayUnsure = /לא בטוח/.test(t);
   let unsure = false;
   if (!sources.length && !isQuestion && !declined && !toolsUsed.includes('read_document')) {
