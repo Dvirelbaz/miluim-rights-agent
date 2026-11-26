@@ -1,7 +1,9 @@
 # הסוכן החדש – דיסקית עם AI ו-RAG (rag/)
 
 סוכן זכויות למשרתי מילואים: מחפש במקורות הרשמיים, עונה עם קישור לכל טענה, ומחשב סכומים אישיים **בקוד** (מנוע הזכאות של האתר) ולא במודל.
-**באוויר מ-26.11.2026:** https://miluim-rag.dvir-elbaz.workers.dev (כתובת זמנית, עד שיחובר דומיין משלו). מגבלות לכל מבקר ביום: 60 שאלות ו-5 קריאות טופס.
+**באוויר מ-26.11.2026:** https://zchuyot-miluim.pages.dev. מגבלות לכל מבקר ביום: 60 שאלות ו-5 קריאות טופס.
+
+הכתובת שייכת לפרויקט Cloudflare Pages קטן ב-`pages/`, שמעביר כל בקשה ל-Worker `miluim-rag` דרך חיבור פנימי של Cloudflare. כתובת ה-workers.dev של ה-Worker כבויה (`workers_dev: false`), כי היא כוללת את השם של דביר. אם קונים דומיין בעתיד, מחברים אותו לפרויקט ה-Pages.
 
 זה סוכן **נפרד לגמרי** (Worker `miluim-rag`) מהסוכן הקלאסי שבתיקייה `../classic/` (Worker `miluim-rights`). לכל אחד יש קבצים, מאגר זכויות, סודות, README ובדיקות משלו, ושום קובץ לא משותף. מנוע הזכאות ומאגר הזכויות הועתקו לכאן (`src/core/`) ב-26.11.2026, וכאן עורכים אותם. אם עובדה משתנה ושני הסוכנים צריכים אותה, מעדכנים בכל אחד בנפרד.
 
@@ -34,6 +36,8 @@
 ```powershell
 npm.cmd test                          # בדיקות יחידה
 npx.cmd wrangler dev --port 8788      # שרת מקומי: http://127.0.0.1:8788
+npx.cmd wrangler deploy               # העלאת ה-Worker (miluim-rag) – רק באישור דביר
+cd pages; npx.cmd wrangler pages deploy --branch main   # הכתובת הציבורית (zchuyot-miluim.pages.dev) – רק באישור דביר
 node scripts/crawl.mjs                # סריקה דרך מנגנון הסריקה → data/chunks.json
 node scripts/crawl.mjs --status       # מצב הסריקה: אתרים חסומים, עמודים שנקראו השבוע
 node scripts/crawl.mjs --from-cache   # עיבוד מחדש מהעותק המקומי, בלי בקשות

@@ -1,0 +1,11 @@
+{
+  // The public address of the RAG agent: https://zchuyot-miluim.pages.dev (free, no personal name).
+  // A Cloudflare Pages project whose only job is to hand every request to the miluim-rag Worker
+  // through a service binding – inside Cloudflare, so the visitor's address (per-visitor limits),
+  // streaming answers and everything else work exactly as on the Worker.
+  // Deploy (from rag/pages): npx.cmd wrangler pages deploy
+  "name": "zchuyot-miluim",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01",
+  "services": [{ "binding": "RAG", "service": "miluim-rag" }]
+}
