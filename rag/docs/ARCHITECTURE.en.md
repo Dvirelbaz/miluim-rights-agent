@@ -1,6 +1,7 @@
 # Diskit – an AI agent for IDF reservists' rights: architecture
 
 > As of 26.11.2026 · live version: `4afe5672` · address: https://zchuyot-miluim.pages.dev
+>
 > Hebrew version: [ARCHITECTURE.he.md](ARCHITECTURE.he.md)
 
 This document explains how the agent in `rag/` is built and how each part works. The classic agent (`classic/`) is a fully separate project and shares no files with this one.
