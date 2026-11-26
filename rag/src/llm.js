@@ -27,18 +27,35 @@ export class RateLimited extends Error {
 
 // ───────── OpenAI-compatible (Groq, Gemini, OpenRouter), streaming ─────────
 
+// Gemini 3 requires the thought signature it returned on a function call to come back exactly as
+// received. Calls the app ran itself (the pre-steps: search, eligibility, deadlines) never had one;
+// for those Google documents a dummy value that skips validation ("function calls … executed
+// deterministically by the client"): https://ai.google.dev/gemini-api/docs/thought-signatures
+const DUMMY_SIGNATURE = 'skip_thought_signature_validator';
+function withThoughtSignatures(messages) {
+  return messages.map((msg) => {
+    if (msg.role !== 'assistant' || !msg.tool_calls?.length) return msg;
+    const calls = msg.tool_calls.map((c, i) => (i === 0 && !c.extra_content?.google?.thought_signature
+      ? { ...c, extra_content: { google: { thought_signature: DUMMY_SIGNATURE } } }
+      : c));
+    return { ...msg, tool_calls: calls };
+  });
+}
+// Other providers don't know the field.
+const stripExtra = (messages) => messages.map((msg) => (msg.tool_calls ? { ...msg, tool_calls: msg.tool_calls.map(({ extra_content, ...c }) => c) } : msg));
+
 async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, temperature = 0.2, signal }) {
   const p = PROVIDERS[m.provider];
   const body = {
     model: m.model,
-    messages,
+    messages: m.provider === 'gemini' ? withThoughtSignatures(messages) : stripExtra(messages),
     temperature,
     max_tokens: maxTokens,
     stream: true,
     ...(tools?.length ? { tools, tool_choice: 'auto' } : {}),
     ...(m.provider === 'groq' && /gpt-oss/.test(m.model) ? { reasoning_effort: 'low' } : {}),
     ...(m.provider === 'gemini' ? { reasoning_effort: 'low' } : {}),
-    ...(m.provider === 'groq' ? { stream_options: { include_usage: true } } : {}),
+    stream_options: { include_usage: true },
   };
   const r = await fetch(p.url, {
     method: 'POST',
@@ -80,6 +97,7 @@ async function chatOpenAI(env, m, { messages, tools, onDelta, maxTokens = 1400, 
       for (const tc of d.tool_calls || []) {
         const idx = tc.index ?? calls.length;
         calls[idx] ||= { id: tc.id || `call_${idx}`, name: '', arguments: '' };
+        if (tc.extra_content) calls[idx].extra_content = tc.extra_content; // Gemini 3 thought signature
         if (tc.id) calls[idx].id = tc.id;
         if (tc.function?.name) calls[idx].name += tc.function.name;
         if (tc.function?.arguments) calls[idx].arguments += tc.function.arguments;
@@ -94,7 +112,7 @@ function parseCall(c) {
   if (typeof args === 'string') {
     try { args = args.trim() ? JSON.parse(args) : {}; } catch { args = { _raw: args }; }
   }
-  return { id: c.id || `call_${Math.random().toString(36).slice(2, 9)}`, name: c.name, args: args || {} };
+  return { id: c.id || `call_${Math.random().toString(36).slice(2, 9)}`, name: c.name, args: args || {}, ...(c.extra_content ? { extra_content: c.extra_content } : {}) };
 }
 
 // ───────── Workers AI ─────────

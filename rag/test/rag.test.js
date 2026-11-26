@@ -107,3 +107,10 @@ test('eval scoring', () => {
   const bad = score(q, { text: 'בין 328.76 ל-1730.33 ₪', sources: [] });
   assert.equal(bad.citation, false);
 });
+
+test('guard writes thousands with a comma ("5 808 ₪" → "5,808 ₪")', () => {
+  const g = guard('תגמול נוסף כ 5 808 ₪ ועוד 1 245 ₪ [1]', (() => { const c = new Citations(); c.add({ url: 'https://x' }); return c; })(), '5,808 1,245');
+  assert.match(g.text, /5,808 ₪/);
+  assert.match(g.text, /1,245 ₪/);
+  assert.equal(g.ungrounded.length, 0);
+});

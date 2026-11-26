@@ -37,7 +37,10 @@ const digits = (s) => s.replace(/,/g, '');
 export function guard(text, cites, toolText, { toolsUsed = [] } = {}) {
   // The model never sees the user's identifying numbers (redacted on the way in), so only an
   // ID-shaped run is hidden here; public hotline numbers from the sources stay.
-  let t = String(text || '').trim().replace(/(?<!\d)\d{9}(?!\d)/g, '[מספר מזהה הוסתר]');
+  let t = String(text || '').trim().replace(/(?<!\d)\d{9}(?!\d)/g, '[מספר מזהה הוסתר]')
+    // Thousands written with a (narrow) space – "5 808 ₪" – become "5,808 ₪", as in the sources.
+    .replace(/(\d)[   ](?=\d{3}(?!\d))/g, '$1,')
+    .replace(/(\d) (?=\d{3}\s*(?:₪|ש"ח))/g, '$1,');
   const used = [];
   t = t.replace(CITE_RE, (_, list) => {
     const ns = list.split(/[,،]/).map((x) => Number(x.trim())).filter((n) => cites.get(n));
@@ -137,7 +140,7 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
     if (!out.toolCalls.length) { final = out.text; break; }
     if (streamed) emit({ type: 'reset' });
     const calls = out.toolCalls.slice(0, MAX_CALLS_PER_STEP);
-    messages.push({ role: 'assistant', content: out.text || '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) } })) });
+    messages.push({ role: 'assistant', content: out.text || '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) }, ...(c.extra_content ? { extra_content: c.extra_content } : {}) })) });
     for (const c of calls) messages.push(await call(c.name, c.args, c.id));
   }
 

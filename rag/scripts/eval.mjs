@@ -36,7 +36,7 @@ async function runOne(q, cfg) {
   return {
     id: q.id, cat: q.cat, ...s, ms: out.ms, model: out.model, tools: out.tools, usage: out.usage,
     fallbacks: fallbacks.map((f) => `${f.model}: ${f.code}`), sources: (out.sources || []).map((x) => decode(x.url)),
-    text: out.text,
+    text: out.text, declined: !!out.declined, unsure: !!out.unsure, ungroundedList: out.ungrounded || [],
   };
 }
 
@@ -93,7 +93,28 @@ async function report() {
   console.log(lines.slice(0, 6 + runs.length).join('\n'));
 }
 
-if (args.report) {
+// Recomputes every stored run with the current questions.json and scorer – no new requests.
+async function rescore() {
+  const { questions } = JSON.parse(await readFile(new URL('../eval/questions.json', import.meta.url), 'utf8'));
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  for (const f of (await readdir(runsDir)).filter((x) => x.endsWith('.json') && !x.endsWith('.raw.json'))) {
+    const run = JSON.parse(await readFile(new URL(f, runsDir), 'utf8'));
+    run.results = run.results.map((r) => {
+      const q = byId.get(r.id);
+      if (!q || r.error) return r;
+      const s = score(q, { text: r.text, sources: (r.sources || []).map((url) => ({ url })), declined: r.declined, unsure: r.unsure ?? /לא בטוח/.test(r.text || ''), ungroundedList: r.ungroundedList });
+      return { ...r, ...s };
+    });
+    run.summary = summarize(run.results);
+    await writeFile(new URL(f, runsDir), JSON.stringify(run, null, 1));
+    console.log(`rescored ${run.label}: pass ${run.summary.pass}%`);
+  }
+}
+
+if (args.rescore) {
+  await rescore();
+  await report();
+} else if (args.report) {
   await report();
 } else {
   const { questions } = JSON.parse(await readFile(new URL('../eval/questions.json', import.meta.url), 'utf8'));
