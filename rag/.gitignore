@@ -8,3 +8,5 @@ node_modules/
 eval/runs/*.raw.json
 data/crawl-guard.json
 data/cache/
+# Real documents for tuning the reader – never committed
+eval/private/
