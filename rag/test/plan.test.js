@@ -73,3 +73,19 @@ test('expenses question: several answers can be picked and sent together', () =>
   assert.ok(ev.options.filter((o) => o.kind === 'toggle').length > 3);
   assert.ok(ev.options.some((o) => o.kind === 'confirm' && o.field === 'expenses'));
 });
+
+test('photo of 3010: only the table of periods is kept – single dates (issue, birth) do not count as rows', async () => {
+  const { tableBand } = await import('../public/docs.js');
+  const w = (text, y, x = 0) => ({ text, bbox: { x0: x, y0: y, x1: x + 80, y1: y + 20 } });
+  const words = [
+    w('ישראלי', 100), w('123456782', 140), w('תאריך', 180), w('26/11/2026', 180, 100), // header: one date only
+    w('תאריך', 300), w('תחילה', 300, 100), // column titles
+    w('22/12/2025', 340), w('30/01/2026', 340, 200), w('40', 340, 400),
+    w('03/03/2026', 380), w('12/03/2026', 380, 200), w('10', 380, 400),
+    w('050-1234567', 600),
+  ];
+  const band = tableBand(words, 800);
+  assert.ok(band.top > 200 && band.top <= 300, `top ${band.top}`);
+  assert.ok(band.bottom >= 400 && band.bottom < 600, `bottom ${band.bottom}`);
+  assert.equal(tableBand(words.slice(0, 4), 800), null, 'no table → nothing to send');
+});

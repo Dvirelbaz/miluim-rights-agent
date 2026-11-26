@@ -211,3 +211,6 @@ dialog.plan::backdrop { background: rgba(15, 12, 50, .45); }
   body.printing-plan a { color: #000; }
   body.printing-plan .pi-form a.btn::after { content: " – " attr(href); font-weight: 400; }
 }
+
+/* the photo of form 3010 as it will be sent: the table only, the rest blacked out */
+img.redacted { display: block; max-width: 100%; max-height: 420px; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; }

@@ -101,9 +101,36 @@ async function photoToTextAndImage(canvas, onStep) {
   const big = k > 1 ? scaleCanvas(canvas, k) : canvas;
   const { text, words } = await ocr(big, onStep);
   const mapped = words.map((w) => ({ ...w, bbox: { x0: w.bbox.x0 / k, y0: w.bbox.y0 / k, x1: w.bbox.x1 / k, y1: w.bbox.y1 / k } }));
-  onStep('מסתירה מספרי זהות בתמונה');
+  onStep('משחירה את הפרטים האישיים בתמונה');
+  // Only the service table is sent: everything above and below it (name, ID, personal number,
+  // address…) is painted over. Without a table there is nothing to send – and nothing is sent.
+  const band = tableBand(mapped, canvas.height);
+  if (!band) throw Object.assign(new Error('no_table'), { code: 'no_table' });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, band.top);
+  ctx.fillRect(0, band.bottom, canvas.width, canvas.height - band.bottom);
   const hidden = redact(canvas, mapped);
-  return { text, image: toJpeg(canvas), hidden };
+  return { text: '', image: toJpeg(canvas), hidden };
+}
+
+// Where the table of service periods is in the image: its rows are the lines with two dates
+// (start and end) – a single date (date of issue, date of birth) is not a row. The band runs from
+// the column titles just above the first row to the total line just below the last one.
+const isDateWord = (t) => looksLikeDate(t) || misreadDate(String(t).replace(/D/g, ''));
+export function tableBand(words, height) {
+  const dates = words.filter((w) => isDateWord(w.text));
+  const rows = dates.filter((w) => dates.filter((o) => o !== w && sameRow(o, [w.bbox])).length >= 1);
+  if (rows.length < 2) return null;
+  const hs = rows.map((w) => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
+  const rowH = hs[Math.floor(hs.length / 2)] || 12;
+  let top = Math.min(...rows.map((w) => w.bbox.y0));
+  let bottom = Math.max(...rows.map((w) => w.bbox.y1));
+  const head = words.filter((w) => /תאריך|ימים|תחילה|סיום|הערות|אופן|מתאריך/.test(w.text) && w.bbox.y1 <= top && top - w.bbox.y1 < 2.5 * rowH);
+  if (head.length) top = Math.min(top, ...head.map((w) => w.bbox.y0));
+  const total = words.filter((w) => /סה"?כ/.test(w.text) && w.bbox.y0 >= bottom && w.bbox.y0 - bottom < 2.5 * rowH);
+  if (total.length) bottom = Math.max(bottom, ...total.map((w) => w.bbox.y1));
+  return { top: Math.max(0, Math.floor(top - 0.5 * rowH)), bottom: Math.min(height, Math.ceil(bottom + 0.5 * rowH)) };
 }
 
 function scaleCanvas(src, k) {

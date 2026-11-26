@@ -265,7 +265,7 @@ function showPeriods(out, fromImage) {
     <table class="periods"><thead><tr><th>מתאריך</th><th>עד תאריך</th><th>ימים</th><th></th></tr></thead><tbody>${out.periods.map(rowHtml).join('')}</tbody></table>
     <p class="total"></p>
     <div class="row-actions"><button type="button" class="btn sm ghost add">+ שורה</button><button type="button" class="btn sm primary ok">✓ נכון, להמשיך</button></div>
-    <p class="muted">${fromImage ? "התמונה נשלחה לקריאה רק אחרי שמספרי הזהות הושחרו, והיא לא נשמרת." : "הטופס נקרא בדפדפן שלך בלבד ושום דבר ממנו לא נשלח – רק התאריכים והימים שבטבלה."}</p>`;
+    <p class="muted">🔒 ${fromImage ? "נשלחה לקריאה רק טבלת הסבבים, אחרי שכל הפרטים האישיים הושחרו במחשב שלך. התמונה לא נשמרת." : "הטופס נקרא כולו במחשב שלך. שם, ת\"ז ומספר אישי לא נשלחו – רק התאריכים והימים שבטבלה."}</p>`;
   const tbody = bubble.querySelector('tbody');
   const total = () => {
     const sum = [...tbody.querySelectorAll('.days')].reduce((s, i) => s + (Number(i.value) || 0), 0);
@@ -291,28 +291,48 @@ function showPeriods(out, fromImage) {
   bubble.parentElement.scrollIntoView({ block: 'end', behavior: 'smooth' });
 }
 
+// A photo is sent only after the person saw it: the service table alone, everything else blacked out.
+function confirmImage(image) {
+  return new Promise((resolve) => {
+    const bubble = addMsg('bot', `<p><b>זה מה שיישלח לקריאה:</b> רק טבלת הסבבים. כל השאר – שם, ת"ז, מספר אישי וכל פרט אחר – הושחר במחשב שלך, ולא יוצא ממנו.</p>
+      <img class="redacted" src="${image}" alt="הטופס אחרי השחרת הפרטים האישיים">
+      <p class="muted">רואה פרט אישי שלא הושחר? לא לשלוח – אפשר לחתוך את הצילום רק לטבלה, להעלות את ה-PDF מאתר המילואים, או לכתוב כמה ימים עשית.</p>
+      <div class="row-actions"><button type="button" class="btn sm ghost no">✕ לא לשלוח</button><button type="button" class="btn sm primary yes">✓ לשלוח לקריאה</button></div>`);
+    const done = (ok) => { bubble.querySelectorAll('button').forEach((b) => { b.disabled = true; }); resolve(ok); };
+    bubble.querySelector('.yes').addEventListener('click', () => done(true));
+    bubble.querySelector('.no').addEventListener('click', () => done(false));
+  });
+}
+
 async function upload(file) {
   setChips([]);
   addMsg('me', `<p>📎 ${esc(file.name)}</p>`);
-  setBusy(true, 'קוראת את המסמך בדפדפן ומסתירה מספרי זהות…');
+  setBusy(true, 'קוראת את המסמך במחשב שלך – שום דבר עוד לא נשלח…');
   try {
     const read = await extractText(file, (s) => { statusText.textContent = s; });
     let body;
     if (read.image) {
+      setBusy(false);
+      if (!(await confirmImage(read.image))) {
+        addMsg('bot', '<p>בסדר, לא נשלח כלום. אפשר להעלות את ה-PDF מאתר המילואים (נקרא כולו במחשב שלך), או פשוט לענות על השאלות.</p>');
+        setChips(START);
+        return;
+      }
+      setBusy(true, 'מודל ראייה קורא את טבלת הסבבים…');
       body = { sid, image: read.image };
     } else {
       const periods = periodsFromText(read.text || '');
       if (!periods.length) throw Object.assign(new Error('no_periods'), { code: 'no_periods' });
       body = { sid, periods };
     }
-    statusText.textContent = 'מודל ראייה קורא את טבלת הסבבים…';
+    if (!read.image) statusText.textContent = 'שולחת רק את התאריכים והימים…';
     const r = await fetch('/api/document', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const out = await r.json();
     if (!r.ok) throw Object.assign(new Error(out.error), { code: out.error });
     setBusy(false);
     showPeriods(out, !!read.image);
   } catch (e) {
-    const msg = e.code === 'busy' ? ERRORS.busy : e.code === 'daily_limit' ? ERRORS.daily_limit : e.message === 'too_big' ? 'הקובץ גדול מדי (עד 15MB).' : 'לא הצלחתי לקרוא סבבי שירות מהמסמך. אפשר לנסות צילום ברור יותר, או פשוט לכתוב כמה ימים עשית.';
+    const msg = e.code === 'no_table' ? 'לא מצאתי בצילום את טבלת הסבבים, ולכן לא שלחתי אותו – כדי לא לשלוח פרטים אישיים. אפשר להעלות את ה-PDF מאתר המילואים (נקרא כולו במחשב שלך), צילום ישר וברור של הטבלה, או פשוט לכתוב כמה ימים עשית.' : e.code === 'busy' ? ERRORS.busy : e.code === 'daily_limit' ? ERRORS.daily_limit : e.message === 'too_big' ? 'הקובץ גדול מדי (עד 15MB).' : 'לא הצלחתי לקרוא סבבי שירות מהמסמך. אפשר לנסות צילום ברור יותר, או פשוט לכתוב כמה ימים עשית.';
     addMsg('bot', `<p class="warn">${esc(msg)}</p>`);
     setBusy(false);
   }
