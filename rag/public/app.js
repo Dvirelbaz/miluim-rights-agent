@@ -214,7 +214,7 @@ const DAY_MS = 86400000;
 const parseD = (s) => { const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/.exec(String(s).trim()); if (!m) return null; const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); return Date.UTC(y, Number(m[2]) - 1, Number(m[1])); };
 const spanDays = (from, to) => { const a = parseD(from); const b = parseD(to); return a !== null && b !== null && b >= a ? Math.round((b - a) / DAY_MS) + 1 : null; };
 
-function showPeriods(out) {
+function showPeriods(out, fromImage) {
   const bubble = addMsg('bot', '');
   const rowHtml = (p = {}) => {
     const counted = !p.days && spanDays(p.from, p.to);
@@ -229,7 +229,7 @@ function showPeriods(out) {
     <table class="periods"><thead><tr><th>מתאריך</th><th>עד תאריך</th><th>ימים</th><th></th></tr></thead><tbody>${out.periods.map(rowHtml).join('')}</tbody></table>
     <p class="total"></p>
     <div class="row-actions"><button type="button" class="btn sm ghost add">+ שורה</button><button type="button" class="btn sm primary ok">✓ נכון, להמשיך</button></div>
-    <p class="muted">התמונה נשלחה לקריאה רק אחרי שמספרי הזהות הושחרו, והיא לא נשמרת.</p>`;
+    <p class="muted">${fromImage ? "התמונה נשלחה לקריאה רק אחרי שמספרי הזהות הושחרו, והיא לא נשמרת." : "הטופס נקרא בדפדפן שלך בלבד ושום דבר ממנו לא נשלח – רק התאריכים והימים שבטבלה."}</p>`;
   const tbody = bubble.querySelector('tbody');
   const total = () => {
     const sum = [...tbody.querySelectorAll('.days')].reduce((s, i) => s + (Number(i.value) || 0), 0);
@@ -274,7 +274,7 @@ async function upload(file) {
     const out = await r.json();
     if (!r.ok) throw Object.assign(new Error(out.error), { code: out.error });
     setBusy(false);
-    showPeriods(out);
+    showPeriods(out, !!read.image);
   } catch (e) {
     const msg = e.code === 'busy' ? ERRORS.busy : e.code === 'daily_limit' ? ERRORS.daily_limit : e.message === 'too_big' ? 'הקובץ גדול מדי (עד 15MB).' : 'לא הצלחתי לקרוא סבבי שירות מהמסמך. אפשר לנסות צילום ברור יותר, או פשוט לכתוב כמה ימים עשית.';
     addMsg('bot', `<p class="warn">${esc(msg)}</p>`);

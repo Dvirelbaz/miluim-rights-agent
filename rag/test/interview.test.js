@@ -76,3 +76,17 @@ test('a missing day count is taken from another reading of the same row', async 
   const other = { periods: [{ from: '01/03/2026', to: '10/03/2026', days: 9 }] };
   assert.equal(fillDays(best, [best, other]).periods[0].days, 9);
 });
+
+test('official 3010 PDF text (one long line): every row read exactly as printed', async () => {
+  const { periodsFromText } = await import('../public/service.js');
+  // Made-up rows in the layout of the miluim site's PDF (the table comes out as one line).
+  const text = 'אישור על תקופות שירות מילואים פעיל בתאריכים 26/11/2026 - 07/10/2023 תעודת זהות 000000000 שם פרטי ישראל '
+    + 'תאריך תחילה תאריך סיום סה"כ ימים הערות אופן הקריאה לשמ"פ  10/09/2026 10/09/2026 1.0 --- ---  '
+    + '20/12/2025 15/01/2026 27.0 --- חירום  01/03/2024 04/04/2024 35.0 --- חירום  . אישור זה נכון ליום הוצאתו. 26 בנובמבר 2026';
+  const p = periodsFromText(text);
+  assert.deepEqual(p.map((x) => [x.from, x.to, x.days, x.tzav8]), [
+    ['10/09/2026', '10/09/2026', 1, false],
+    ['20/12/2025', '15/01/2026', 27, true],
+    ['01/03/2024', '04/04/2024', 35, true],
+  ]);
+});

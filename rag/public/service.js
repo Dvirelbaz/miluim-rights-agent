@@ -19,7 +19,31 @@ export function parseDate(s) {
 // Fallback without AI: every line with two dates is a period (table rows, "X עד Y", reversed RTL
 // order alike); a 1–3 digit number on the same line is taken as its day count when it fits.
 const DATE_RE = /(?<![\d/.])(\d{1,2})[./-](\d{1,2})[./-]((?:20)?\d{2})(?![\d/.])/g;
+
+// The official 3010 PDF from the miluim site ("אישור על תקופות שירות מילואים פעיל"): its table
+// comes out of the PDF as one long line of rows –
+//   "תאריך תחילה תאריך סיום סה"כ ימים הערות אופן הקריאה לשמ"פ  22/12/2025 30/01/2026 40.0 --- חירום  …"
+// Each row is read exactly as printed: start, end, days (with the decimal: "1.0", "0.5"), notes and
+// the call-up type ("חירום" = צו 8, "---" = a regular call-up). Returns null for other documents.
+const OFFICIAL_ROW = /(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,3}(?:\.\d+)?)\s+(\S+(?:\s+\S+)??)\s+(חירום|---|[^\s\d][^\s]*)(?=\s|$)/g;
+export function periodsFromOfficial3010(text) {
+  const t = String(text).replace(/\s+/g, ' ');
+  const head = t.search(/תאריך תחילה\s+תאריך סיום\s+סה"?כ ימים/);
+  if (head < 0) return null;
+  const out = [];
+  for (const m of t.slice(head).matchAll(OFFICIAL_ROW)) {
+    let [from, to] = [m[1], m[2]].map((d) => d.split('/').map((x) => x.padStart(2, '0')).join('/'));
+    if (parseDate(from) === null || parseDate(to) === null) continue;
+    if (parseDate(from) > parseDate(to)) [from, to] = [to, from];
+    const days = Number(m[3]);
+    out.push({ from, to, days: days > 0 ? days : null, tzav8: m[5] === 'חירום' ? true : m[5] === '---' ? false : null, type: m[5] === '---' ? null : m[5] });
+  }
+  return out.length ? out : null;
+}
+
 export function periodsFromText(text) {
+  const official = periodsFromOfficial3010(text);
+  if (official) return official;
   const out = [];
   for (const line of String(text).split(/\n/)) {
     const dates = [...line.matchAll(DATE_RE)].map((m) => `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3].length === 2 ? `20${m[3]}` : m[3]}`)
@@ -30,7 +54,8 @@ export function periodsFromText(text) {
       if (parseDate(from) > parseDate(to)) [from, to] = [to, from];
       const span = Math.floor((parseDate(to) - parseDate(from)) / DAY) + 1;
       // a standalone small number that fits the span, e.g. "24" or "24 ימים"
-      const nums = line.replace(DATE_RE, ' ').match(/(?<![\d.])\d{1,3}(?![\d.])/g) || [];
+      // (a day count may be written "40.0")
+      const nums = line.replace(DATE_RE, ' ').match(/(?<![\d.])\d{1,3}(?:\.\d)?(?![\d.])/g) || [];
       const days = nums.map(Number).find((n) => n > 0 && n <= span + 1 && n >= span * 0.5) ?? null;
       out.push({ from, to, days, tzav8: /צו\s*8|סעיף\s*8|חירום/.test(line) ? true : null });
     }
