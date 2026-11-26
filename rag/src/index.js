@@ -39,7 +39,10 @@ const isAdmin = (request, env) => !!env.ADMIN_TOKEN && request.headers.get('auth
 // ───────── per-visitor daily limits ─────────
 // A new conversation id is free to make, so the free model quotas are also guarded per network
 // address. The address is never stored: only a salted hash (with the date) names the counter.
-const IP_LIMITS = { chat: 60, document: 10 };
+// Dvir, 26.11.2026: 5 form readings a day. Local testing may raise them (TEST_DOC_LIMIT in rag/.env),
+// but only when ALLOW_EVAL=1 – which production never has – so the live site always keeps these.
+const IP_LIMITS = { chat: 60, document: 5 };
+const limitFor = (env, kind) => (env.ALLOW_EVAL === '1' && kind === 'document' && Number(env.TEST_DOC_LIMIT) > 0 ? Number(env.TEST_DOC_LIMIT) : IP_LIMITS[kind]);
 
 export class IpLimiter extends DurableObject {
   async fetch(request) {
@@ -62,7 +65,7 @@ async function underIpLimit(request, env, kind) {
   const day = new Date().toISOString().slice(0, 10);
   const data = new TextEncoder().encode(`${env.ADMIN_TOKEN || 'miluim-rag'}|${ip}|${day}`);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const r = await env.LIMITER.get(env.LIMITER.idFromName(hash)).fetch('https://limiter/', { method: 'POST', body: JSON.stringify({ kind, max: IP_LIMITS[kind] }) });
+  const r = await env.LIMITER.get(env.LIMITER.idFromName(hash)).fetch('https://limiter/', { method: 'POST', body: JSON.stringify({ kind, max: limitFor(env, kind) }) });
   return (await r.json()).ok;
 }
 
