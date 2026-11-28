@@ -19,11 +19,26 @@ export function evaluateRight(right, p) {
   return { status: 'eligible', met: conds.map(([, l]) => l) };
 }
 
+// Facts that follow from a zero: no reserve days in 2026 → no streak in 2026; no war days → no
+// war streak. They are never asked.
+export function withDerived(p) {
+  const d = { ...p };
+  if (p.days2026 === 0 && (d.maxStreak2026 === undefined || d.maxStreak2026 === null)) d.maxStreak2026 = 0;
+  if (p.tzav8Days === 0 && (d.tzav8MaxStreak === undefined || d.tzav8MaxStreak === null)) d.tzav8MaxStreak = 0;
+  return d;
+}
+
+// No reserve service at all – not in 2026, not in the war (7.10.23–31.12.25), not in 2025:
+// none of the rights here applies, and the questionnaire can stop.
+export const noService = (p) => p.days2026 === 0 && p.tzav8Days === 0 && p.days2025 === 0;
+
 export function evaluate(p) {
   const out = { eligible: [], possible: [], not_eligible: [] };
+  const q = withDerived(p);
   for (const r of RIGHTS) {
-    const res = evaluateRight(r, p);
-    out[res.status].push({ right: r, ...res, amount: r.amount(p) });
+    if (noService(q)) { out.not_eligible.push({ right: r, status: 'not_eligible', reason: 'לא היו ימי מילואים', amount: r.amount(q) }); continue; }
+    const res = evaluateRight(r, q);
+    out[res.status].push({ right: r, ...res, amount: r.amount(q) });
   }
   return out;
 }
@@ -50,7 +65,9 @@ function relevant(field, p) {
 // Everything else is the optional extended check.
 // 8–10 questions (combatLegacy only after 30+ war days): the ones that decide most of the money,
 // including the 2025 payments and the Keren reimbursements.
-export const QUICK = ['days2026', 'tier', 'employment', 'partner', 'kidsUnder14', 'isStudent', 'tzav8Days', 'combatLegacy', 'days2025', 'expenses'];
+// The three service questions come first: with no reserve days at all the check ends right there.
+export const QUICK = ['days2026', 'tzav8Days', 'days2025', 'tier', 'employment', 'partner', 'kidsUnder14', 'isStudent', 'combatLegacy', 'expenses'];
+const GATES = ['days2026', 'tzav8Days', 'days2025'];
 
 // Picks the unanswered field that unlocks the most "possible" rights.
 export function nextField(p, phase = 'all') {
@@ -89,9 +106,12 @@ export function estimateValue(item) {
   return m ? Number(m[1].replace(/,/g, '')) : 0;
 }
 
-export function remainingFields(p, phase = 'all') {
+export function remainingFields(p0, phase = 'all') {
+  const p = withDerived(p0);
   const skipped = new Set(p._skipped || []);
   const res = evaluate(p);
+  // Nothing left that could apply (e.g. no reserve days at all): no more questions.
+  if (!res.possible.length && GATES.every((f) => p[f] !== undefined && p[f] !== null)) return [];
   const score = {};
   for (const r of res.possible) {
     for (const f of r.missing) score[f] = (score[f] || 0) + (r.right.kind === 'expense' ? 0.3 : 1);
@@ -103,7 +123,8 @@ export function remainingFields(p, phase = 'all') {
     const follow = Array.isArray(p.expenses)
       ? res.possible.filter((r) => r.right.kind === 'expense').flatMap((r) => r.missing).filter((f) => FIELDS[f] && !QUICK.includes(f))
       : [];
-    return [...QUICK.filter(open), ...new Set(follow.filter(open))];
+    const matters = (f) => GATES.includes(f) || score[f] > 0;
+    return [...QUICK.filter(open).filter(matters), ...new Set(follow.filter(open))];
   }
   const candidates = Object.keys(FIELDS)
     .filter(open)

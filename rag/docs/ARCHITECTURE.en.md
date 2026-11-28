@@ -89,7 +89,7 @@ rag/
 │        └─ sources.js  source URLs, submission links and hotlines
 ├─ pages/               the Pages project: forwards everything to the Worker
 ├─ scripts/             local tools: crawl, ingest, evaluation, ask from the terminal
-├─ test/                44 automated tests (node --test)
+├─ test/                46 automated tests (node --test)
 ├─ eval/                evaluation questions and reports (eval/private is never committed)
 ├─ schema.sql           D1 table definitions
 └─ wrangler.jsonc       Worker configuration and bindings
@@ -242,15 +242,16 @@ A message goes through these checks **in order**, and the first one that matches
 - **One question at a time**, with answer buttons **and** free text, or a question in the middle.
 - **The quick questionnaire: 10 questions.**
   1. Reserve days in 2026
-  2. Unit tier (מדרג)
-  3. Employment
-  4. Family status
-  5. Children under 14
-  6. Student
-  7. צו 8 days in the war
-  8. Role in the war (only after 30 or more war days)
-  9. Reserve days in 2025
+  2. צו 8 days in the war
+  3. Reserve days in 2025
+  4. Unit tier (מדרג)
+  5. Employment
+  6. Family status
+  7. Children under 14
+  8. Student
+  9. Role in the war (only after 30 or more war days)
   10. Expenses caused by reserve duty (multi-select, then "סיימתי לבחור", "done choosing")
+- **Edge cases:** with no reserve days at all (0 in 2026, 0 צו 8, 0 in 2025) the questionnaire stops after the first three questions, with an explanation and a "start over" button. A soldier in regular or career service (a button on the first question, or in words) is told that the rights here are for reservists. Only questions that can still change something are asked.
 - **Follow-up questions:** a selected expense adds the detail its refund depends on. For example, babysitter adds a question about the longest streak.
 - **The full questionnaire:** every remaining question that still unlocks rights, such as children under 18, the partner's work, a birth, a child with special needs and a command role.
 - **No duplicates:** the answer about the war role also answers "role in 2025" (`linkRoles`). Details already stated in the conversation, or read from the 3010, are not asked again.
@@ -272,7 +273,7 @@ A message goes through these checks **in order**, and the first one that matches
 | `know` | Rights worth knowing about (e.g. protection from dismissal). |
 
 - **A status per right:** טרם / בתהליך / בוצע (not yet / in progress / done). It is kept **only in the browser** (`localStorage`, key `rag-plan-status-v2`). Display order: to do (most urgent first), then in progress, then arrives automatically, then done.
-- **Download as PDF:** while the plan is open, a copy of it lives in `#plan-print`, in the normal page flow. The print stylesheet prints only that copy. That keeps the PDF whole and uncut, even on phones, where `window.print()` returns at once.
+- **Download as PDF:** the button opens a separate, plain page made for printing (`print.html`, `print.js`), which reads the plan and the statuses from the browser. It is white, with no backgrounds, shadows or floating panels, so it prints whole and clean on iPhone and Android too ("Save as PDF", or Share → "Save to Files").
 
 ---
 
@@ -353,7 +354,7 @@ All commands run from the `rag/` folder:
 
 | Task | Command |
 |---|---|
-| Tests | `npm test` (44 tests) |
+| Tests | `npm test` (46 tests) |
 | Local server | `npx wrangler dev --port 8788 --ip 127.0.0.1` (remote D1 and Vectorize) |
 | Deploy | `npx wrangler deploy` (in PowerShell: `npx.cmd`) |
 | New secret | `npx wrangler secret put <NAME>` |
@@ -369,6 +370,6 @@ All commands run from the `rag/` folder:
 
 - **Free quotas:** if they run out, the site says the models are busy and points to the 1111 hotline.
 - **Amounts:** some are estimates, such as cumulative counting with war days and role-based additions. The policy page contradicts itself on "from day 31" vs "from day 41", and the code uses day 31.
-- **PDF on phones:** checked at iPhone screen size in a separate Chrome, not yet on real devices.
+- **PDF on phones:** the print page was checked at iPhone screen size in a separate Chrome, not yet on real devices.
 - **3010 photo:** the "סה"כ ימים" (total days) line stays visible only when it sits right under the table. Otherwise the sum of the rows isn't checked against the form's printed total.
 - **Mobile support:** the whole interface is built for mobile, but most testing was done on a computer.

@@ -2,7 +2,7 @@
 // shown as a full-screen panel. Each right to claim has one status – טרם / בתהליך / בוצע – kept in
 // this browser only (localStorage, own keys: nothing else on the site is touched). The order follows
 // the status: still to do (most urgent first), in progress, what arrives by itself, and done last.
-// Download = the browser's "save as PDF" print dialog.
+// Download = a separate plain page for printing / saving as PDF (print.html, print.js).
 
 const PLAN_KEY = 'rag-plan';
 const STATUS_KEY = 'rag-plan-status-v2';
@@ -101,7 +101,6 @@ function ensureDialog() {
     </div>
     <div class="plan-body"></div>`;
   document.body.append(dialog);
-  dialog.addEventListener('close', printCopy);
   dialog.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'close' || e.target === dialog) dialog.close();
@@ -121,17 +120,6 @@ function refresh() {
   const y = body.scrollTop;
   body.innerHTML = bodyHtml();
   body.scrollTop = y;
-  printCopy();
-}
-
-// What gets printed / saved as PDF: a copy of the plan in the normal page flow (#plan-print),
-// kept up to date while the plan is open. The panel itself has a fixed height and sits above the
-// page, so printing it directly cuts it after one page – and on phones window.print() returns at
-// once, so nothing may depend on timing.
-function printCopy() {
-  let el = document.getElementById('plan-print');
-  if (!el) { el = document.createElement('div'); el.id = 'plan-print'; el.dir = 'rtl'; document.body.append(el); }
-  el.innerHTML = dialog?.open ? `<h1>📋 תכנית העבודה שלי</h1>${bodyHtml()}` : '';
 }
 
 export function openPlan() {
@@ -140,11 +128,12 @@ export function openPlan() {
   refresh();
   if (!dialog.open) dialog.showModal();
   dialog.querySelector('.plan-body').scrollTop = 0;
-  printCopy();
 }
 
-// "Save as PDF" in the browser's print dialog: the print stylesheet shows only the plan.
+// "⬇️ הורדה כ-PDF"
 function printPlan() {
-  printCopy();
-  window.print();
+  // A separate plain page made for printing (print.html): it reads the plan from this browser.
+  // Printing the chat page itself was heavy and broke on iPhone.
+  const w = window.open('/print.html', '_blank');
+  if (!w) window.location.href = '/print.html';
 }

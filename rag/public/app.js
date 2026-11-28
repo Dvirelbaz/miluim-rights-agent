@@ -74,10 +74,19 @@ function render(text, sources) {
   return out.join('');
 }
 
+// Scrolls so the newest message sits just above the bottom bar (scroll-padding keeps it clear).
+function showLatest() {
+  // the bar may just have grown (new answer buttons): measure it before scrolling
+  const dockEl = document.querySelector('.dock');
+  if (dockEl) document.documentElement.style.setProperty('--dock-h', `${dockEl.offsetHeight}px`);
+  const last = log.lastElementChild;
+  if (last) last.scrollIntoView({ block: 'end', behavior: 'smooth' });
+}
+
 function addMsg(who, html) {
   const el = document.createElement('div');
   el.className = `msg ${who}`;
-  el.innerHTML = `<div class="bubble">${html}</div>`;
+  el.innerHTML = `<div class="bubble">${html}</div>${who === 'bot' ? '<span class="avatar" aria-hidden="true"></span>' : ''}`;
   log.append(el);
   el.scrollIntoView({ block: 'end', behavior: 'smooth' });
   return el.querySelector('.bubble');
@@ -104,7 +113,7 @@ const ERRORS = {
   cut: 'התשובה נקטעה באמצע. אפשר לשלוח שוב את ההודעה.',
 };
 
-function setBusy(on, text = 'חושבת…') {
+function setBusy(on, text = 'דיסקית מקלידה…') {
   statusEl.hidden = !on;
   statusText.textContent = text;
   sendBtn.hidden = on;
@@ -127,6 +136,7 @@ function setChips(options = []) {
       if (controller) return;
       if (o.kind === 'upload') { $('#file').click(); return; }
       if (o.kind === 'plan') { openPlan(); return; }
+      if (o.kind === 'restart') { $('#reset').click(); return; }
       if (o.kind === 'toggle') {
         if (picked.has(o.toggle)) picked.delete(o.toggle); else picked.set(o.toggle, o.label);
         b.setAttribute('aria-pressed', String(picked.has(o.toggle)));
@@ -142,7 +152,8 @@ function setChips(options = []) {
     return b;
   }));
   suggest.hidden = !options.length;
-  if (options.length) suggest.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  // the buttons live in the bottom bar – always in view; keep the latest message visible above them
+  requestAnimationFrame(showLatest);
 }
 
 // An interview question: "שאלה 2 מתוך 7", what was understood from the last answer, the question.
@@ -216,13 +227,13 @@ async function ask(message, answer) {
           target.parentElement.classList.add('question');
           target.innerHTML = questionHtml(ev);
           setChips(ev.options);
-          input.placeholder = ev.multi ? 'אפשר לסמן כמה תשובות ואז "סיימתי לבחור", או לכתוב במילים שלך…' : 'אפשר ללחוץ על תשובה, לכתוב במילים שלך, או לשאול שאלה…';
+          input.placeholder = ev.multi ? 'מסמנים כמה ולוחצים "סיימתי לבחור"…' : 'לבחור תשובה או לכתוב…';
         } else if (ev.type === 'plan') {
           savePlan(ev.plan);
           if (ev.open) openAfter = true;
         } else if (ev.type === 'options') {
           setChips(ev.options);
-          input.placeholder = 'שאלה על זכויות במילואים…';
+          input.placeholder = 'כתבו לי…';
         } else if (ev.type === 'error') {
           throw Object.assign(new Error(ev.code), { code: ev.code });
         }
@@ -238,7 +249,7 @@ async function ask(message, answer) {
   } finally {
     controller = null;
     setBusy(false);
-    input.focus();
+    if (!matchMedia('(pointer: coarse)').matches) input.focus(); // on a phone: no keyboard popping up over the answer buttons
   }
 }
 
@@ -362,7 +373,7 @@ async function upload(file) {
 // ───────── wiring ─────────
 function autosize() {
   input.style.height = 'auto';
-  input.style.height = `${Math.min(160, input.scrollHeight)}px`;
+  if (input.value) input.style.height = `${Math.min(160, input.scrollHeight)}px`;
 }
 input.addEventListener('input', autosize);
 input.addEventListener('keydown', (e) => {
@@ -431,3 +442,14 @@ const showPlanBtn = () => { planBtn.hidden = !hasPlan(); };
 planBtn.addEventListener('click', openPlan);
 document.addEventListener('plan-ready', showPlanBtn);
 showPlanBtn();
+
+// The "⋯" menu closes after a choice, and when tapping elsewhere.
+document.querySelectorAll('.menu-list button').forEach((b) => b.addEventListener('click', () => { b.closest('details').open = false; }));
+document.addEventListener('click', (e) => { const m = document.querySelector('.menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
+
+// The bottom bar (answer buttons + composer) floats over the conversation: its height is kept in
+// --dock-h so scrolling to a message stops above it, never behind it.
+const dock = document.querySelector('.dock');
+const setDockH = () => document.documentElement.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
+new ResizeObserver(setDockH).observe(dock);
+setDockH();

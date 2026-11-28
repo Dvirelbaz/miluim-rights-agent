@@ -22,6 +22,14 @@ const CAPABILITIES = [
   '- **שאלות חופשיות:** תגמולים, מענקים, קרן הסיוע, סטודנטים, עבודה ומועדים – כל תשובה עם קישור למקור הרשמי.',
 ].join('\n');
 
+const REGULAR_RE = /(?:^|\s|ב)(?:שירות סדיר|סדיר(?:ה)?$|חייל(?:ת)? סדיר(?:ה)?|בסדיר|שירות קבע|בקבע|משרת(?:ת)? קבע|איש(?:ת)? קבע|אני חייל(?:ת)?$)/;
+const REGULAR_TEXT = [
+  '**הזכויות כאן הן למשרתי ומשרתות מילואים** – תגמולים, מענקים וקרן הסיוע מגיעים על ימי מילואים, ולא על שירות סדיר או קבע.',
+  '',
+  'לזכויות בשירות סדיר או קבע כדאי לפנות לקצין/ת הת"ש ביחידה, או לחפש באתר "כל זכות".',
+  'אם את/ה עושה גם ימי מילואים – אפשר לבדוק כאן מה מגיע עליהם 👇',
+].join('\n');
+
 export async function converse({ env, state, message, answer, emit, chainSpec }) {
   const q = redactPII(String(message || '').slice(0, 1500));
   state.history ||= [];
@@ -30,6 +38,16 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     state.history.push({ role: 'user', content: q }, { role: 'assistant', content: assistantText });
     state.history = state.history.slice(-8);
   };
+
+  // A soldier in regular or career service: the rights here are for reservists – say so plainly
+  // and end the check, instead of asking questions that don't apply.
+  if (REGULAR_RE.test(q) && !/מילואים/.test(q)) {
+    if (state.interview) state.interview = { ...state.interview, pending: null };
+    remember(REGULAR_TEXT);
+    emit({ type: 'final', text: REGULAR_TEXT, sources: [] });
+    emit({ type: 'options', options: [{ label: 'אני עושה גם מילואים – לבדיקה', message: 'בדיקת זכאות מהירה', kind: 'main' }] });
+    return;
+  }
 
   // Asks the next question, or – when there is none left – writes the summary.
   const proceed = async (ackText) => {
@@ -46,11 +64,17 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     // Built by code from the eligibility engine: exact amounts and dates, one line per right,
     // grouped by what to do – and the work plan that goes with it.
     const text = buildSummary(state);
-    remember(text.replace(/[d+]/g, '').slice(0, 1200));
+    remember(text.slice(0, 1200));
     emit({ type: 'final', text, sources: [] });
+    const plan = buildPlan(state);
+    if (!plan.actions.length && !plan.automatic.length) {
+      // Nothing applies (e.g. no reserve days at all): no plan – a way to correct the answers.
+      emit({ type: 'options', options: [{ label: '🔄 לתקן תשובות ולהתחיל מחדש', kind: 'restart' }, { label: 'מה מגיע אחרי שאקרא למילואים?', kind: 'q' }] });
+      return;
+    }
     // After the full questionnaire the plan opens by itself (after a countdown on the page); after
     // the quick one the person chooses: the plan, or more questions.
-    emit({ type: 'plan', plan: buildPlan(state), open: state.interview.phase === 'all' });
+    emit({ type: 'plan', plan, open: state.interview.phase === 'all' });
     emit({ type: 'options', options: afterSummaryOptions(state) });
   };
 

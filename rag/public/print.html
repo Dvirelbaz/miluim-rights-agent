@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>תכנית העבודה שלי – דיסקית</title>
+  <meta name="robots" content="noindex">
+  <style>
+    /* A plain page made for printing / saving as PDF – on phones too: white, no backgrounds,
+       shadows or fixed layers, system fonts (nothing to wait for). */
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: #fff; color: #111; font: 15px/1.55 -apple-system, "Segoe UI", Arial, sans-serif; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .bar button, .bar a { font: inherit; font-weight: 600; border: 1.5px solid #2f5d3a; border-radius: 999px; padding: 9px 16px; background: #2f5d3a; color: #fff; text-decoration: none; cursor: pointer; }
+    .bar a { background: #fff; color: #2f5d3a; }
+    .hint { color: #555; font-size: 13px; margin: 0 0 14px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .meta { color: #555; font-size: 13px; margin: 0 0 4px; }
+    .total { font-size: 15px; margin: 6px 0 0; }
+    h2 { font-size: 17px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #ddd; break-after: avoid; }
+    .item { border: 1px solid #ccc; border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; break-inside: avoid; }
+    .item h3 { font-size: 15.5px; margin: 0; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+    .st { font-size: 12px; font-weight: 600; border: 1px solid #999; border-radius: 99px; padding: 1px 9px; white-space: nowrap; }
+    .line { margin: 4px 0; font-size: 14px; }
+    .form { margin: 6px 0; font-size: 13.5px; overflow-wrap: anywhere; }
+    .cols h4 { font-size: 13.5px; margin: 8px 0 2px; }
+    ol, ul { margin: 2px 0; padding-inline-start: 20px; font-size: 14px; }
+    li { margin: 2px 0; overflow-wrap: anywhere; }
+    .src { color: #555; font-size: 12px; margin: 6px 0 0; overflow-wrap: anywhere; }
+    .auto li { margin-bottom: 6px; }
+    .foot { color: #666; font-size: 12px; margin-top: 20px; }
+    .empty { padding: 20px; border: 1px dashed #bbb; border-radius: 8px; text-align: center; }
+    a { color: inherit; }
+    @media print {
+      @page { size: A4; margin: 14mm 12mm; }
+      body { padding: 0; font-size: 12pt; }
+      .bar, .hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button type="button" id="print">⬇️ שמירה כ-PDF / הדפסה</button>
+    <a href="/">חזרה לצ'אט</a>
+  </div>
+  <p class="hint">בטלפון: אחרי הלחיצה בוחרים "שמירה כ-PDF", או משתפים ← "שמירה בקבצים".</p>
+  <main id="plan"></main>
+  <script type="module" src="/print.js"></script>
+</body>
+</html>

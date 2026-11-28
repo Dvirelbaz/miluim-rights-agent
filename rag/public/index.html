@@ -3,34 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>דיסקית – סוכן זכויות</title>
-  <meta name="description" content="סוכן AI לזכויות משרתי ומשרתות מילואים: עונה מהמקורות הרשמיים עם קישור לכל טענה, בודק זכאות וקורא טופס 3010.">
-  <meta name="theme-color" content="#5b3fe0">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 12a8 8 0 0 1 8-8h28a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H30l-12 12v-12h0a8 8 0 0 1-8-8z' fill='%2314b8a6'/%3E%3Cpath d='M22 25l7 7 14-14' stroke='%23fff' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>דיסקית – הזכויות שלך במילואים</title>
+  <meta name="description" content="דיסקית עוזרת למשרתי ומשרתות מילואים לגלות מה מגיע להם: שאלון קצר, תכנית עבודה עם מסמכים ומועדים, ותשובות מהמקורות הרשמיים עם קישור לכל טענה.">
+  <meta name="theme-color" content="#2f5d3a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f5d3a'/%3E%3Crect x='19' y='11' width='26' height='44' rx='10' fill='%23f4efe3'/%3E%3Ccircle cx='32' cy='19' r='3' fill='%232f5d3a'/%3E%3Cpath d='M25 30h14M25 37h14M25 44h9' stroke='%23e2601f' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Secular+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="app-head">
-    <div class="bg-pattern" aria-hidden="true"></div>
     <div class="wrap head-inner">
       <div class="brand">
+        <!-- the dog tag (דיסקית) on its chain -->
         <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
-          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".5" stop-color="#14b8a6"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs>
-          <path d="M8 13a9 9 0 0 1 9-9h30a9 9 0 0 1 9 9v25a9 9 0 0 1-9 9H30L17 59V47h0a9 9 0 0 1-9-9z" fill="url(#lg)"/>
-          <path d="M21 25l8 8 15-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M32 3c-6 0-10 3-11 8" stroke="#f4efe3" stroke-width="2" fill="none" stroke-dasharray="2 3" stroke-linecap="round"/>
+          <rect x="17" y="9" width="30" height="48" rx="12" fill="#f4efe3" transform="rotate(-8 32 33)"/>
+          <g transform="rotate(-8 32 33)">
+            <circle cx="32" cy="17" r="3.2" fill="#2f5d3a"/>
+            <path d="M24 29h16M24 36.5h16M24 44h10" stroke="#e2601f" stroke-width="3.4" stroke-linecap="round"/>
+          </g>
         </svg>
         <div>
-          <span class="brand-name">דיסקית <span class="beta">סוכן AI · ניסיוני</span></span>
-          <span class="brand-sub">עונה מהמקורות הרשמיים, עם קישור לכל טענה</span>
+          <span class="brand-name">דיסקית <span class="beta">בטא</span></span>
+          <span class="brand-sub">הזכויות שלך במילואים – בשיחה אחת</span>
         </div>
       </div>
       <div class="head-actions">
-      <button class="btn sm ghost-light" id="plan-open" type="button" hidden>📋 התכנית שלי</button>
-      <button class="btn sm ghost-light" id="reset" type="button" title="מתחילים שיחה חדשה ומוחקים את הנוכחית">שיחה חדשה</button>
-      <button class="btn sm ghost-light" id="wipe" type="button" title="מוחקים את כל מה שנשמר עליך באתר ומתחילים מאפס">🗑️ איפוס נתונים</button>
+        <button class="btn sm ghost-light" id="plan-open" type="button" hidden>📋<span class="label"> התכנית שלי</span></button>
+        <details class="menu">
+          <summary aria-label="עוד">⋯</summary>
+          <div class="menu-list">
+            <button id="reset" type="button">💬 שיחה חדשה</button>
+            <button id="wipe" type="button" class="danger-text">🗑️ איפוס נתונים</button>
+          </div>
+        </details>
       </div>
     </div>
   </header>
@@ -39,30 +47,34 @@
     <section id="log" class="log" aria-live="polite">
       <div class="msg bot intro">
         <div class="bubble">
-          <p><b>היי, אני דיסקית.</b> אפשר לשאול אותי כל שאלה על זכויות במילואים: תגמולים, מענקים, קרן הסיוע, סטודנטים, עבודה ומועדים.</p>
-          <p><b>רוצה לדעת מה מגיע לך?</b> לוחצים על "בדיקת זכאות", עונים על כמה שאלות קצרות, ומקבלים רשימה מסודרת עם הסכומים והתאריכים.</p>
-          <p>📎 <b>יש לך טופס 3010</b> (אישור שירות מילואים)? אפשר לצרף אותו בכפתור 📎 למטה. אקרא ממנו את ימי השירות, וכך יהיו פחות שאלות.</p>
-          <p>🔒 <b>אין ממה לחשוש:</b> הטופס נקרא רק אחרי שהפרטים האישיים – שם, ת"ז ומספר אישי – מושחרים, וההשחרה קורית במחשב שלך. הפרטים האלה לא נשלחים לשום מקום: מ-PDF של אתר המילואים נשלחים רק התאריכים והימים, ובצילום נשלחת רק טבלת הסבבים – ורואים אותה לפני השליחה.</p>
-          <p>כל עובדה מגיעה ממקורות רשמיים (ביטוח לאומי, כל זכות, אתר המילואים), עם קישור למקור. סכומים אישיים מחושבים בקוד לפי הכללים, לא על ידי ה-AI.</p>
-          <p class="muted">🔒 אין צורך בתעודת זהות או טלפון – ואם נשלחו, אני מסתירה אותם לפני שהשאלה ממשיכה.</p>
+          <p><b>היי, אני דיסקית 👋</b> אני כאן כדי שלא תפספס/י אף שקל שמגיע לך על המילואים.</p>
+          <p>עונים על כמה שאלות קצרות, ומקבלים <b>תכנית עבודה</b>: מה להגיש, אילו מסמכים ועד מתי. אפשר גם פשוט לשאול אותי.</p>
+          <p>📎 <b>יש לך טופס 3010?</b> מצרפים ב-📎 למטה וחוסכים שאלות. <b>אין ממה לחשוש</b> – הפרטים האישיים (שם, ת"ז, מספר אישי) מושחרים במחשב שלך לפני הקריאה.</p>
+          <details>
+            <summary>🔒 איך אני עובדת ושומרת על הפרטים שלך</summary>
+            <p>מ-PDF של אתר המילואים נשלחים רק התאריכים והימים. מצילום נשלחת רק טבלת הסבבים, אחרי השחרה – ורואים אותה לפני השליחה.</p>
+            <p>כל עובדה מגיעה ממקורות רשמיים (ביטוח לאומי, כל זכות, אתר המילואים) עם קישור. הסכומים מחושבים בקוד לפי הכללים, לא מנוחשים.</p>
+            <p>אין צורך בת"ז או בטלפון – ואם נשלחו, אני מסתירה אותם. השיחה נמחקת אחרי יום, ואפשר למחוק הכול מיד בתפריט ⋯.</p>
+          </details>
         </div>
+        <span class="avatar" aria-hidden="true"></span>
       </div>
     </section>
 
-    <div id="suggest" class="suggest" hidden></div>
-
-    <div id="status" class="status" hidden><span class="dots"><i></i><i></i><i></i></span><span id="status-text">חושבת…</span></div>
-
-    <form id="form" class="composer" autocomplete="off">
-      <label class="attach" title="העלאת טופס 3010 (צילום / PDF) – הפרטים האישיים מושחרים במחשב שלך לפני כל שליחה">
-        <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
-        <span aria-hidden="true">📎</span><span class="sr">העלאת טופס 3010</span>
-      </label>
-      <textarea id="input" rows="1" maxlength="1500" placeholder="שאלה על זכויות במילואים…" aria-label="שאלה"></textarea>
-      <button id="send" class="btn primary" type="submit">שליחה</button>
-      <button id="stop" class="btn ghost" type="button" hidden>עצירה</button>
-    </form>
-    <p class="foot muted">המידע אינו ייעוץ משפטי. בירור רשמי: מוקד המילואים 1111 שלוחה 4 · וואטסאפ קרן הסיוע 052-3964584. השיחה נמחקת אוטומטית אחרי יום, ואפשר למחוק הכול בכל רגע ב"איפוס נתונים".</p>
+    <div class="dock">
+      <div id="suggest" class="suggest" hidden></div>
+      <div id="status" class="status" hidden><span class="dots"><i></i><i></i><i></i></span><span id="status-text">דיסקית מקלידה…</span></div>
+      <form id="form" class="composer" autocomplete="off">
+        <label class="attach" title="העלאת טופס 3010 (צילום / PDF) – הפרטים האישיים מושחרים במחשב שלך לפני כל שליחה">
+          <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
+          <span aria-hidden="true">📎</span><span class="sr">העלאת טופס 3010</span>
+        </label>
+        <textarea id="input" rows="1" maxlength="1500" placeholder="כתבו לי…" aria-label="הודעה לדיסקית"></textarea>
+        <button id="send" class="btn" type="submit">שליחה</button>
+        <button id="stop" class="btn ghost" type="button" hidden>עצירה</button>
+      </form>
+      <p class="foot muted">לא ייעוץ משפטי · בירור רשמי: מוקד המילואים 1111 שלוחה 4 · וואטסאפ קרן הסיוע 052-3964584</p>
+    </div>
   </main>
 
   <script type="module" src="/app.js"></script>

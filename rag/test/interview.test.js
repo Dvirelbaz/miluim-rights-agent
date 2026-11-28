@@ -22,11 +22,17 @@ test('quick check asks the classic questions in order, one at a time, with answe
   const r = applyAnswer(s, '45', { field: 'days2026', value: 45 });
   assert.equal(r.kind, 'value');
   assert.equal(s.profile.days2026, 45);
+  // the three service questions first: 2026, war (צו 8), 2025
   const q2 = nextQuestion(s, { ackText: r.ack });
-  assert.equal(q2.field, 'tier');
+  assert.equal(q2.field, 'tzav8Days');
   assert.match(q2.kicker, /שאלה 2 מתוך/);
   assert.match(q2.ack, /45 ימים/);
-  assert.ok(q2.options.some((o) => /גדוד לוחם/.test(o.label) && o.answer.value === 'A+'));
+  applyAnswer(s, '0', { field: 'tzav8Days', value: 0 });
+  assert.equal(nextQuestion(s).field, 'days2025');
+  applyAnswer(s, '20', { field: 'days2025', value: 20 });
+  const q4 = nextQuestion(s);
+  assert.equal(q4.field, 'tier');
+  assert.ok(q4.options.some((o) => /גדוד לוחם/.test(o.label) && o.answer.value === 'A+'));
 });
 
 test('free-text answers, "לא יודע" and questions mid-way', () => {
@@ -35,6 +41,10 @@ test('free-text answers, "לא יודע" and questions mid-way', () => {
   nextQuestion(s);
   assert.equal(applyAnswer(s, 'בערך 40').kind, 'value');
   assert.equal(s.profile.days2026, 40);
+  nextQuestion(s); // tzav8Days
+  assert.equal(applyAnswer(s, '0').kind, 'value');
+  nextQuestion(s); // days2025
+  assert.equal(applyAnswer(s, '10').kind, 'value');
   nextQuestion(s); // tier
   assert.equal(applyAnswer(s, 'מה זה מדרג?').kind, 'question');
   assert.equal(s.interview.pending, 'tier', 'still waiting for the tier');
@@ -90,4 +100,24 @@ test('official 3010 PDF text (one long line): every row read exactly as printed'
     ['20/12/2025', '15/01/2026', 27, true],
     ['01/03/2024', '04/04/2024', 35, true],
   ]);
+});
+
+test('no reserve days at all (2026, war, 2025): the check ends after the three service questions', async () => {
+  const { buildSummary, buildPlan } = await import('../src/plan.js');
+  const s = fresh();
+  startInterview(s);
+  for (const f of ['days2026', 'tzav8Days', 'days2025']) {
+    assert.equal(nextQuestion(s).field, f);
+    applyAnswer(s, '0', { field: f, value: 0 });
+  }
+  assert.equal(nextQuestion(s), null);
+  assert.match(buildSummary(s), /לא היו לך ימי מילואים/);
+  const plan = buildPlan(s);
+  assert.equal(plan.actions.length + plan.automatic.length, 0);
+});
+
+test('the first question offers "regular / career service"', () => {
+  const s = fresh();
+  startInterview(s);
+  assert.ok(nextQuestion(s).options.some((o) => /סדיר/.test(o.label)));
 });

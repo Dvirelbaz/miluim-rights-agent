@@ -17,7 +17,7 @@ export const AFFIRM = /^(?:כן|כן כן|בטח|בטח שכן|יאללה|יאל
 export const SELF_SERVICE = /(?:עשיתי|שירתתי|הייתי)[^?]{0,40}(?:מילואים|ימים|צו 8|שמ"פ)|אני (?:מילואימניק|מילואימניקית|משרת(?:ת)? מילואים|במילואים)/;
 
 const NUMBER_CHIPS = {
-  days2026: [10, 20, 30, 45, 60, 90], maxStreak2026: [7, 10, 14, 21, 30], tzav8Days: [0, 30, 60, 120, 240],
+  days2026: [0, 10, 20, 30, 45, 60, 90], maxStreak2026: [7, 10, 14, 21, 30], tzav8Days: [0, 30, 60, 120, 240],
   days2025: [0, 10, 20, 30, 60, 90], kidsUnder14: [0, 1, 2, 3, 4], kidsUnder18: [0, 1, 2, 3, 4], studentDays: [10, 21, 50, 80], tzav8MaxStreak: [14, 21, 30, 45, 60],
 };
 // Questions people ask mid-interview; the agent answers them from the sources and comes back.
@@ -65,6 +65,8 @@ function options(field) {
   else if (def.type === 'multi') items = [...def.options.map((o) => ({ label: OPTION_LABELS[o], toggle: o, kind: 'toggle' })), { label: '✓ סיימתי לבחור', kind: 'confirm', field }, send('לא היו הוצאות', [])];
   if (!def.options?.includes('unknown')) items.push({ label: 'לא יודע/ת', answer: { field, skip: true }, kind: 'skip' });
   for (const q of HELP[field] || []) items.push({ label: q, kind: 'q' });
+  // The first question also catches soldiers in regular / career service.
+  if (field === 'days2026') items.push({ label: 'אני בשירות סדיר / קבע', message: 'אני בשירות סדיר', kind: 'skip' });
   return items;
 }
 

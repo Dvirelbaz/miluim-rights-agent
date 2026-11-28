@@ -2,7 +2,7 @@
 // eligibility engine (src/core/engine.js) – one line per right, every date once, grouped by what
 // the person has to do, the most urgent first. No model writes these: amounts and dates must be exact.
 
-import { evaluate, remainingFields } from './core/engine.js';
+import { evaluate, remainingFields, noService } from './core/engine.js';
 import { TIER_LABEL, OPTION_LABELS } from './core/kb/fields.js';
 import { CONTACTS, LINKS } from './core/kb/sources.js';
 import { formFields } from './core/kb/forms.js';
@@ -90,6 +90,15 @@ export function buildSummary(state) {
   const auto = items.filter((i) => i.kind === 'auto');
   const paid = items.filter((i) => i.kind === 'paid');
   const future = [...apply, ...auto].reduce((sum, i) => sum + i.value, 0);
+  // Nothing applies: say why, without a plan.
+  if (!apply.length && !auto.length && !paid.length) {
+    if (noService(p)) {
+      return ['**סיימנו ✓** לפי מה שסיפרת, לא היו לך ימי מילואים ב-2026, בצו 8 במלחמה (מ-7.10.23) או ב-2025 – ולכן הזכויות כאן לא חלות עליך כרגע.',
+        '', 'טעיתי באחת התשובות? אפשר לתקן ולהתחיל מחדש. ואם תיקרא/י למילואים – אני כאן 💪'].join('\n');
+    }
+    return [`**סיימנו ✓** לפי מה שסיפרת (${profileLine(p)}), לא מצאתי כרגע זכויות כספיות שמגיעות לך.`,
+      '', 'אפשר לתקן תשובה ולהתחיל מחדש, או לשאול אותי על זכות מסוימת.'].join('\n');
+  }
   const full = state.interview?.phase === 'all';
   const out = [`**סיימנו את ${full ? 'השאלון המלא' : 'השאלון המקוצר'} ✓** לפי מה שסיפרת: ${profileLine(p)}`, ''];
   const parts = [];
