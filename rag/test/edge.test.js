@@ -70,6 +70,26 @@ test('going back after a 3010 undoes the numbers the form filled', async () => {
   assert.equal(s.profile.days2026, undefined);
 });
 
+test('quick check: the follow-ups on the expenses are counted, the number never repeats or runs past the total', async () => {
+  const { applyAnswer } = await import('../src/interview.js');
+  const s = { profile: { days2026: 40, tzav8Days: 100, days2025: 40, tier: 'A', employment: 'employee', partner: 'married', kidsUnder14: 2, isStudent: true, combatLegacy: 'combat' }, history: [] };
+  startInterview(s);
+  s.interview.asked = Object.keys(s.profile);
+  s.interview.steps = Object.keys(s.profile).map((f) => [f]);
+  const seen = [];
+  let q = nextQuestion(s);
+  while (q) {
+    const [, n, of] = /שאלה (\d+) מתוך (\d+)/.exec(q.kicker).map(Number);
+    seen.push([q.field, n, of]);
+    assert.ok(n <= of, q.kicker);
+    applyAnswer(s, '', q.field === 'expenses' ? { field: 'expenses', value: ['babysitter', 'camps', 'tutoring'] } : { field: q.field, skip: true });
+    q = nextQuestion(s);
+  }
+  assert.equal(seen[0][0], 'expenses');
+  assert.deepEqual(seen.map((x) => x[1]), [10, 11, 12, 13], JSON.stringify(seen));
+  assert.equal(seen.at(-1)[2], 13);
+});
+
 test('the links given out: the tax refund page and the Keren regulations point at pages that exist', () => {
   assert.equal(LINKS.taxPersonal, 'https://www.gov.il/he/service/itc135');
   assert.ok(SOURCES.takanon2026.url.startsWith('https://www.miluim.idf.il/api/v1/Media/'));

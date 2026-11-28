@@ -89,7 +89,14 @@ function options(field) {
 
 export function countQuestions(state) {
   const phase = state.interview?.phase || 'quick';
-  const asked = (state.interview?.asked || []).filter((f) => phase !== 'quick' || QUICK.includes(f)).length;
+  // In the quick check: its own questions, plus the follow-ups on the expenses picked (e.g. the
+  // longest call-up for a babysitter), which come after the expenses question.
+  const steps = state.interview?.steps || [];
+  const ei = steps.findIndex((s) => s.includes('expenses'));
+  const follow = ei < 0 ? [] : [...new Set(steps.slice(ei + 1).flat().filter((f) => !QUICK.includes(f)))];
+  const asked = phase === 'quick'
+    ? (state.interview?.asked || []).filter((f) => QUICK.includes(f)).length + follow.length
+    : (state.interview?.asked || []).length;
   // The question about the war role comes only after 30+ war days: count it while that's still
   // unknown, so the total doesn't jump up in the middle.
   const p = state.profile;
@@ -108,7 +115,7 @@ export function nextQuestion(state, { ackText } = {}) {
   return {
     type: 'question',
     field,
-    kicker: phase === 'quick' ? `בדיקת זכאות · שאלה ${asked + 1} מתוך ${total}` : `שאלון מלא · שאלה ${asked + 1} (נשארו עוד ${total - asked})`,
+    kicker: phase === 'quick' ? `${QUICK.includes(field) ? 'בדיקת זכאות' : 'שאלת המשך על ההוצאות'} · שאלה ${asked + 1} מתוך ${total}` : `שאלון מלא · שאלה ${asked + 1} (נשארו עוד ${total - asked})`,
     ack: ackText || '',
     text: def.short || def.question,
     hint: def.hint || '',

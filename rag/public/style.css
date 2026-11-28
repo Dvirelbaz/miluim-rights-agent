@@ -173,6 +173,7 @@ sup.cite a:hover { color: var(--brand-2); text-decoration: underline; }
 .qprog { display: flex; gap: 3px; margin: 2px 0 8px; }
 .qprog i { flex: 1; height: 5px; border-radius: 9px; background: var(--line); }
 .qprog i.on { background: var(--cta-bg); }
+.qprog i.now { background: linear-gradient(to left, #e09048 50%, var(--line) 50%); }
 .bubble .kicker { font-size: 12.5px; font-weight: 600; color: var(--brand-2); margin-bottom: 2px; }
 .bubble .ack { font-size: 13.5px; color: var(--teal); margin-bottom: 4px; }
 .bubble .q { font-family: var(--display); font-size: 19px; line-height: 1.35; margin: 2px 0 4px; }

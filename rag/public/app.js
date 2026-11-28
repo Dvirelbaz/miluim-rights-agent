@@ -169,9 +169,10 @@ function setChips(options = []) {
 
 // An interview question: "שאלה 2 מתוך 7", what was understood from the last answer, the question.
 function questionHtml(ev) {
-  // "שאלה 3 מתוך 10" → a segmented progress bar under the title
+  // "שאלה 3 מתוך 10" → a segmented progress bar under the title: the answered questions full, the
+  // current one half – so the bar is full only when everything is answered, never on a question.
   const m = /שאלה (\d+) מתוך (\d+)/.exec(ev.kicker || '');
-  const bar = m ? `<div class="qprog" aria-hidden="true">${Array.from({ length: Number(m[2]) }, (_, i) => `<i class="${i < Number(m[1]) ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  const bar = m ? `<div class="qprog" aria-hidden="true">${Array.from({ length: Number(m[2]) }, (_, i) => `<i class="${i < Number(m[1]) - 1 ? 'on' : i === Number(m[1]) - 1 ? 'now' : ''}"></i>`).join('')}</div>` : '';
   return `<p class="kicker">${esc(ev.kicker)}</p>${bar}${ev.ack ? `<p class="ack">✓ ${esc(ev.ack)}</p>` : ''}<p class="q">${esc(ev.text)}</p>${ev.hint ? `<p class="muted">${esc(ev.hint)}</p>` : ''}`;
 }
 
