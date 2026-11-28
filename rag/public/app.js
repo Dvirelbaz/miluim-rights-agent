@@ -1,6 +1,6 @@
 // Chat page for the RAG agent: streams the answer (SSE), shows tool progress, renders [n]
 // citations as links with source chips, and reads form 3010 (redacted in the browser first).
-import { extractText } from './docs.js';
+import { extractText, pdfPageImage } from './docs.js';
 import { periodsFromText } from './service.js';
 import { savePlan, openPlan, hasPlan } from './plan-view.js';
 
@@ -75,7 +75,12 @@ function render(text, sources) {
 }
 
 // Scrolls so the newest message sits just above the bottom bar (scroll-padding keeps it clear).
+// Before the conversation starts the button bar simply follows the opening message (no overlap on
+// small screens); once there is a conversation it stays fixed at the bottom.
+function markFresh() { document.body.classList.toggle('fresh', log.children.length <= 1); }
+
 function showLatest() {
+  markFresh();
   // the bar may just have grown (new answer buttons): measure it before scrolling
   const dockEl = document.querySelector('.dock');
   if (dockEl) document.documentElement.style.setProperty('--dock-h', `${dockEl.offsetHeight}px`);
@@ -140,6 +145,12 @@ function setChips(options = []) {
       if (o.kind === 'toggle') {
         if (picked.has(o.toggle)) picked.delete(o.toggle); else picked.set(o.toggle, o.label);
         b.setAttribute('aria-pressed', String(picked.has(o.toggle)));
+        // "סיימתי לבחור" shows the count and lights up once something is picked
+        const confirm = suggest.querySelector('.chip.confirm');
+        if (confirm) {
+          confirm.textContent = picked.size ? `✓ סיימתי לבחור (${picked.size})` : '✓ סיימתי לבחור';
+          confirm.classList.toggle('ready', picked.size > 0);
+        }
         return;
       }
       if (o.kind === 'confirm') {
@@ -181,16 +192,20 @@ async function ask(message, answer) {
   let answered = false; // a turn can hold two answers (an explanation, then the summary): each gets its own bubble
   const freshBubble = () => { if (finalized) { bubble = addMsg('bot', ''); streamed = ''; finalized = false; } };
   controller = new AbortController();
+  // One id per message: when the connection drops, the same message is sent again by itself (and the
+  // server, seeing the same id, does not handle it twice – it sends the reply it already made).
+  const mid = newSid();
+  for (let attempt = 0; ; attempt++) {
   try {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(testerKey ? { 'x-tester-key': testerKey } : {}) },
-      body: JSON.stringify({ sid, message, ...(answer ? { answer } : {}) }),
+      body: JSON.stringify({ sid, mid, message, ...(answer ? { answer } : {}) }),
       signal: controller.signal,
     });
     if (!r.ok || !r.body) {
       const e = await r.json().catch(() => ({}));
-      throw Object.assign(new Error(e.error || 'network'), { code: e.error });
+      throw Object.assign(new Error(e.error || 'network'), { code: e.error || (r.status >= 500 ? 'network' : 'error') });
     }
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -245,15 +260,41 @@ async function ask(message, answer) {
     // The stream ended without an answer (the connection dropped or the model stopped).
     if (!answered) throw Object.assign(new Error('cut'), { code: 'cut' });
     if (openAfter) planCountdown(bubble);
+    break;
   } catch (e) {
+    // No connection (or it dropped mid-reply): wait for it and send the same message again.
+    const offline = e.name !== 'AbortError' && !answered && (e instanceof TypeError || e.code === 'network' || e.code === 'cut');
+    if (offline && attempt < 8) {
+      streamed = '';
+      bubble.innerHTML = '';
+      bubble.parentElement.hidden = true;
+      statusText.textContent = 'אין חיבור – אשלח שוב אוטומטית כשהחיבור יחזור…';
+      const aborted = await waitForConnection(attempt, controller.signal);
+      if (!aborted) { statusText.textContent = 'שולחת שוב…'; continue; }
+      e = Object.assign(new Error('aborted'), { name: 'AbortError' });
+    }
     bubble.parentElement.hidden = false;
     if (e.name === 'AbortError') bubble.innerHTML = `${render(streamed)}<p class="muted">(נעצר)</p>`;
     else bubble.innerHTML = `${e.code === 'cut' && streamed ? render(streamed) : ''}<p class="warn">${esc(ERRORS[e.code] || ERRORS.network)}</p>`;
-  } finally {
-    controller = null;
-    setBusy(false);
-    if (!matchMedia('(pointer: coarse)').matches) input.focus(); // on a phone: no keyboard popping up over the answer buttons
+    break;
   }
+  }
+  controller = null;
+  setBusy(false);
+  if (!matchMedia('(pointer: coarse)').matches) input.focus(); // on a phone: no keyboard popping up over the answer buttons
+}
+
+// Waits until the browser is online again (and a little longer each time); true if "עצירה" was pressed.
+function waitForConnection(attempt, signal) {
+  return new Promise((resolve) => {
+    let timer;
+    const done = (aborted) => { clearTimeout(timer); window.removeEventListener('online', onOnline); signal.removeEventListener('abort', onAbort); resolve(aborted); };
+    const onOnline = () => { timer = setTimeout(() => done(false), 800); };
+    const onAbort = () => done(true);
+    signal.addEventListener('abort', onAbort);
+    if (navigator.onLine === false) window.addEventListener('online', onOnline);
+    else timer = setTimeout(() => done(false), Math.min(1500 * (attempt + 1), 8000));
+  });
 }
 
 // After the full questionnaire: the plan opens by itself after 10 seconds – time to read the
@@ -305,7 +346,21 @@ function showPeriods(out, fromImage) {
     const sum = [...tbody.querySelectorAll('.days')].reduce((s, i) => s + (Number(i.value) || 0), 0);
     bubble.querySelector('.total').textContent = `סה"כ ${sum} ימים${out.totalDays ? ` · בטופס כתוב סה"כ ${out.totalDays}${sum === out.totalDays ? ' ✓' : ' – לא תואם, כדאי לבדוק'}` : ''}`;
   };
-  tbody.addEventListener('input', total);
+  // Changing a date recounts that row's days (inclusive), and the total follows.
+  tbody.addEventListener('input', (e) => {
+    if (e.target.matches('.from, .to')) {
+      const tr = e.target.closest('tr');
+      const n = spanDays(tr.querySelector('.from').value, tr.querySelector('.to').value);
+      if (n) {
+        const days = tr.querySelector('.days');
+        days.value = n;
+        tr.querySelector('small')?.remove();
+        days.classList.add('changed');
+        setTimeout(() => days.classList.remove('changed'), 900);
+      }
+    }
+    total();
+  });
   total();
   bubble.querySelector('.add').addEventListener('click', () => { tbody.insertAdjacentHTML('beforeend', rowHtml()); });
   bubble.querySelector('.ok').addEventListener('click', async (e) => {
@@ -326,12 +381,15 @@ function showPeriods(out, fromImage) {
 }
 
 // A photo is sent only after the person saw it: the service table alone, everything else blacked out.
-function confirmImage(image) {
+function confirmImage(image, fromPdf = false) {
   return new Promise((resolve) => {
-    const bubble = addMsg('bot', `<p><b>זה מה שיישלח לקריאה:</b> רק טבלת הסבבים. כל השאר – שם, ת"ז, מספר אישי וכל פרט אחר – הושחר במחשב שלך, ולא יוצא ממנו.</p>
+    const head = fromPdf
+      ? '<p><b>כך נראה הטופס אחרי ההשחרה:</b> כל הפרטים האישיים – שם, ת"ז, מספר אישי – מושחרים. מה-PDF נשלחים רק התאריכים והימים שבטבלה, לא התמונה.</p>'
+      : '<p><b>זה מה שיישלח לקריאה:</b> רק טבלת הסבבים. כל השאר – שם, ת"ז, מספר אישי וכל פרט אחר – הושחר במחשב שלך, ולא יוצא ממנו.</p>';
+    const bubble = addMsg('bot', `${head}
       <img class="redacted" src="${image}" alt="הטופס אחרי השחרת הפרטים האישיים">
       <p class="muted">רואה פרט אישי שלא הושחר? לא לשלוח – אפשר לחתוך את הצילום רק לטבלה, להעלות את ה-PDF מאתר המילואים, או לכתוב כמה ימים עשית.</p>
-      <div class="row-actions"><button type="button" class="btn sm ghost no">✕ לא לשלוח</button><button type="button" class="btn sm primary yes">✓ לשלוח לקריאה</button></div>`);
+      <div class="row-actions"><button type="button" class="btn sm ghost no">✕ לא לשלוח</button><button type="button" class="btn sm primary yes">${fromPdf ? '✓ להמשיך' : '✓ לשלוח לקריאה'}</button></div>`);
     const done = (ok) => { bubble.querySelectorAll('button').forEach((b) => { b.disabled = true; }); resolve(ok); };
     bubble.querySelector('.yes').addEventListener('click', () => done(true));
     bubble.querySelector('.no').addEventListener('click', () => done(false));
@@ -358,6 +416,19 @@ async function upload(file) {
     } else {
       const periods = periodsFromText(read.text || '');
       if (!periods.length) throw Object.assign(new Error('no_periods'), { code: 'no_periods' });
+      // A PDF is read as text (nothing personal leaves the computer), but the person still sees the
+      // form with the personal details blacked out – every upload shows what was hidden.
+      if (read.pdf) {
+        let preview = null;
+        try { preview = await pdfPageImage(read.pdf, (s) => { statusText.textContent = s; }); } catch { /* no preview – the text path stays safe */ }
+        setBusy(false);
+        if (preview && !(await confirmImage(preview, true))) {
+          addMsg('bot', '<p>בסדר, לא נשלח כלום. אפשר פשוט לענות על השאלות.</p>');
+          setChips(START);
+          return;
+        }
+        setBusy(true);
+      }
       body = { sid, periods };
     }
     if (!read.image) statusText.textContent = 'שולחת רק את התאריכים והימים…';

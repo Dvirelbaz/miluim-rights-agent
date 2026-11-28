@@ -89,7 +89,7 @@ rag/
 │        └─ sources.js  source URLs, submission links and hotlines
 ├─ pages/               the Pages project: forwards everything to the Worker
 ├─ scripts/             local tools: crawl, ingest, evaluation, ask from the terminal
-├─ test/                46 automated tests (node --test)
+├─ test/                49 automated tests (node --test)
 ├─ eval/                evaluation questions and reports (eval/private is never committed)
 ├─ schema.sql           D1 table definitions
 └─ wrangler.jsonc       Worker configuration and bindings
@@ -256,6 +256,9 @@ A message goes through these checks **in order**, and the first one that matches
 - **The full questionnaire:** every remaining question that still unlocks rights, such as children under 18, the partner's work, a birth, a child with special needs and a command role.
 - **No duplicates:** the answer about the war role also answers "role in 2025" (`linkRoles`). Details already stated in the conversation, or read from the 3010, are not asked again.
 - **The counter** ("שאלה 3 מתוך 10", "question 3 of 10") never jumps up mid-way.
+- **Back one question:** "↩️ חזרה לשאלה הקודמת" (a button, or in words) undoes the last answer, including details copied from it, and asks it again.
+- **Spelling mistakes:** in short answers, a word one or two letters away from a known answer is understood ("נשואי" → married). When in doubt, the question is asked again.
+- **Dropped connection:** every message has an id. If the connection drops, the page resends it by itself when the connection is back, and the server – if the message already arrived – sends the reply it saved instead of handling it twice.
 
 ---
 
@@ -273,7 +276,7 @@ A message goes through these checks **in order**, and the first one that matches
 | `know` | Rights worth knowing about (e.g. protection from dismissal). |
 
 - **A status per right:** טרם / בתהליך / בוצע (not yet / in progress / done). It is kept **only in the browser** (`localStorage`, key `rag-plan-status-v2`). Display order: to do (most urgent first), then in progress, then arrives automatically, then done.
-- **Download as PDF:** the button opens a separate, plain page made for printing (`print.html`, `print.js`), which reads the plan and the statuses from the browser. It is white, with no backgrounds, shadows or floating panels, so it prints whole and clean on iPhone and Android too ("Save as PDF", or Share → "Save to Files").
+- **Download as PDF:** the button opens a separate, designed print page (`print.html`, `print.js`) that reads the plan and statuses from the browser: a header band in the site colors, a summary card (total, requests, automatic, done), and a card per request with numbered steps and a tickable document checklist. Colors are kept in print and nothing floats, so it prints whole on phones too. "חזרה לצ'אט" closes the tab and returns to the open chat.
 
 ---
 
@@ -299,7 +302,9 @@ flowchart TD
 ```
 
 - **Official PDF:** the file is read entirely in the browser. Every row is read exactly as printed, including days with a decimal point and the call-up type: "חירום" counts as צו 8. Only dates and day counts are sent to the server.
-- **Photo:** only the table of periods is sent, after blacking out on the computer, and only after the user has seen the blacked-out image and approved it. If no table is found, nothing is sent. The image is not stored.
+- **Photo:** only the table of periods is sent, after blacking out on the computer, and only after the user has seen the blacked-out image and approved it. A table row is a line with two dates **and** a day count (a subject line with a date range doesn't count), and only the largest consecutive block of rows is the table; a line inside the table that mentions a name / ID / personal number / phone is painted over in full. If no table is found, nothing is sent. The image is not stored.
+- **A preview on every upload:** a PDF (from which only dates and day counts are sent) shows the blacked-out image too before continuing.
+- **The confirmation table:** changing a date immediately recounts that row's days and the total.
 - **The vision models:** each reading gets a consistency score. Gemma gets a second try before falling back to the next model. A row missing its day count takes it from another reading of the same row.
 - **The counting itself** is done in code, not by the model: days per year, צו 8 days within the war window, and the longest streak in 2026. A day count already known can only go up, never down.
 
@@ -354,7 +359,7 @@ All commands run from the `rag/` folder:
 
 | Task | Command |
 |---|---|
-| Tests | `npm test` (46 tests) |
+| Tests | `npm test` (49 tests) |
 | Local server | `npx wrangler dev --port 8788 --ip 127.0.0.1` (remote D1 and Vectorize) |
 | Deploy | `npx wrangler deploy` (in PowerShell: `npx.cmd`) |
 | New secret | `npx wrangler secret put <NAME>` |

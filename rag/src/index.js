@@ -115,26 +115,48 @@ export class ChatSession extends DurableObject {
     }
     // /chat
     const today = new Date().toISOString().slice(0, 10);
+    const { readable, writable } = new TransformStream();
+    const writer = writable.getWriter();
+    const enc = new TextEncoder();
+    const send = (ev) => writer.write(enc.encode(`data: ${JSON.stringify(ev)}\n\n`)).catch(() => {});
+    const sse = () => new Response(readable, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } });
+
+    // The page resends a message when the connection dropped. If the first copy did arrive (only the
+    // reply was lost), it is not handled twice – the saved reply is sent again.
+    const mid = typeof body.mid === 'string' && /^[\w-]{8,64}$/.test(body.mid) ? body.mid : null;
+    if (mid && state.last?.mid === mid) {
+      const replay = (async () => {
+        for (const ev of state.last.events || []) await send(ev);
+        if (!state.last.done) await send({ type: 'error', code: 'cut' });
+        await writer.close().catch(() => {});
+      })();
+      this.ctx.waitUntil(replay);
+      return sse();
+    }
+
     if (state.day !== today) { state.day = today; state.count = 0; }
     if (state.count >= (body.tester ? TESTER_CHAT_LIMIT : DAILY_MESSAGES)) return json({ error: 'daily_limit' }, 429);
     state.count += 1;
 
-    const { readable, writable } = new TransformStream();
-    const writer = writable.getWriter();
-    const enc = new TextEncoder();
-    const emit = (ev) => writer.write(enc.encode(`data: ${JSON.stringify(ev)}\n\n`)).catch(() => {});
+    // The reply is kept (without the streamed text pieces) so a resend can get it again.
+    state.last = { mid, events: [], done: false };
+    const emit = (ev) => {
+      if (mid && ev.type !== 'delta' && ev.type !== 'status' && ev.type !== 'reset' && state.last.events.length < 40) state.last.events.push(ev);
+      return send(ev);
+    };
     const run = (async () => {
       try {
         await converse({ env: this.env, state, message: body.message, answer: body.answer, emit });
       } catch (e) {
         await emit({ type: 'error', code: e.code === 'quota' || e.code === 'rate_limited' ? 'busy' : e.code || 'error', detail: this.env.ALLOW_EVAL === '1' ? String(e.message).slice(0, 300) : undefined });
       } finally {
+        state.last.done = true;
         await this.save(state);
         await writer.close().catch(() => {});
       }
     })();
     this.ctx.waitUntil(run);
-    return new Response(readable, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } });
+    return sse();
   }
 }
 
@@ -154,7 +176,7 @@ async function handle(request, env) {
     if (!(await underIpLimit(request, env, 'chat', tester ? TESTER_CHAT_LIMIT : undefined))) return json({ error: 'daily_limit' }, 429);
     // A button answer to an interview question: { field, value } or { field, skip: true }.
     const a = b.answer && typeof b.answer === 'object' && FIELDS[b.answer.field] ? { field: b.answer.field, ...(b.answer.skip ? { skip: true } : { value: b.answer.value }) } : undefined;
-    return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500), answer: a, tester }) });
+    return stub(env, b.sid).fetch('https://do/chat', { method: 'POST', body: JSON.stringify({ message: String(b.message).slice(0, 1500), answer: a, tester, mid: b.mid }) });
   }
 
   if (post && path === '/api/document') {

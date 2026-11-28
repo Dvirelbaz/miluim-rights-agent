@@ -5,46 +5,97 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>תכנית העבודה שלי – דיסקית</title>
   <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Secular+One&display=swap" rel="stylesheet">
   <style>
-    /* A plain page made for printing / saving as PDF – on phones too: white, no backgrounds,
-       shadows or fixed layers, system fonts (nothing to wait for). */
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; background: #fff; color: #111; font: 15px/1.55 -apple-system, "Segoe UI", Arial, sans-serif; }
-    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .bar button, .bar a { font: inherit; font-weight: 600; border: 1.5px solid #6b4226; border-radius: 999px; padding: 9px 16px; background: #6b4226; color: #fff; text-decoration: none; cursor: pointer; }
-    .bar a { background: #fff; color: #6b4226; }
-    .hint { color: #555; font-size: 13px; margin: 0 0 14px; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    .meta { color: #555; font-size: 13px; margin: 0 0 4px; }
-    .total { font-size: 15px; margin: 6px 0 0; }
-    h2 { font-size: 17px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #ddd; break-after: avoid; }
-    .item { border: 1px solid #ccc; border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; break-inside: avoid; }
-    .item h3 { font-size: 15.5px; margin: 0; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-    .st { font-size: 12px; font-weight: 600; border: 1px solid #999; border-radius: 99px; padding: 1px 9px; white-space: nowrap; }
-    .line { margin: 4px 0; font-size: 14px; }
-    .form { margin: 6px 0; font-size: 13.5px; overflow-wrap: anywhere; }
-    .cols h4 { font-size: 13.5px; margin: 8px 0 2px; }
-    ol, ul { margin: 2px 0; padding-inline-start: 20px; font-size: 14px; }
-    li { margin: 2px 0; overflow-wrap: anywhere; }
-    .src { color: #555; font-size: 12px; margin: 6px 0 0; overflow-wrap: anywhere; }
-    .auto li { margin-bottom: 6px; }
-    .foot { color: #666; font-size: 12px; margin-top: 20px; }
-    .empty { padding: 20px; border: 1px dashed #bbb; border-radius: 8px; text-align: center; }
-    a { color: inherit; }
+    /* The work plan as a designed page for printing / saving as PDF – phones too. Colors are kept in
+       print (print-color-adjust), nothing floats or is fixed, so it prints whole. */
+    :root { --esp: #2e1a0f; --brown: #6b4226; --caramel: #cf7436; --caramel-2: #e9a85a; --cream: #f6ecdf; --paper: #fffaf2; --ink: #2b1c12; --muted: #7a6352; --line: #ead9c4; --green: #3f7d3a; --amber: #b9770e; --red: #b3361d; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font: 14.5px/1.55 Rubik, -apple-system, "Segoe UI", Arial, sans-serif; }
+    .bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .bar button { font: inherit; font-weight: 600; border-radius: 999px; padding: 9px 16px; cursor: pointer; border: 0; }
+    .bar .print { background: linear-gradient(120deg, var(--caramel-2), var(--caramel)); color: #fff; box-shadow: 0 6px 16px rgba(207, 116, 54, .35); }
+    .bar .back { background: #fff; color: var(--brown); border: 1.5px solid var(--brown); }
+    .bar .hint { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12.5px; }
+    .page { max-width: 820px; margin: 0 auto; padding: 16px; }
+    .hero { border-radius: 22px; padding: 20px 20px 18px; color: #fff; background: linear-gradient(125deg, var(--esp), #5a3420 55%, #8a5532); position: relative; overflow: hidden; }
+    .hero::after { content: ""; position: absolute; left: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255, 255, 255, .07); }
+    .hero .top { display: flex; align-items: center; gap: 12px; }
+    .hero h1 { font-family: "Secular One", Rubik, sans-serif; font-weight: 400; font-size: 28px; margin: 0; line-height: 1.1; }
+    .hero .sub { font-size: 12.5px; opacity: .85; margin: 2px 0 0; }
+    .hero .who { margin: 14px 0 0; font-size: 13px; opacity: .9; }
+    .stats { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 10px; margin: 14px 0 6px; }
+    .stat { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+    .stat b { display: block; font-family: "Secular One", Rubik, sans-serif; font-weight: 400; font-size: 22px; line-height: 1.15; color: var(--brown); }
+    .stat span { font-size: 12px; color: var(--muted); }
+    .stat.total { background: linear-gradient(120deg, var(--caramel-2), var(--caramel)); border: 0; color: #fff; }
+    .stat.total b { color: #fff; font-size: 26px; }
+    .stat.total span { color: #fff7ec; }
+    h2 { display: flex; align-items: center; gap: 8px; font-family: "Secular One", Rubik, sans-serif; font-weight: 400; font-size: 20px; color: var(--brown); margin: 22px 0 10px; break-after: avoid; }
+    h2 .n { font-family: Rubik, sans-serif; font-size: 12px; font-weight: 700; background: var(--brown); color: #fff; border-radius: 99px; padding: 1px 9px; }
+    .item { background: var(--paper); border: 1px solid var(--line); border-inline-start: 5px solid var(--caramel); border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; break-inside: avoid; }
+    .item.urgent { border-inline-start-color: var(--red); }
+    .item.doing { border-inline-start-color: var(--amber); }
+    .item.done { border-inline-start-color: var(--green); }
+    .item .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .item h3 { font-size: 16.5px; margin: 0; line-height: 1.35; }
+    .st { flex: none; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 11px; }
+    .st.todo { background: #fbe5cf; color: #8a4a12; }
+    .st.doing { background: #fdf0d2; color: var(--amber); }
+    .st.done { background: #e3f0de; color: var(--green); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+    .chip { font-size: 12.5px; border-radius: 99px; padding: 2px 10px; background: var(--cream); color: var(--ink); }
+    .chip.money { background: #fff0dc; color: #8a4a12; font-weight: 700; }
+    .chip.due { background: #f3e4d4; }
+    .chip.hot { background: #fde1dc; color: var(--red); font-weight: 700; }
+    .form { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: var(--cream); font-size: 13px; overflow-wrap: anywhere; }
+    .form a { color: var(--brown); font-weight: 600; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+    .cols h4 { font-size: 13px; margin: 0 0 6px; color: var(--brown); }
+    ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+    ol.steps li { counter-increment: s; position: relative; padding-inline-start: 30px; margin: 0 0 7px; font-size: 13.5px; overflow-wrap: anywhere; }
+    ol.steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; background: var(--brown); color: #fff; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
+    ul.docs { list-style: none; margin: 0; padding: 0; }
+    ul.docs li { position: relative; padding-inline-start: 26px; margin: 0 0 7px; font-size: 13.5px; overflow-wrap: anywhere; }
+    ul.docs li::before { content: ""; position: absolute; inset-inline-start: 0; top: 3px; width: 15px; height: 15px; border: 2px solid var(--caramel); border-radius: 4px; background: #fff; }
+    .src { color: var(--muted); font-size: 11.5px; margin: 8px 0 0; overflow-wrap: anywhere; }
+    .src a { color: var(--muted); }
+    .auto { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 6px 16px; break-inside: avoid; }
+    .auto .bank { font-size: 12.5px; color: var(--muted); margin: 8px 0; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px dashed var(--line); font-size: 13.5px; }
+    .row:first-of-type { border-top: 0; }
+    .row .t b { display: block; }
+    .row .t span { color: var(--muted); font-size: 12px; }
+    .row .a { flex: none; font-weight: 700; color: var(--brown); text-align: end; }
+    .row.paid .t b::before { content: "🔎 "; }
+    .know li { margin: 0 0 6px; font-size: 13px; }
+    .foot { margin: 22px 0 8px; color: var(--muted); font-size: 11.5px; text-align: center; }
+    .empty { padding: 24px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; background: var(--paper); }
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stat.total { grid-column: 1 / -1; }
+      .cols { grid-template-columns: 1fr; }
+    }
     @media print {
-      @page { size: A4; margin: 14mm 12mm; }
-      body { padding: 0; font-size: 12pt; }
-      .bar, .hint { display: none; }
+      @page { size: A4; margin: 10mm; }
+      body { background: #fff; font-size: 12pt; }
+      .bar { display: none; }
+      .page { padding: 0; max-width: none; }
+      .stats { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+      .stat.total { grid-column: auto; }
+      .cols { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="bar">
-    <button type="button" id="print">⬇️ שמירה כ-PDF / הדפסה</button>
-    <a href="/">חזרה לצ'אט</a>
+    <button type="button" class="print" id="print">⬇️ שמירה כ-PDF / הדפסה</button>
+    <button type="button" class="back" id="back">חזרה לצ'אט</button>
+    <p class="hint">בטלפון: אחרי הלחיצה בוחרים "שמירה כ-PDF", או משתפים ← "שמירה בקבצים".</p>
   </div>
-  <p class="hint">בטלפון: אחרי הלחיצה בוחרים "שמירה כ-PDF", או משתפים ← "שמירה בקבצים".</p>
-  <main id="plan"></main>
+  <main class="page" id="plan"></main>
   <script type="module" src="/print.js"></script>
 </body>
 </html>

@@ -5,6 +5,39 @@ import { QUICK } from '../src/core/engine.js';
 
 const fresh = () => ({ profile: {}, history: [] });
 
+test('"חזרה לשאלה הקודמת" undoes the last answer (and what was copied from it) and asks it again', async () => {
+  const { BACK_RE, goBack } = await import('../src/interview.js');
+  const s = fresh();
+  startInterview(s);
+  nextQuestion(s);
+  applyAnswer(s, '45', { field: 'days2026', value: 45 });
+  nextQuestion(s);
+  applyAnswer(s, '120', { field: 'tzav8Days', value: 120 });
+  const q3 = nextQuestion(s);
+  assert.ok(q3.options.some((o) => o.kind === 'back'), 'a back button from the second question on');
+  for (const t of ['חזרה לשאלה הקודמת', '↩️ חזרה לשאלה הקודמת', 'אחורה', 'לחזור']) assert.ok(BACK_RE.test(t), t);
+  assert.ok(!BACK_RE.test('חזרה התקשורת'));
+  assert.ok(goBack(s));
+  assert.equal(s.profile.tzav8Days, undefined);
+  assert.equal(nextQuestion(s).field, 'tzav8Days');
+  // a step that copied the war role into the 2025 role takes both back
+  applyAnswer(s, '120', { field: 'tzav8Days', value: 120 });
+  s.interview.pending = 'combatLegacy';
+  applyAnswer(s, '', { field: 'combatLegacy', value: 'combat' });
+  assert.equal(s.profile.combat2025, 'combat');
+  goBack(s);
+  assert.equal(s.profile.combatLegacy, undefined);
+  assert.equal(s.profile.combat2025, undefined);
+});
+
+test('spelling mistakes in short answers are understood ("נשואי" → married)', async () => {
+  const { parseAnswer } = await import('../src/core/nlu.js');
+  assert.deepEqual(parseAnswer('partner', 'נשואי'), { value: 'married' });
+  assert.deepEqual(parseAnswer('partner', 'נשוואה'), { value: 'married' });
+  assert.deepEqual(parseAnswer('employment', 'שכרי'), { value: 'employee' });
+  assert.deepEqual(parseAnswer('partner', 'בננה'), { unclear: true });
+});
+
 test('"מה מגיע לי?" starts the check', () => {
   assert.ok(ELIGIBILITY_INTENT.test('מה מגיע לי?'));
   assert.ok(ELIGIBILITY_INTENT.test('העליתי טופס 3010 – מה מגיע לי?'));

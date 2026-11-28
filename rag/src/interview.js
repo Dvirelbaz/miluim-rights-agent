@@ -95,9 +95,28 @@ export function nextQuestion(state, { ackText } = {}) {
     ack: ackText || '',
     text: def.short || def.question,
     hint: def.hint || '',
-    options: options(field),
+    options: [...options(field), ...((state.interview.steps || []).length ? [{ label: '↩️ חזרה לשאלה הקודמת', message: 'חזרה לשאלה הקודמת', kind: 'back' }] : [])],
     multi: def.type === 'multi',
   };
+}
+
+// Every answer is a step (with the details copied from it, e.g. the 2025 role); going back undoes
+// the last step and asks that question again.
+export const BACK_RE = /^(?:↩️\s*)?(?:חזרה|לחזור|חזור|תחזור|תחזרי)(?:\s+(?:לשאלה|שאלה|אחת))?(?:\s+(?:הקודמת|אחורה|קודמת))?\s*[.!]?$|^אחורה$/;
+export function recordStep(state, fields) {
+  state.interview.steps = [...(state.interview.steps || []), [...new Set(fields)]].slice(-30);
+}
+export function goBack(state) {
+  const step = (state.interview?.steps || []).pop();
+  if (!step) return false;
+  const p = state.profile;
+  for (const f of step) {
+    delete p[f];
+    state.interview.asked = (state.interview.asked || []).filter((x) => x !== f);
+    if (p._skipped) p._skipped = p._skipped.filter((x) => x !== f);
+  }
+  state.interview.done = false;
+  return true;
 }
 
 // "באיזה מערך שירתת ב-2023–2025?" already answers "מה היה התפקיד שלך ב-2025?" (and the other way
@@ -105,18 +124,21 @@ export function nextQuestion(state, { ackText } = {}) {
 export function linkRoles(state) {
   const p = state.profile;
   const roles = ['combat', 'hagmar', 'rear'];
+  const copied = [];
   const copy = (from, to) => {
     if (roles.includes(p[from]) && (p[to] === undefined || p[to] === null)) {
       p[to] = p[from];
       state.interview.asked = [...new Set([...(state.interview.asked || []), to])];
+      copied.push(to);
     }
   };
   copy('combatLegacy', 'combat2025');
   copy('combat2025', 'combatLegacy');
+  return copied;
 }
 
 export function startInterview(state, phase = 'quick') {
-  state.interview = { phase, pending: null, asked: state.interview?.asked || [] };
+  state.interview = { phase, pending: null, asked: state.interview?.asked || [], steps: state.interview?.steps || [] };
 }
 
 // Applies an answer to the pending question. `answer` = { field, value } | { field, skip } from a
@@ -133,13 +155,14 @@ export function applyAnswer(state, text, answer) {
   if (r.skip) {
     state.profile._skipped = [...new Set([...(state.profile._skipped || []), field])];
     mark();
+    recordStep(state, [field]);
     return { kind: 'skip', ack: 'דילגנו – אפשר לחזור לזה אחר כך' };
   }
   const clean = sanitizeProfile({ [field]: r.value });
   if (!(field in clean)) return { kind: 'unclear' };
   state.profile = { ...state.profile, ...clean };
   mark();
-  linkRoles(state);
+  recordStep(state, [field, ...linkRoles(state)]);
   return { kind: 'value', ack: ack(field, clean[field]) };
 }
 

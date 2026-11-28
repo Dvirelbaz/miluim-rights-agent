@@ -104,3 +104,20 @@ test('photo of 3010: only the table of periods is kept – single dates (issue, 
   assert.ok(band.bottom >= 400 && band.bottom < 600, `bottom ${band.bottom}`);
   assert.equal(tableBand(words.slice(0, 4), 800), null, 'no table → nothing to send');
 });
+
+test('3010 photo: a subject line with two dates is not the table – the personal details above the table stay black', async () => {
+  const { tableBand } = await import('../public/docs.js');
+  const w = (text, y, x = 0) => ({ text, bbox: { x0: x, y0: y, x1: x + 80, y1: y + 20 } });
+  const words = [
+    w('הנדון:', 100), w('01/02/2025', 100, 100), w('-', 100, 200), w('03/04/2025', 100, 300), // subject: two dates, no day count
+    w('1234567', 160), w('ישראלי', 160, 120), w('ישראל', 160, 240), // made-up personal details
+    w('מספר', 190), w('אישי', 190, 90), w('שם', 190, 200), w('משפחה', 190, 260),
+    w('שירת/ה', 240), w('01/02/2025', 240, 100), w('03/04/2025', 240, 300), // another two-date sentence
+    w('תאריך', 290), w('תחילה', 290, 90), // column titles
+    w('01/02/2025', 320), w('03/04/2025', 320, 120), w('99.0', 320, 240), w('חירום', 320, 360),
+  ];
+  const band = tableBand(words, 800);
+  assert.ok(band, 'table found');
+  assert.ok(band.top > 210, `the details row (y=160–210) must be outside the visible band, top=${band.top}`);
+  assert.ok(band.bottom >= 340, `the table row stays visible, bottom=${band.bottom}`);
+});

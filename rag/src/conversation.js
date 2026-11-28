@@ -7,7 +7,7 @@ import { extractProfile } from './profile.js';
 import { updatesFromPeriods } from '../public/service.js';
 import { FIELDS } from './core/kb/fields.js';
 import { QUICK } from './core/engine.js';
-import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, linkRoles, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
+import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, BACK_RE, goBack, recordStep, linkRoles, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
 import { understand, SMALLTALK_RE } from './understand.js';
 import { looksLikeQuestion } from './core/nlu.js';
 import { buildSummary, buildPlan } from './plan.js';
@@ -84,6 +84,14 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     else return proceed();
   };
 
+  // "חזרה לשאלה הקודמת": undo the last answer and ask that question again.
+  if (state.interview && BACK_RE.test(q.trim())) {
+    if (goBack(state)) {
+      const ev = nextQuestion(state, { ackText: 'חוזרים לשאלה הקודמת – אפשר לענות מחדש' });
+      if (ev) { remember(ev.text); emit(ev); return; }
+    }
+  }
+
   // 1) An answer to the pending question.
   if (state.interview?.pending) {
     const field = state.interview.pending;
@@ -107,7 +115,7 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
         state.profile[k] = v;
         state.interview.asked = [...new Set([...(state.interview.asked || []), k])];
       }
-      linkRoles(state);
+      recordStep(state, [...got.map(([k]) => k), ...linkRoles(state)]);
       const ackText = got.map(([k, v]) => ack(k, v)).join(' · ');
       if (u.askBack) {
         // An answer and a question together ("45, ומה זה מדרג?"): answer the question too.

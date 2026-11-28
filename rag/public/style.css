@@ -57,9 +57,9 @@ a { color: var(--brand-2); }
 [hidden] { display: none !important; }
 
 /* header: a deep gradient bar with the dog tag */
-.app-head { position: sticky; top: 0; z-index: 5; color: #fff; background: var(--head-bg); box-shadow: 0 8px 24px rgba(30, 18, 10, .2); border-radius: 0 0 24px 24px; overflow: hidden; }
+.app-head { position: sticky; top: 0; z-index: 5; color: #fff; background: var(--head-bg); box-shadow: 0 8px 24px rgba(30, 18, 10, .2); border-radius: 0 0 24px 24px; }
 /* soft light circles in the header */
-.app-head::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 30% -60%, rgba(255, 255, 255, .1) 0 80px, transparent 81px), radial-gradient(circle at 70% 170%, rgba(255, 255, 255, .09) 0 90px, transparent 91px), radial-gradient(circle at 52% 130%, rgba(255, 255, 255, .06) 0 36px, transparent 37px); }
+.app-head::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at 30% -60%, rgba(255, 255, 255, .1) 0 80px, transparent 81px), radial-gradient(circle at 70% 170%, rgba(255, 255, 255, .09) 0 90px, transparent 91px), radial-gradient(circle at 52% 130%, rgba(255, 255, 255, .06) 0 36px, transparent 37px); }
 .app-head .head-inner { position: relative; }
 .head-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -127,6 +127,7 @@ sup.cite a:hover { color: var(--brand-2); text-decoration: underline; }
 .doc-card li { margin: 0; }
 
 /* the dock: answer buttons + typing line + composer stay together at the bottom of the screen */
+.fresh .dock { position: static; background: none; }
 .dock { position: sticky; bottom: 0; z-index: 4; margin-inline: -16px; padding: 10px 16px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 85%, transparent); }
 .suggest { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 8px; max-height: 38vh; overflow-y: auto; padding: 2px; }
 .chip { font: inherit; font-size: 14.5px; border: 1.5px solid var(--brand); background: var(--chip-bg, var(--surface)); color: var(--brand); padding: 7px 14px; border-radius: 999px; cursor: pointer; text-align: start; transition: transform .1s, background .15s; }
@@ -166,7 +167,7 @@ sup.cite a:hover { color: var(--brand-2); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 
 /* interview questions */
-.msg.question .bubble { position: relative; overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--brand) 30%, var(--line)); padding-top: 15px; }
+.msg.question .bubble { position: relative; overflow: hidden; border: 1.5px solid var(--line); border: 1.5px solid color-mix(in srgb, var(--brand) 30%, var(--line)); padding-top: 15px; }
 /* a colored strip along the top of each question card */
 .msg.question .bubble::before { content: ""; position: absolute; top: 0; inset-inline: 0; height: 5px; background: var(--cta-bg); }
 .qprog { display: flex; gap: 3px; margin: 2px 0 8px; }
@@ -183,6 +184,9 @@ sup.cite a:hover { color: var(--brand-2); text-decoration: underline; }
 .chip.toggle[aria-pressed="true"] { border-color: var(--teal); background: var(--mint); color: var(--teal); font-weight: 600; }
 .chip.toggle[aria-pressed="true"]::before { content: "✓ "; }
 .chip.confirm { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+/* once something is picked: the call-to-action colors, a soft pulse, and first in line */
+.chip.confirm.ready { background: var(--cta-bg); border-color: transparent; color: var(--cta-ink); box-shadow: var(--cta-shadow); order: -1; animation: ready-pulse 1.6s ease-in-out infinite; }
+@keyframes ready-pulse { 0%, 100% { transform: scale(1); box-shadow: var(--cta-shadow); } 50% { transform: scale(1.05); box-shadow: 0 0 0 6px rgba(207, 116, 54, .18), var(--cta-shadow); } }
 .chip.plan { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
 @media (prefers-color-scheme: dark) {
   /* light caramel buttons need dark text in dark mode */
@@ -191,18 +195,25 @@ sup.cite a:hover { color: var(--brand-2); text-decoration: underline; }
 .chip.restart { border-color: var(--brand-2); color: var(--brand-2); font-weight: 600; }
 
 /* periods read from form 3010: an editable table */
-table.periods { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 14.5px; }
+table.periods { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 14.5px; table-layout: fixed; }
+table.periods th:nth-child(1), table.periods th:nth-child(2) { width: auto; }
+table.periods th:nth-child(3) { width: 4.2em; }
+table.periods th:nth-child(4) { width: 3.6em; }
 table.periods th { text-align: start; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 2px 4px; }
 table.periods td { padding: 3px 4px; vertical-align: top; }
 table.periods input.pd { width: 100%; min-width: 0; font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; direction: ltr; text-align: center; }
-table.periods input.days { max-width: 70px; }
+table.periods input.days { width: 100%; padding-inline: 2px; transition: background .3s; }
+table.periods input.days.changed { background: var(--violet-soft); }
 table.periods small { display: block; font-size: 11.5px; }
 table.periods .t8 { white-space: nowrap; font-size: 13px; color: var(--muted); }
 .bubble .total { font-weight: 600; font-size: 14.5px; }
 .row-actions { display: flex; gap: 8px; justify-content: flex-start; margin: 6px 0; }
 @media (max-width: 520px) {
   table.periods { font-size: 13px; }
-  table.periods input.pd { padding: 4px; }
+  table.periods input.pd { padding: 4px 2px; font-size: 13px; }
+  table.periods th:nth-child(3) { width: 3.6em; }
+  table.periods th:nth-child(4) { width: 3.2em; }
+  table.periods .t8 { font-size: 11px; }
 }
 
 /* ───────── work plan ("תכנית העבודה שלי") ───────── */

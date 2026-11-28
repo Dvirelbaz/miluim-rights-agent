@@ -59,6 +59,47 @@ const CHOICES = {
   ],
 };
 
+// Spelling mistakes: a word one letter away from a known answer (two for longer words) still
+// counts – "נשואי", "נשוואה" → married, "שכרי" → employee. When two answers are equally close,
+// nothing is guessed (the question is asked again).
+const VOCAB = {
+  partner: { married: ['נשוי', 'נשואה', 'נשואים'], partner: ['ידוע', 'ידועה', 'ידועים', 'זוגיות'], none: ['רווק', 'רווקה', 'רווקים', 'גרוש', 'גרושה', 'אלמן', 'אלמנה', 'פנוי', 'פנויה'] },
+  employment: { employee: ['שכיר', 'שכירה'], self_employed: ['עצמאי', 'עצמאית'], student_only: ['סטודנט', 'סטודנטית'], unemployed: ['מובטל', 'מובטלת'] },
+  tier: { 'A+': ['גדוד', 'לוחם', 'לוחמת', 'קרבי'], A: ['חטיבה', 'חטיבתי'], B: ['אוגדה', 'אוגדתי'], C: ['הגמר'], D: ['הדרכה', 'אבטחה'], E: ['מטות', 'פיקוד'] },
+  spouseWork: { employee: ['שכיר', 'שכירה'], self_employed: ['עצמאי', 'עצמאית'], not_working: ['מובטל', 'מובטלת'] },
+  combat2025: { combat: ['לוחם', 'לוחמת', 'קרבי'], combat_support: ['תומך', 'תומכת'], hagmar: ['הגמר'], rear: ['עורף', 'עורפי', 'ג׳ובניק', 'גובניק'] },
+  combatLegacy: { combat: ['לוחם', 'לוחמת', 'קרבי', 'תומך', 'תומכת'], hagmar: ['הגמר'], rear: ['עורף', 'עורפי', 'גובניק'] },
+};
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); // swapped letters
+    }
+  }
+  return d[a.length][b.length];
+}
+export function fuzzyChoice(field, text) {
+  const vocab = VOCAB[field];
+  if (!vocab) return null;
+  const words = String(text).replace(/["'״׳]/g, '').split(/[^א-תA-Za-z]+/).filter((w) => w.length >= 3);
+  let best = null;
+  let bestD = Infinity;
+  let tie = false;
+  for (const w of words) {
+    for (const [value, list] of Object.entries(vocab)) {
+      for (const known of list) {
+        const dist = editDistance(w, known);
+        if (dist > (known.length >= 6 ? 2 : 1)) continue;
+        if (dist < bestD) { best = value; bestD = dist; tie = false; } else if (dist === bestD && value !== best) tie = true;
+      }
+    }
+  }
+  return best && !tie ? best : null;
+}
+
 const EXPENSE_WORDS = {
   babysitter: /בייביסיטר|בייבי סיטר|שמרטף|שמרטפית/, homeRepair: /אינסטלטור|חשמלאי|הנדימן|תיקון|תקלה|מנעולן|הדברה|טכנאי/,
   camps: /קייטנה|קייטנות/, moved: /מעבר דירה|עברנו דירה|עברתי דירה|הובלה/, pets: /פנסיון|כלב|חתול|חיית מחמד/,
@@ -117,7 +158,8 @@ export function parseAnswer(field, text) {
   if (def.type === 'choice') {
     if (def.options.includes('unknown') && /לא יודע|לא יודעת|לא בטוח/.test(t)) return { value: 'unknown' };
     for (const [re, v] of CHOICES[field] || []) if (hb(re).test(t)) return { value: v };
-    return { unclear: true };
+    const fuzzy = fuzzyChoice(field, t);
+    return fuzzy ? { value: fuzzy } : { unclear: true };
   }
   if (def.type === 'multi') {
     if (/^(לא|אין|כלום|שום|אף)/.test(t)) return { value: [] };

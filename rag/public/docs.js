@@ -110,20 +110,37 @@ async function photoToTextAndImage(canvas, onStep) {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, canvas.width, band.top);
   ctx.fillRect(0, band.bottom, canvas.width, canvas.height - band.bottom);
+  // Inside the table too: a line that mentions a personal detail is painted over in full.
+  const personal = mapped.filter((w) => w.bbox.y1 > band.top && w.bbox.y0 < band.bottom && PERSONAL_LABEL.test(w.text));
+  for (const w of personal) ctx.fillRect(0, w.bbox.y0 - 4, canvas.width, w.bbox.y1 - w.bbox.y0 + 8);
   const hidden = redact(canvas, mapped);
   return { text: '', image: toJpeg(canvas), hidden };
 }
 
-// Where the table of service periods is in the image: its rows are the lines with two dates
-// (start and end) – a single date (date of issue, date of birth) is not a row. The band runs from
-// the column titles just above the first row to the total line just below the last one.
-const isDateWord = (t) => looksLikeDate(t) || misreadDate(String(t).replace(/D/g, ''));
+// Where the table of service periods is in the image. A table row is a line with two dates (start
+// and end) AND a day count ("40", "99.0") – a subject line like "בתאריכים 12/08/2025 - 20/04/2025"
+// has two dates but no day count, and is not a row. Of the rows, only the largest block of
+// consecutive ones is the table. The band runs from the column titles just above it to the total
+// line just below it.
+const isDateWord = (t) => looksLikeDate(t) || misreadDate(String(t).replace(/\D/g, ''));
+const isDayCount = (t) => /^\d{1,3}(?:[.,]\d)?$/.test(String(t).trim());
 export function tableBand(words, height) {
   const dates = words.filter((w) => isDateWord(w.text));
-  const rows = dates.filter((w) => dates.filter((o) => o !== w && sameRow(o, [w.bbox])).length >= 1);
-  if (rows.length < 2) return null;
-  const hs = rows.map((w) => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
+  const candidates = dates.filter((w) => {
+    const line = [w.bbox];
+    return dates.some((o) => o !== w && sameRow(o, line)) && words.some((o) => isDayCount(o.text) && !isDateWord(o.text) && sameRow(o, line));
+  });
+  if (candidates.length < 2) return null;
+  const hs = candidates.map((w) => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
   const rowH = hs[Math.floor(hs.length / 2)] || 12;
+  // group into blocks of consecutive rows (a gap of more than ~3 rows starts a new block)
+  const sorted = [...candidates].sort((a, b) => a.bbox.y0 - b.bbox.y0);
+  const blocks = [[sorted[0]]];
+  for (const w of sorted.slice(1)) {
+    const cur = blocks[blocks.length - 1];
+    if (w.bbox.y0 - cur[cur.length - 1].bbox.y1 > 3 * rowH) blocks.push([w]); else cur.push(w);
+  }
+  const rows = blocks.sort((a, b) => b.length - a.length)[0];
   let top = Math.min(...rows.map((w) => w.bbox.y0));
   let bottom = Math.max(...rows.map((w) => w.bbox.y1));
   const head = words.filter((w) => /תאריך|ימים|תחילה|סיום|הערות|אופן|מתאריך/.test(w.text) && w.bbox.y1 <= top && top - w.bbox.y1 < 2.5 * rowH);
@@ -144,6 +161,7 @@ function scaleCanvas(src, k) {
 }
 
 const PHONE = /0\d{1,2}-?\d{3}-?\d{4}/;
+const PERSONAL_LABEL = /^(?:שם|זהות|ת\.?ז|אישי|טלפון|נייד|כתובת|דוא"?ל|מייל)/;
 const ID_LABEL = /זהות|ת\.?ז|אישי|טלפון|נייד/;
 
 // OCR often drops the slashes of a date ("03/04/2026" → "03042026"); those are the very dates we
