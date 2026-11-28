@@ -158,7 +158,10 @@ function setChips(options = []) {
 
 // An interview question: "שאלה 2 מתוך 7", what was understood from the last answer, the question.
 function questionHtml(ev) {
-  return `<p class="kicker">${esc(ev.kicker)}</p>${ev.ack ? `<p class="ack">✓ ${esc(ev.ack)}</p>` : ''}<p class="q">${esc(ev.text)}</p>${ev.hint ? `<p class="muted">${esc(ev.hint)}</p>` : ''}`;
+  // "שאלה 3 מתוך 10" → a segmented progress bar under the title
+  const m = /שאלה (\d+) מתוך (\d+)/.exec(ev.kicker || '');
+  const bar = m ? `<div class="qprog" aria-hidden="true">${Array.from({ length: Number(m[2]) }, (_, i) => `<i class="${i < Number(m[1]) ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  return `<p class="kicker">${esc(ev.kicker)}</p>${bar}${ev.ack ? `<p class="ack">✓ ${esc(ev.ack)}</p>` : ''}<p class="q">${esc(ev.text)}</p>${ev.hint ? `<p class="muted">${esc(ev.hint)}</p>` : ''}`;
 }
 
 // ───────── sending ─────────
@@ -227,7 +230,7 @@ async function ask(message, answer) {
           target.parentElement.classList.add('question');
           target.innerHTML = questionHtml(ev);
           setChips(ev.options);
-          input.placeholder = ev.multi ? 'מסמנים כמה ולוחצים "סיימתי לבחור"…' : 'לבחור תשובה או לכתוב…';
+          input.placeholder = ev.multi ? 'אפשר לסמן כמה…' : 'לבחור תשובה או לכתוב…';
         } else if (ev.type === 'plan') {
           savePlan(ev.plan);
           if (ev.open) openAfter = true;
