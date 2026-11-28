@@ -7,9 +7,9 @@ import { extractProfile } from './profile.js';
 import { updatesFromPeriods } from '../public/service.js';
 import { FIELDS } from './core/kb/fields.js';
 import { QUICK } from './core/engine.js';
-import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, BACK_RE, goBack, recordStep, linkRoles, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
+import { ELIGIBILITY_INTENT, EXTENDED_INTENT, AFFIRM, SELF_SERVICE, BACK_RE, neverServed, goBack, recordStep, linkRoles, startInterview, nextQuestion, applyAnswer, afterSummaryOptions, startOptions, ack } from './interview.js';
 import { understand, SMALLTALK_RE } from './understand.js';
-import { looksLikeQuestion } from './core/nlu.js';
+import { looksLikeQuestion, hebrewNumber } from './core/nlu.js';
 import { buildSummary, buildPlan } from './plan.js';
 
 
@@ -92,6 +92,17 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
     }
   }
 
+  // "לא עשיתי מילואים בכלל": no days in 2026, in the war or in 2025 – straight to the end, without
+  // asking about each period (at any point of the check, or before it started).
+  if (neverServed(q) && !looksLikeQuestion(q)) {
+    if (!state.interview || state.interview.done) startInterview(state, state.interview?.phase || 'quick');
+    const zero = ['days2026', 'tzav8Days', 'days2025'];
+    for (const f of zero) state.profile[f] = 0;
+    state.interview.asked = [...new Set([...(state.interview.asked || []), ...zero])];
+    recordStep(state, zero);
+    return proceed('בלי ימי מילואים בכלל – לא ב-2026, לא במלחמה ולא ב-2025');
+  }
+
   // 1) An answer to the pending question.
   if (state.interview?.pending) {
     const field = state.interview.pending;
@@ -101,7 +112,9 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
       return proceed('עוברים לשאלון המלא – נמשיך מאותה נקודה');
     }
     // A button, or a short plain answer ("45", "מאה ושתיים", "לוחם", "לא יודע"): code reads it at once.
-    const short = q.trim().split(/\s+/).length <= 3;
+    // A number written in words is read by code at any length ("ארבע מאות וחמש עשרה" = 415).
+    const spelledNumber = FIELDS[field]?.type === 'number' && hebrewNumber(q) !== null && !looksLikeQuestion(q);
+    const short = q.trim().split(/\s+/).length <= 3 || spelledNumber;
     if (answer || short) {
       const r = applyAnswer(state, q, answer);
       if (r.kind === 'value' || r.kind === 'skip') return proceed(r.ack);
@@ -171,6 +184,7 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
       state.interview.asked = [...new Set([...state.interview.asked, k])];
       acks.push(ack(k, v));
     }
+    if (Object.keys(facts).length) recordStep(state, Object.keys(facts));
     // An uploaded 3010 fills the day counts (they only go up, never down).
     if (state.doc?.periods?.length && !state.interview.docApplied) {
       const { updates } = updatesFromPeriods(state.doc.periods, state.profile);
@@ -178,7 +192,10 @@ export async function converse({ env, state, message, answer, emit, chainSpec })
         state.profile[k] = v;
         state.interview.asked = [...new Set([...state.interview.asked, k])];
       }
-      if (Object.keys(updates).length) acks.push(`מהטופס: ${Object.entries(updates).map(([k, v]) => ack(k, v)).join(' · ')}`);
+      if (Object.keys(updates).length) {
+        acks.push(`מהטופס: ${Object.entries(updates).map(([k, v]) => ack(k, v)).join(' · ')}`);
+        recordStep(state, Object.keys(updates)); // "חזרה לשאלה הקודמת" can undo the form's numbers too
+      }
       state.interview.docApplied = true;
     }
     return proceed(acks.join(' · '));

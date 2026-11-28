@@ -3,7 +3,7 @@
 
 import { evaluate, submissionPacket, remainingFields } from './core/engine.js';
 import { RIGHTS, CHECKED } from './core/kb/rights.js';
-import { FIELDS } from './core/kb/fields.js';
+import { FIELDS, numberMax } from './core/kb/fields.js';
 import { CONTACTS, SOURCES } from './core/kb/sources.js';
 import { updatesFromPeriods, describePeriods } from '../public/service.js';
 import { hybridSearch } from './search.js';
@@ -34,7 +34,7 @@ export function sanitizeProfile(raw = {}) {
     if (v === undefined || v === null || v === '') continue;
     if (def.type === 'number') {
       const n = Number(v);
-      if (Number.isFinite(n) && n >= 0 && n <= 400) p[k] = Math.round(n);
+      if (Number.isFinite(n) && n >= 0 && n <= numberMax(k)) p[k] = Math.round(n);
     } else if (def.type === 'bool') {
       if (typeof v === 'boolean') p[k] = v;
       else if (v === 'true' || v === 'כן') p[k] = true;

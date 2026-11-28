@@ -6,7 +6,7 @@
 //
 // parseAnswer(field, text) → { value } | { skip: true } | { question: true } | { unclear: true }
 
-import { FIELDS } from './kb/fields.js';
+import { FIELDS, numberMax } from './kb/fields.js';
 
 // JS  only knows ASCII letters; this is a word boundary that also works for Hebrew.
 const L = 'A-Za-z0-9֐-׿';
@@ -109,7 +109,7 @@ const EXPENSE_WORDS = {
 
 // Hebrew numbers written in words, up to 999: "מאה ושתיים" 102, "מאתיים וחמישים" 250,
 // "שלוש מאות" 300, "שלושים וחמישה" 35, "אחת עשרה" 11. Returns null when the text has no number words.
-const UNITS = { אחד: 1, אחת: 1, שניים: 2, שתיים: 2, שני: 2, שתי: 2, שלוש: 3, שלושה: 3, ארבע: 4, ארבעה: 4, חמש: 5, חמישה: 5, שש: 6, שישה: 6, שבע: 7, שבעה: 7, שמונה: 8, תשע: 9, תשעה: 9 };
+const UNITS = { אחד: 1, אחת: 1, שניים: 2, שתיים: 2, שני: 2, שתי: 2, שנים: 2, שתים: 2, שלוש: 3, שלושה: 3, ארבע: 4, ארבעה: 4, חמש: 5, חמישה: 5, שש: 6, שישה: 6, שבע: 7, שבעה: 7, שמונה: 8, תשע: 9, תשעה: 9 };
 const TENS = { עשר: 10, עשרה: 10, עשרים: 20, שלושים: 30, ארבעים: 40, חמישים: 50, שישים: 60, שבעים: 70, שמונים: 80, תשעים: 90 };
 export function hebrewNumber(text) {
   const words = String(text).replace(/[,.!?]/g, ' ').split(/[\s-]+/).filter(Boolean)
@@ -142,11 +142,12 @@ export function parseAnswer(field, text) {
   if (looksLikeQuestion(t) && !(def.type === 'bool' && (YES.test(t) || NO.test(t)))) return { question: true };
 
   if (def.type === 'number') {
+    const max = numberMax(field);
     const digits = /(\d{1,3})/.exec(t.replace(/,/g, ''));
-    if (digits) return { value: Math.min(400, Number(digits[1])) };
-    // Whole Hebrew number phrases first ("מאה ושתיים" = 102, "שלושים וחמישה" = 35), then single words.
+    if (digits) return { value: Math.min(max, Number(digits[1])) };
+    // Whole Hebrew number phrases first ("ארבע מאות וחמש עשרה" = 415, "שלושים וחמישה" = 35), then single words.
     const spelled = hebrewNumber(t);
-    if (spelled !== null) return { value: Math.min(400, spelled) };
+    if (spelled !== null) return { value: Math.min(max, spelled) };
     for (const [re, n] of WORD_NUMBERS) if (re.test(t)) return { value: n };
     return { unclear: true };
   }

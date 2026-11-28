@@ -168,6 +168,10 @@ export const FIELDS = {
   },
 };
 
+// The largest believable answer per number question (the war period 7.10.23–31.12.25 is 817 days).
+export const NUMBER_MAX = { days2026: 366, days2025: 365, maxStreak2026: 366, tzav8Days: 820, tzav8MaxStreak: 820, studentDays: 366, kidsUnder14: 20, kidsUnder18: 20 };
+export const numberMax = (field) => NUMBER_MAX[field] ?? 400;
+
 export const OPTION_LABELS = {
   employee: 'שכיר/ה', self_employed: 'עצמאי/ת', both: 'שכיר/ה וגם עצמאי/ת', unemployed: 'לא עובד/ת',
   student_only: 'סטודנט/ית בלבד', married: 'נשוי/אה', partner: 'ידועים בציבור', none: 'ללא',

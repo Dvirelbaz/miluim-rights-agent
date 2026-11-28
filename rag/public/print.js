@@ -22,12 +22,12 @@ function action(it) {
       ${it.provider ? `<span class="chip">${esc(it.provider)}</span>` : ''}
     </div>
     ${st === 'done' ? '' : `
-    ${it.link ? `<div class="form">📝 ${esc(it.formTitle || 'הטופס')}: <a href="${esc(it.link)}">${esc(it.link.replace(/^https?:\/\//, ''))}</a>${it.topic ? `<br>נושא הפנייה לבחור: <b>${esc(it.topic)}</b>` : ''}</div>` : ''}
+    ${it.link ? `<div class="form">📝 ${esc(it.formTitle || 'הטופס')}: <a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link.replace(/^https?:\/\//, ''))}</a>${it.topic ? `<br>נושא הפנייה לבחור: <b>${esc(it.topic)}</b>` : ''}</div>` : ''}
     <div class="cols">
       ${it.steps?.length ? `<div><h4>מה עושים</h4><ol class="steps">${it.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
       ${it.documents?.length ? `<div><h4>מסמכים להכין</h4><ul class="docs">${it.documents.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
     </div>
-    ${it.sources?.length ? `<p class="src">מקור: ${it.sources.map((s) => `<a href="${esc(s.url)}">${esc(s.title)}</a>`).join(' · ')}</p>` : ''}`}
+    ${it.sources?.length ? `<p class="src">מקור: ${it.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</p>` : ''}`}
   </section>`;
 }
 

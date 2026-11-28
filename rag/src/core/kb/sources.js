@@ -17,7 +17,7 @@ export const SOURCES = {
   },
   takanon2026: {
     title: 'תקנון קרן הסיוע 2026 (עדכני ל-5/7/2026)',
-    url: 'https://api.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf',
+    url: 'https://www.miluim.idf.il/api/v1/Media/a5lkccg4/תקנון-קרן-הסיוע-plus-מסמך-משלים-plus-הוראת-מעבר-57.pdf',
   },
   btlWhoPays: {
     title: 'ביטוח לאומי – תשלום התגמול לפי סוגי זכאים',
@@ -68,7 +68,8 @@ export const LINKS = {
   btlPersonal: 'https://ps.btl.gov.il/',
   btlCertificates: 'https://ps.btl.gov.il/#/My/IshurimList/all/',
   taxGrant: 'https://www.gov.il/he/service/grant-for-reservists',
-  taxPersonal: 'https://www.gov.il/he/service/itc-refund-request',
+  // Checked in a real browser on 28.11.2026 (the old "itc-refund-request" page no longer exists).
+  taxPersonal: 'https://www.gov.il/he/service/itc135',
 };
 
 export const CONTACTS = {
