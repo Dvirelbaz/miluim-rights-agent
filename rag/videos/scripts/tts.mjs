@@ -135,7 +135,10 @@ function pauseFinder(file) {
 // A long video is read in a few takes, split between scenes. eleven_v3 silently stops speaking
 // after about 3 minutes (seen at ~2,100 Hebrew characters), so keep each take near 1,400.
 // A short video (like the promo) stays one take.
-const TAKE_MAX = 1400;
+// Dvir (29.11.2026): the promo must be ONE take – two takes changed the voice mid-video. The whole
+// promo is ~1,480 characters, under the ~2,100 where a take was seen to stop; the truncation check
+// below still fails loudly if it ever does.
+const TAKE_MAX = 1800;
 async function elevenVideo(video, scenes, voice) {
   const groups = [[]];
   let size = 0;

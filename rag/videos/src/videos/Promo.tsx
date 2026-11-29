@@ -370,7 +370,7 @@ const Doc: React.FC<{ s: SceneT }> = ({ s }) => {
   const confirm = evT(docEv, "click", "confirm", table + 3.5);
   // l0: the paper flies in, then the upload and the blacking out (fast) · l1: the preview ·
   // l2: the vision model reads the table (fast), then the table to confirm
-  const start = 64;
+  const start = 84;
   const seg = segmentsFor([
     [upload - 0.4, start],
     [9.4, l1 + 6],
@@ -379,7 +379,7 @@ const Doc: React.FC<{ s: SceneT }> = ({ s }) => {
     [confirm + 0.4, s.dur],
   ]);
   const ff = (t: number) => footageToFrame(t, seg) ?? 0;
-  const fly = ease(f, 40, start + 6);
+  const fly = ease(f, 62, start + 6);
   const photoIn = useSpring(2);
   const browserIn = useSpring(start - 6);
   const zoom: Focus[] = [
@@ -476,7 +476,7 @@ const Node: React.FC<{ at: number; icon: string; title: string; sub: string; x: 
     <Card style={{ textAlign: "center", padding: "26px 20px", background: color, height: 220 }}>
       <div style={{ fontSize: 64, lineHeight: 1 }}>{icon}</div>
       <div style={{ fontFamily: display, fontSize: 44, color: C.brand, marginTop: 10 }}>{title}</div>
-      <div style={{ fontSize: 26, color: C.muted, marginTop: 4 }}>{sub}</div>
+      <div style={{ fontSize: 25, color: C.muted, marginTop: 4, whiteSpace: "nowrap" }}>{sub}</div>
     </Card>
   </Pop>
 );
@@ -511,7 +511,7 @@ const Inside: React.FC<{ s: SceneT }> = ({ s }) => {
       <Arrow at={26} x1={xs[0] - 175} x2={xs[1] + 195} y={y} />
       <Node at={30} icon="🤖" title="בינה מלאכותית" sub="מבינה ומחפשת" x={xs[1]} y={y} />
       <Arrow at={46} x1={xs[1] - 195} x2={xs[2] + 195} y={y} />
-      <Node at={50} icon="📚" title="המקורות" sub={`${ltr("1,185")} קטעים · ${ltr(133)} עמודים רשמיים`} x={xs[2]} y={y} />
+      <Node at={50} icon="📚" title="המקורות" sub={`${ltr("1,185")} קטעים · ${ltr(133)} עמודים`} x={xs[2]} y={y} />
       {f >= l1 - 4 ? (
         <>
           <Arrow at={l1 + 4} x1={xs[2] - 195} x2={xs[3] + 185} y={y} />
