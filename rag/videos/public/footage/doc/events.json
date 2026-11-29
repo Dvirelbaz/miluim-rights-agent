@@ -1,0 +1,15 @@
+{
+ "duration": 28.8,
+ "note": "Rebuilt by hand from the frames of doc.mp4 (the capture's own log was lost on a later failed re-take).",
+ "events": [
+  { "t": 1.6, "type": "click", "x": 450, "y": 555, "label": "upload-chip" },
+  { "t": 2.1, "type": "upload", "file": "fake-3010-photo.jpg" },
+  { "t": 5.2, "type": "preview" },
+  { "t": 10.5, "type": "click", "x": 717, "y": 573, "label": "send-image" },
+  { "t": 10.6, "type": "sent" },
+  { "t": 19.0, "type": "table" },
+  { "t": 22.5, "type": "click", "x": 742, "y": 533, "label": "confirm" },
+  { "t": 22.6, "type": "confirmed" },
+  { "t": 24.3, "type": "next" }
+ ]
+}
