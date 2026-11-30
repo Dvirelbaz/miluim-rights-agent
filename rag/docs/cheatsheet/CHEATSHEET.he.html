@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דיסקית – צ'יט שיט</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Two A4 pages, the site's "coffee and caramel" palette. */
+  @page { size: A4; margin: 9mm; }
+  :root { --ink: #2a1d15; --muted: #6f5a4a; --espresso: #4a2c19; --brown: #6b4226; --caramel: #c0682e; --cream: #fbf3ea; --line: #ead8c3; --chip: #f4e6d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 8.6pt/1.42 Rubik, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 192mm; height: 278mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; gap: 2.6mm; }
+  .page + .page { break-before: page; font-size: 8.2pt; }
+  .page + .page .card { padding: 1.8mm 2.6mm 2mm; }
+  .page + .page li { margin: .2mm 0; }
+  code, .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 7.6pt; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--chip); padding: 0 2.5pt; border-radius: 2.5pt; }
+  b { font-weight: 600; }
+  /* header */
+  .head { display: flex; align-items: center; gap: 4mm; padding: 3.2mm 4.5mm; border-radius: 5pt; color: #fff; background: linear-gradient(120deg, #4a2c19, #8a4b22 55%, #cf7436); }
+  .head h1 { margin: 0; font-size: 17pt; line-height: 1.1; }
+  .head .sub { font-size: 8.6pt; opacity: .92; }
+  .head .meta { margin-inline-start: auto; text-align: left; font-size: 7.6pt; opacity: .9; line-height: 1.5; }
+  .principle { background: var(--cream); border: 1pt solid var(--line); border-inline-start: 3pt solid var(--caramel); border-radius: 4pt; padding: 2mm 3.5mm; font-size: 9pt; }
+  .principle b { color: var(--brown); }
+  /* numbers strip */
+  .stats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.6mm; }
+  .stat { background: var(--cream); border: 1pt solid var(--line); border-radius: 4pt; padding: 1.6mm 1mm; text-align: center; }
+  .stat .n { display: block; font-size: 12.5pt; font-weight: 700; color: var(--brown); line-height: 1.15; }
+  .stat .l { font-size: 6.9pt; color: var(--muted); line-height: 1.25; }
+  /* grid of cards */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; }
+  .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .card { border: 1pt solid var(--line); border-radius: 5pt; padding: 2.2mm 3mm 2.4mm; background: #fff; break-inside: avoid; }
+  .card h2 { margin: 0 0 1.4mm; font-size: 9.6pt; color: var(--espresso); display: flex; align-items: center; gap: 1.6mm; }
+  .card h2 .k { display: inline-grid; place-items: center; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--caramel); color: #fff; font-size: 7pt; }
+  .span2 { grid-column: span 2; }
+  .span3 { grid-column: span 3; }
+  ul, ol { margin: 0; padding-inline-start: 4mm; }
+  li { margin: .35mm 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.9pt; }
+  td, th { border-bottom: 1pt solid #f1e5d8; padding: .7mm 1mm; vertical-align: top; text-align: start; }
+  th { color: var(--brown); font-weight: 600; background: #fbf5ee; }
+  tr:last-child td { border-bottom: 0; }
+  .muted { color: var(--muted); }
+  /* layers diagram */
+  .layers { display: flex; flex-direction: column; gap: 1mm; }
+  .layer { display: grid; grid-template-columns: 17mm 1fr; align-items: stretch; border-radius: 3.5pt; overflow: hidden; border: 1pt solid var(--line); }
+  .layer .t { background: var(--brown); color: #fff; font-weight: 600; font-size: 7.6pt; display: grid; place-items: center; text-align: center; padding: .8mm; }
+  .layer:nth-child(2) .t { background: #7a4a2a; } .layer:nth-child(3) .t { background: #8a5530; } .layer:nth-child(4) .t { background: #a86030; } .layer:nth-child(5) .t { background: #c0682e; }
+  .layer .b { display: flex; flex-wrap: wrap; gap: 1mm; padding: 1mm; background: var(--cream); }
+  .box { background: #fff; border: 1pt solid var(--line); border-radius: 3pt; padding: .5mm 1.6mm; font-size: 7.5pt; }
+  /* flows */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: .9mm; }
+  .flow .s { background: var(--cream); border: 1pt solid var(--line); border-radius: 3pt; padding: .6mm 1.6mm; font-size: 7.6pt; }
+  .flow .a { color: var(--caramel); font-weight: 700; }
+  .flow + .flow { margin-top: 1.2mm; }
+  .lbl { font-size: 7.3pt; font-weight: 600; color: var(--caramel); margin: 1.2mm 0 .6mm; }
+  .tag { display: inline-block; font-size: 6.8pt; font-weight: 600; padding: 0 1.6mm; border-radius: 8pt; }
+  .ai { background: #f7e1cc; color: #8a4b22; } .code { background: #e6efe3; color: #3d6b35; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 6.8pt; color: var(--muted); border-top: 1pt solid var(--line); padding-top: 1.2mm; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── page 1 ───────────── -->
+<section class="page">
+  <header class="head">
+    <div>
+      <h1>דיסקית – צ'יט שיט</h1>
+      <div class="sub">סוכן AI בעברית לזכויות משרתי ומשרתות מילואים · שאלות מהמקורות, בדיקת זכאות, קריאת 3010</div>
+    </div>
+    <div class="meta"><bdi class="mono">zchuyot-miluim.pages.dev</bdi><br><bdi class="mono">miluim-rag · 97f94680</bdi><br>מסמך ארכיטקטורה 2.0 · 30.11.2026</div>
+  </header>
+
+  <div class="principle"><b>העיקרון: ה-AI מבין ומנסח – הקוד מחליט.</b> המודל מבין עברית חופשית ומנסח מהמקורות. זכאות, סכומים, תאריכים וסדר השאלות – רק במנוע כללים בקוד, אותה תשובה בכל פעם.</div>
+
+  <div class="stats">
+    <div class="stat"><span class="n">36</span><span class="l">זכויות במנוע</span></div>
+    <div class="stat"><span class="n">10/22</span><span class="l">שאלון מקוצר / שאלות</span></div>
+    <div class="stat"><span class="n">1,185</span><span class="l">קטעים · 132 עמודים</span></div>
+    <div class="stat"><span class="n">4+3</span><span class="l">מודלי שפה + ראייה</span></div>
+    <div class="stat"><span class="n">96%</span><span class="l">הערכה, 48 שאלות</span></div>
+    <div class="stat"><span class="n">57</span><span class="l">בדיקות אוטומטיות</span></div>
+    <div class="stat"><span class="n">4.7 ש'</span><span class="l">תשובה ממוצעת</span></div>
+    <div class="stat"><span class="n">0 ₪</span><span class="l">עלות חודשית</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="k">1</span>ארכיטקטורה – 5 שכבות</h2>
+      <div class="layers">
+        <div class="layer"><div class="t">לקוח</div><div class="b"><span class="box">דף צ'אט <code>app.js</code></span><span class="box">קורא 3010: OCR + השחרה במכשיר</span><span class="box">תכנית עבודה + PDF</span></div></div>
+        <div class="layer"><div class="t">API</div><div class="b"><span class="box">Pages – כתובת ציבורית</span><span class="box">Worker – נתיבים, בדיקות קלט</span><span class="box">IpLimiter – מגבלות יומיות</span></div></div>
+        <div class="layer"><div class="t">שיחה</div><div class="b"><span class="box">ChatSession – DO לכל שיחה</span><span class="box">שאלון (מכונת מצבים)</span><span class="box">סוכן + שומר</span><span class="box">מנוע זכאות</span></div></div>
+        <div class="layer"><div class="t">AI</div><div class="b"><span class="box">LLM: Gemini → Groq → Workers AI</span><span class="box">ראייה ל-3010</span><span class="box">הטמעות bge-m3</span></div></div>
+        <div class="layer"><div class="t">ידע</div><div class="b"><span class="box">D1: טקסט + FTS5</span><span class="box">Vectorize: וקטורים</span><span class="box">סורק לילי מנומס</span></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">2</span>מסלול של הודעה</h2>
+      <ol>
+        <li><b>דף</b> → <code>POST /api/chat</code> עם <code>sid</code> (שיחה) ו-<code>mid</code> (הודעה).</li>
+        <li><b>Worker</b>: גודל וקלט, מונה יומי לכתובת (לפי גיבוב). חריגה → 429.</li>
+        <li><b>ChatSession</b>: טוען מצב; אותו <code>mid</code> כבר טופל? → שולח שוב את התשובה השמורה.</li>
+        <li><b>ניתוב</b>: שאלון / התחלת שאלון / שיחת חולין / שאלה חופשית.</li>
+        <li><b>זרם SSE</b>: <code>status</code> · <code>delta</code> · <code>final</code> · <code>question</code> · <code>options</code> · <code>plan</code>.</li>
+        <li><b>שמירה</b> + מחיקה אוטומטית בעוד 24 שעות.</li>
+      </ol>
+      <div class="lbl">ניתוב – לפי הסדר, הראשון שמתאים</div>
+      <div class="flow"><span class="s">סדיר/קבע?</span><span class="a">←</span><span class="s">"חזרה"?</span><span class="a">←</span><span class="s">"לא עשיתי בכלל"?</span><span class="a">←</span><span class="s">שאלה פתוחה?</span><span class="a">←</span><span class="s">בקשת בדיקה?</span><span class="a">←</span><span class="s">חולין?</span><span class="a">←</span><span class="s">סוכן</span></div>
+    </div>
+
+    <div class="card span2">
+      <h2><span class="k">3</span>ארכיטקטורת RAG</h2>
+      <div class="grid" style="gap:3mm">
+        <div>
+          <div class="lbl" style="margin-top:0">קליטה – כל לילה 03:17 UTC</div>
+          <div class="flow"><span class="s">סריקה מנומסת</span><span class="a">←</span><span class="s">פירוק לפי כותרות</span><span class="a">←</span><span class="s">קטעים ~900 תווים, חפיפת שורה</span><span class="a">←</span><span class="s">bge-m3 (1,024)</span><span class="a">←</span><span class="s">Vectorize + D1 FTS5</span></div>
+          <table style="margin-top:1.4mm">
+            <tr><th>מקור</th><th>עמודים</th><th>קטעים</th></tr>
+            <tr><td>כל זכות</td><td>110</td><td>990</td></tr>
+            <tr><td>ביטוח לאומי</td><td>20</td><td>70</td></tr>
+            <tr><td>אתר המילואים</td><td>2</td><td>88</td></tr>
+            <tr><td>מאגר הזכויות (<code>rights.js</code>)</td><td>–</td><td>37</td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="lbl" style="margin-top:0">שליפה – כל שאלה</div>
+          <div class="flow"><span class="s">וקטורים top 20</span><span class="a">+</span><span class="s">BM25 top 20</span><span class="a">←</span><span class="s">RRF, k=60</span><span class="a">←</span><span class="s">5 קטעים, עד 2 מעמוד</span><span class="a">←</span><span class="s">המודל מצטט [n]</span><span class="a">←</span><span class="s">שומר</span></div>
+          <ul style="margin-top:1.4mm">
+            <li><b>עברית:</b> כל מילה גם בלי תחילית ("למענק" → "מענק"); ראשי תיבות בלי מרכאות (<code>שמ"פ</code>→<code>שמפ</code>).</li>
+            <li><b>BM25:</b> כותרת ×2 · גוף ×1 · גזעים ×1.5; צירופים סמוכים כביטוי.</li>
+            <li><b>RRF:</b> <span class="mono">Σ 1/(60+rank)</span> – קטע שנמצא בשני החיפושים עולה.</li>
+            <li><b>רענון:</b> 8 עמודים בלילה; לא השתנה (SHA-1) → לא נטען.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">4</span>איפה AI ואיפה קוד</h2>
+      <table>
+        <tr><td>ניתוב הודעה</td><td><span class="tag code">קוד</span></td></tr>
+        <tr><td>תשובה קצרה: "45", "ארבע מאות וחמש עשרה", "נשואי"</td><td><span class="tag code">קוד</span></td></tr>
+        <tr><td>תשובה ארוכה וחופשית (JSON מאומת)</td><td><span class="tag ai">AI</span></td></tr>
+        <tr><td>השאלה הבאה · זכאות · סכומים · מועדים</td><td><span class="tag code">קוד</span></td></tr>
+        <tr><td>סיכום ותכנית עבודה</td><td><span class="tag code">קוד</span></td></tr>
+        <tr><td>תשובה לשאלה חופשית (מעוגנת בכלים)</td><td><span class="tag ai">AI</span></td></tr>
+        <tr><td>קריאת טבלת 3010 / ספירת הימים</td><td><span class="tag ai">AI</span> / <span class="tag code">קוד</span></td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">5</span>לולאת הסוכן (שאלה חופשית)</h2>
+      <ol>
+        <li><b>prefetch</b> בקוד: חיפוש (+ זכאות אם יש פרטים, + מועדים אם דחוף).</li>
+        <li><b>הקשר:</b> 10 כללים · 8 הודעות אחרונות · שאלה · תוצאות כלים.</li>
+        <li><b>לולאה:</b> עד 5 צעדים × 3 קריאות כלי; בצעד האחרון בלי כלים.</li>
+        <li><b>שומר</b> → תשובה עם מקורות ממוספרים.</li>
+      </ol>
+      <div class="lbl">5 כלים – כולם לקריאה בלבד</div>
+      <div class="flow"><span class="s"><code>search_sources</code></span><span class="s"><code>check_eligibility</code></span><span class="s"><code>read_document</code></span><span class="s"><code>prepare_form</code></span><span class="s"><code>deadlines</code></span></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>דיסקית – צ'יט שיט · לפי מסמך הארכיטקטורה 2.0</span><span>1 / 2</span></div>
+</section>
+
+<!-- ───────────── page 2 ───────────── -->
+<section class="page">
+  <div class="grid">
+    <div class="card">
+      <h2><span class="k">6</span>השאלון</h2>
+      <ul>
+        <li><b>10 שאלות:</b> ימים 2026 · צו 8 במלחמה · ימים 2025 · מדרג · תעסוקה · מצב משפחתי · ילדים עד 14 · סטודנט · מערך במלחמה (מ-30 ימים) · הוצאות.</li>
+        <li><b>השאלה הבאה:</b> המנוע מריץ את כל הזכויות; שדה חסר מקבל ניקוד לכל זכות שהוא יכול לפתוח. רק שאלות רלוונטיות שעוד משנות תוצאה.</li>
+        <li><b>שאלות המשך</b> להוצאות (בייביסיטר → הרצף הארוך).</li>
+        <li><b>חזרה אחורה:</b> כל תשובה = צעד, כולל מה שהועתק ממנה.</li>
+        <li><b>קצה:</b> 0 ימים בכל התקופות → סיום; סדיר/קבע → הסבר.</li>
+        <li><b>סוף:</b> סיכום + תכנית: להגיש · אוטומטי · כדאי לדעת.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">7</span>שומר ושרשרת מודלים</h2>
+      <table>
+        <tr><td>הפניה למקור שלא הוחזר</td><td>נמחקת, השאר ממוספרות מחדש</td></tr>
+        <tr><td>סכום ₪ שלא בתוצאות הכלים</td><td>אזהרה</td></tr>
+        <tr><td>תשובה בלי מקור</td><td>"⚠️ לא בטוח" + 1111</td></tr>
+        <tr><td>9 ספרות ברצף</td><td>מוסתר</td></tr>
+        <tr><td>מחוץ לנושא</td><td>סירוב מנומס</td></tr>
+      </table>
+      <div class="lbl">מודלים – לפי הסדר</div>
+      <div class="flow"><span class="s">gemini-3.5-flash-lite</span><span class="a">←</span><span class="s">gpt-oss-120b (Groq)</span><span class="a">←</span><span class="s">gemma-4-26b</span><span class="a">←</span><span class="s">mistral-small-3.1</span></div>
+      <p class="muted" style="margin:1mm 0 0">שגיאה/עומס → הבא · קטועה → עוד ניסיון ואז הבא · 20 ש' בלי טוקן → הבא</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">8</span>טופס 3010</h2>
+      <div class="flow"><span class="s">PDF עם טקסט</span><span class="a">←</span><span class="s">נקרא בדפדפן</span><span class="a">←</span><span class="s">רק תאריכים + ימים</span></div>
+      <div class="flow"><span class="s">צילום</span><span class="a">←</span><span class="s">OCR בדפדפן</span><span class="a">←</span><span class="s">טבלה = 2 תאריכים + ימים</span><span class="a">←</span><span class="s">השחרה</span><span class="a">←</span><span class="s">תצוגה מקדימה</span><span class="a">←</span><span class="s">מודלי ראייה + ציון עקביות</span></div>
+      <ul style="margin-top:1.2mm">
+        <li>אין טבלה → לא נשלח כלום. התמונה לא נשמרת.</li>
+        <li>ספירה בקוד: ימים לשנה, צו 8, רצף ארוך. ימים <b>רק עולים</b>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">9</span>פרמטרים מרכזיים</h2>
+      <table>
+        <tr><td>טמפרטורה</td><td>0.2 (חוזר 0.5 · הבנה 0)</td></tr>
+        <tr><td>מקס' טוקנים</td><td>Gemini 3,000 · Groq 1,000 · WAI 1,400</td></tr>
+        <tr><td>היסטוריה / צעדים / כלים</td><td>8 הודעות / 5 / 3 לצעד</td></tr>
+        <tr><td>קטע / תוצאות</td><td>~900 תווים / 5 (עד 1,150 תווים)</td></tr>
+        <tr><td>קוד מפענח</td><td>כפתור, עד 3 מילים, מספר במילים</td></tr>
+        <tr><td>שגיאת כתיב</td><td>מרחק עריכה 1 (2 ל-6+ אותיות)</td></tr>
+        <tr><td>מגבלות ביום</td><td>60 לכתובת · 40 לשיחה · 5 צילומי טופס</td></tr>
+        <tr><td>שמירה</td><td>שיחה 24 ש' · מונים יומיים</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">10</span>אבטחה ופרטיות</h2>
+      <ul>
+        <li>אין הרשמה, שם, ת"ז, מספר אישי או מייל.</li>
+        <li>מזהים מוסתרים לפני <b>כל</b> מודל.</li>
+        <li>3010 מושחר בדפדפן ומאושר לפני שליחה.</li>
+        <li>IP לא נשמר – רק <span class="mono">SHA-256(salt|ip|date)</span>.</li>
+        <li>DO נפרד לכל שיחה; מחיקה אחרי 24 ש' או באיפוס.</li>
+        <li>סודות ב-Cloudflare בלבד; ניהול בטוקן.</li>
+        <li>סורק: רק עמודים ציבוריים, מזוהה כבוט, נעצר בסירוב.</li>
+      </ul>
+      
+    </div>
+
+    <div class="card">
+      <h2><span class="k">11</span>ביצועים ועמידות</h2>
+      <table>
+        <tr><td>Gemini / Groq / Gemma</td><td>4.7 / 1.9 / 6.2 שניות</td></tr>
+        <tr><td>טוקנים לשאלה</td><td>~4,661 נכנסים · 151 יוצאים</td></tr>
+        <tr><td>תשובה בשאלון</td><td>בלי מודל</td></tr>
+        <tr><td>ניתוק באמצע</td><td>שליחה חוזרת (עד 8), בלי כפילות</td></tr>
+        <tr><td>כל המודלים נפלו</td><td>"עמוס" + מוקד 1111</td></tr>
+        <tr><td>חיפוש אחד נכשל</td><td>ממשיכים עם השני</td></tr>
+      </table>
+      <p class="muted" style="margin:1mm 0 0">צוואר הבקבוק: מכסות המודלים החינמיות, לא התשתית.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">12</span>עלויות</h2>
+      <table>
+        <tr><th>שירות</th><th>חינם</th><th>בתשלום</th></tr>
+        <tr><td>Gemini Flash-Lite</td><td>מגבלות קצב</td><td>~$1.8 / 1,000 שאלות</td></tr>
+        <tr><td>Groq gpt-oss</td><td>200K טוקנים/יום</td><td>~$0.8 / 1,000</td></tr>
+        <tr><td>Workers AI</td><td>10K Neurons/יום</td><td>–</td></tr>
+        <tr><td>Vectorize</td><td>5M ממדים (בשימוש 1.2M)</td><td>–</td></tr>
+        <tr><td>Cloudflare</td><td>תוכנית חינמית</td><td>$5 לחודש</td></tr>
+      </table>
+      <p class="muted" style="margin:1mm 0 0">כמעט כל הטוקנים הם קלט (מקורות, הנחיות, כלים). מחירים מנובמבר 2026.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">13</span>איכות</h2>
+      <ul>
+        <li><b>57 בדיקות</b> (<code>npm test</code>, בלי רשת ובלי מודלים): שאלון 20 · RAG ושומר 18 · תכנית 10 · סורק 9.</li>
+        <li><b>48 שאלות הערכה</b>, 9 קטגוריות: Gemini <b>96%</b> עברו · 98% עם מקור מתאים.</li>
+        <li>הערכה (<code>scripts/eval.mjs</code>) לפני כל החלפת מודל.</li>
+      </ul>
+    </div>
+
+    <div class="card span2">
+      <div class="grid" style="gap:4mm">
+        <div>
+          <h2><span class="k">14</span>תפעול – פקודות</h2>
+          <table>
+            <tr><td>פריסה</td><td><code>npx wrangler deploy</code></td></tr>
+            <tr><td>מקומי</td><td><code>npx wrangler dev</code></td></tr>
+            <tr><td>בדיקות / הערכה</td><td><code>npm test</code> · <code>node scripts/eval.mjs</code></td></tr>
+            <tr><td>מאגר ידני</td><td><code>crawl.mjs</code> ← <code>ingest.mjs</code></td></tr>
+                      </table>
+          <p class="muted" style="margin:1mm 0 0">שינוי מדיניות = <code>rights.js</code> + בדיקה. סיכונים: חוקים מתעדכנים ידנית · סתירת "יום 31/41" · אין CI · זמני 3010 לא נמדדו.</p>
+        </div>
+        <div>
+          <h2><span class="k">15</span>מונחים</h2>
+          <table>
+            <tr><td><b>שמ"פ / צו 8</b></td><td>שירות פעיל / קריאה בחירום (7.10.23–31.12.25)</td></tr>
+            <tr><td><b>מדרג</b></td><td>רמת פעילות היחידה (א'+ … ה')</td></tr>
+            <tr><td><b>RAG / RRF</b></td><td>תשובה מקטעים שנשלפו / מיזוג רשימות לפי דירוג</td></tr>
+            <tr><td><b>DO / SSE</b></td><td>מצב קבוע לכל שיחה / זרם אירועים לדף</td></tr>
+                      </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>המסמך המלא: <span class="mono">rag/docs/ARCHITECTURE.he.md</span></span><span>2 / 2</span></div>
+</section>
+</body>
+</html>

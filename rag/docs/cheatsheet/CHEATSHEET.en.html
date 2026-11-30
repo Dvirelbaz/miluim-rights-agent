@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diskit – cheat sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Two A4 pages, the site's "coffee and caramel" palette. */
+  @page { size: A4; margin: 9mm; }
+  :root { --ink: #2a1d15; --muted: #6f5a4a; --espresso: #4a2c19; --brown: #6b4226; --caramel: #c0682e; --cream: #fbf3ea; --line: #ead8c3; --chip: #f4e6d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 8.6pt/1.42 Rubik, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 192mm; height: 278mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; gap: 2.6mm; }
+  .page + .page { break-before: page; font-size: 8.2pt; }
+  .page + .page .card { padding: 1.8mm 2.6mm 2mm; }
+  .page + .page li { margin: .2mm 0; }
+  code, .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 7.6pt; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--chip); padding: 0 2.5pt; border-radius: 2.5pt; }
+  b { font-weight: 600; }
+  /* header */
+  .head { display: flex; align-items: center; gap: 4mm; padding: 3.2mm 4.5mm; border-radius: 5pt; color: #fff; background: linear-gradient(120deg, #4a2c19, #8a4b22 55%, #cf7436); }
+  .head h1 { margin: 0; font-size: 17pt; line-height: 1.1; }
+  .head .sub { font-size: 8.6pt; opacity: .92; }
+  .head .meta { margin-inline-start: auto; text-align: right; font-size: 7.6pt; opacity: .9; line-height: 1.5; }
+  .principle { background: var(--cream); border: 1pt solid var(--line); border-inline-start: 3pt solid var(--caramel); border-radius: 4pt; padding: 2mm 3.5mm; font-size: 9pt; }
+  .principle b { color: var(--brown); }
+  /* numbers strip */
+  .stats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.6mm; }
+  .stat { background: var(--cream); border: 1pt solid var(--line); border-radius: 4pt; padding: 1.6mm 1mm; text-align: center; }
+  .stat .n { display: block; font-size: 12.5pt; font-weight: 700; color: var(--brown); line-height: 1.15; }
+  .stat .l { font-size: 6.9pt; color: var(--muted); line-height: 1.25; }
+  /* grid of cards */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; }
+  .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .card { border: 1pt solid var(--line); border-radius: 5pt; padding: 2.2mm 3mm 2.4mm; background: #fff; break-inside: avoid; }
+  .card h2 { margin: 0 0 1.4mm; font-size: 9.6pt; color: var(--espresso); display: flex; align-items: center; gap: 1.6mm; }
+  .card h2 .k { display: inline-grid; place-items: center; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--caramel); color: #fff; font-size: 7pt; }
+  .span2 { grid-column: span 2; }
+  .span3 { grid-column: span 3; }
+  ul, ol { margin: 0; padding-inline-start: 4mm; }
+  li { margin: .35mm 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.9pt; }
+  td, th { border-bottom: 1pt solid #f1e5d8; padding: .7mm 1mm; vertical-align: top; text-align: start; }
+  th { color: var(--brown); font-weight: 600; background: #fbf5ee; }
+  tr:last-child td { border-bottom: 0; }
+  .muted { color: var(--muted); }
+  /* layers diagram */
+  .layers { display: flex; flex-direction: column; gap: 1mm; }
+  .layer { display: grid; grid-template-columns: 17mm 1fr; align-items: stretch; border-radius: 3.5pt; overflow: hidden; border: 1pt solid var(--line); }
+  .layer .t { background: var(--brown); color: #fff; font-weight: 600; font-size: 7.6pt; display: grid; place-items: center; text-align: center; padding: .8mm; }
+  .layer:nth-child(2) .t { background: #7a4a2a; } .layer:nth-child(3) .t { background: #8a5530; } .layer:nth-child(4) .t { background: #a86030; } .layer:nth-child(5) .t { background: #c0682e; }
+  .layer .b { display: flex; flex-wrap: wrap; gap: 1mm; padding: 1mm; background: var(--cream); }
+  .box { background: #fff; border: 1pt solid var(--line); border-radius: 3pt; padding: .5mm 1.6mm; font-size: 7.5pt; }
+  /* flows */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: .9mm; }
+  .flow .s { background: var(--cream); border: 1pt solid var(--line); border-radius: 3pt; padding: .6mm 1.6mm; font-size: 7.6pt; }
+  .flow .a { color: var(--caramel); font-weight: 700; }
+  .flow + .flow { margin-top: 1.2mm; }
+  .lbl { font-size: 7.3pt; font-weight: 600; color: var(--caramel); margin: 1.2mm 0 .6mm; }
+  .tag { display: inline-block; font-size: 6.8pt; font-weight: 600; padding: 0 1.6mm; border-radius: 8pt; }
+  .ai { background: #f7e1cc; color: #8a4b22; } .code { background: #e6efe3; color: #3d6b35; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 6.8pt; color: var(--muted); border-top: 1pt solid var(--line); padding-top: 1.2mm; }
+  /* English runs longer than Hebrew: a slightly denser setting keeps it to two pages. */
+  body { font-size: 8pt; line-height: 1.36; }
+  .page + .page { font-size: 7.7pt; }
+  .card { padding: 1.8mm 2.6mm 2mm; }
+  li { margin: .15mm 0; }
+  td, th { padding: .5mm 1mm; }
+  .head .meta { white-space: nowrap; }
+  .layer .b { padding: .7mm; gap: .7mm; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── page 1 ───────────── -->
+<section class="page">
+  <header class="head">
+    <div>
+      <h1>Diskit – cheat sheet</h1>
+      <div class="sub">A Hebrew AI agent for IDF reservists' rights · answers from official sources, eligibility check, reading form 3010</div>
+    </div>
+    <div class="meta"><bdi class="mono">zchuyot-miluim.pages.dev</bdi><br><bdi class="mono">miluim-rag · 97f94680</bdi><br>Architecture document 2.0 · 30.11.2026</div>
+  </header>
+
+  <div class="principle"><b>The principle: the AI understands and phrases – the code decides.</b> The model understands free Hebrew and phrases answers from the sources. Eligibility, amounts, dates and question order come only from a rule engine in code – the same answer every time.</div>
+
+  <div class="stats">
+    <div class="stat"><span class="n">36</span><span class="l">rights in the engine</span></div>
+    <div class="stat"><span class="n">10/22</span><span class="l">quick check / questions</span></div>
+    <div class="stat"><span class="n">1,185</span><span class="l">chunks · 132 pages</span></div>
+    <div class="stat"><span class="n">4+3</span><span class="l">language + vision models</span></div>
+    <div class="stat"><span class="n">96%</span><span class="l">evaluation, 48 questions</span></div>
+    <div class="stat"><span class="n">57</span><span class="l">automated tests</span></div>
+    <div class="stat"><span class="n">4.7 s</span><span class="l">average answer</span></div>
+    <div class="stat"><span class="n">₪0</span><span class="l">monthly cost</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="k">1</span>Architecture – 5 layers</h2>
+      <div class="layers">
+        <div class="layer"><div class="t">Client</div><div class="b"><span class="box">chat page <code>app.js</code></span><span class="box">3010: OCR + redaction on device</span><span class="box">work plan + PDF</span></div></div>
+        <div class="layer"><div class="t">API</div><div class="b"><span class="box">Pages – public address</span><span class="box">Worker – routes, checks</span><span class="box">IpLimiter – daily limits</span></div></div>
+        <div class="layer"><div class="t">Chat</div><div class="b"><span class="box">ChatSession – a DO per chat</span><span class="box">questionnaire</span><span class="box">agent + guard</span><span class="box">eligibility engine</span></div></div>
+        <div class="layer"><div class="t">AI</div><div class="b"><span class="box">LLM: Gemini → Groq → Workers AI</span><span class="box">vision for 3010</span><span class="box">embeddings bge-m3</span></div></div>
+        <div class="layer"><div class="t">Knowledge</div><div class="b"><span class="box">D1: text + FTS5</span><span class="box">Vectorize: vectors</span><span class="box">polite nightly crawler</span></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">2</span>The path of a message</h2>
+      <ol>
+        <li><b>Page</b> → <code>POST /api/chat</code> with <code>sid</code> (chat) and <code>mid</code> (message).</li>
+        <li><b>Worker</b>: size and input, daily counter per address (hashed). Over → 429.</li>
+        <li><b>ChatSession</b>: loads state; same <code>mid</code> already handled? → replays the saved answer.</li>
+        <li><b>Routing</b>: questionnaire / start a check / small talk / free question.</li>
+        <li><b>SSE stream</b>: <code>status</code> · <code>delta</code> · <code>final</code> · <code>question</code> · <code>options</code> · <code>plan</code>.</li>
+        <li><b>Save</b> + automatic wipe in 24 hours.</li>
+      </ol>
+      <div class="lbl">Routing – in order, first match wins</div>
+      <div class="flow"><span class="s">regular/career?</span><span class="a">→</span><span class="s">"back"?</span><span class="a">→</span><span class="s">"never served"?</span><span class="a">→</span><span class="s">pending question?</span><span class="a">→</span><span class="s">wants a check?</span><span class="a">→</span><span class="s">small talk?</span><span class="a">→</span><span class="s">agent</span></div>
+    </div>
+
+    <div class="card span2">
+      <h2><span class="k">3</span>RAG architecture</h2>
+      <div class="grid" style="gap:3mm">
+        <div>
+          <div class="lbl" style="margin-top:0">Ingest – every night 03:17 UTC</div>
+          <div class="flow"><span class="s">polite crawl</span><span class="a">→</span><span class="s">split by headings</span><span class="a">→</span><span class="s">chunks ~900 chars, 1-line overlap</span><span class="a">→</span><span class="s">bge-m3 (1,024)</span><span class="a">→</span><span class="s">Vectorize + D1 FTS5</span></div>
+          <table style="margin-top:1.4mm">
+            <tr><th>Source</th><th>Pages</th><th>Chunks</th></tr>
+            <tr><td>Kol Zchut</td><td>110</td><td>990</td></tr>
+            <tr><td>National Insurance</td><td>20</td><td>70</td></tr>
+            <tr><td>Reserve-duty site</td><td>2</td><td>88</td></tr>
+            <tr><td>Rights base (<code>rights.js</code>)</td><td>–</td><td>37</td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="lbl" style="margin-top:0">Retrieval – every question</div>
+          <div class="flow"><span class="s">vectors top 20</span><span class="a">+</span><span class="s">BM25 top 20</span><span class="a">→</span><span class="s">RRF, k=60</span><span class="a">→</span><span class="s">5 chunks, ≤2 per page</span><span class="a">→</span><span class="s">model cites [n]</span><span class="a">→</span><span class="s">guard</span></div>
+          <ul style="margin-top:1.4mm">
+            <li><b>Hebrew:</b> each word also without its prefix ("למענק" → "מענק"); abbreviations without quotes (<code>שמ"פ</code>→<code>שמפ</code>).</li>
+            <li><b>BM25:</b> heading ×2 · body ×1 · stems ×1.5; adjacent word pairs as phrases.</li>
+            <li><b>RRF:</b> <span class="mono">Σ 1/(60+rank)</span> – a chunk found by both searches rises.</li>
+            <li><b>Refresh:</b> 8 pages a night; unchanged (SHA-1) → not reloaded.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">4</span>Where AI, where code</h2>
+      <table>
+        <tr><td>Routing a message</td><td><span class="tag code">code</span></td></tr>
+        <tr><td>Short answer: "45", "four hundred and fifteen", a typo</td><td><span class="tag code">code</span></td></tr>
+        <tr><td>Long free answer (validated JSON)</td><td><span class="tag ai">AI</span></td></tr>
+        <tr><td>Next question · eligibility · amounts · deadlines</td><td><span class="tag code">code</span></td></tr>
+        <tr><td>Summary and work plan</td><td><span class="tag code">code</span></td></tr>
+        <tr><td>Answering a free question (grounded in tools)</td><td><span class="tag ai">AI</span></td></tr>
+        <tr><td>Reading the 3010 table / counting days</td><td><span class="tag ai">AI</span> / <span class="tag code">code</span></td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">5</span>The agent loop (free question)</h2>
+      <ol>
+        <li><b>Prefetch</b> in code: search (+ eligibility if details given, + deadlines if urgent).</li>
+        <li><b>Context:</b> 10 rules · last 8 messages · the question · tool results.</li>
+        <li><b>Loop:</b> up to 5 steps × 3 tool calls; the last step has no tools.</li>
+        <li><b>Guard</b> → an answer with numbered sources.</li>
+      </ol>
+      <div class="lbl">5 tools – all read-only</div>
+      <div class="flow"><span class="s"><code>search_sources</code></span><span class="s"><code>check_eligibility</code></span><span class="s"><code>read_document</code></span><span class="s"><code>prepare_form</code></span><span class="s"><code>deadlines</code></span></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Diskit – cheat sheet · based on architecture document 2.0</span><span>1 / 2</span></div>
+</section>
+
+<!-- ───────────── page 2 ───────────── -->
+<section class="page">
+  <div class="grid">
+    <div class="card">
+      <h2><span class="k">6</span>The questionnaire</h2>
+      <ul>
+        <li><b>10 questions:</b> days 2026 · צו 8 war days · days 2025 · tier · employment · family · kids under 14 · student · war-time role (from 30 days) · expenses.</li>
+        <li><b>Next question:</b> the engine runs all rights; a missing field scores per right it can unlock. Only relevant questions that can still change a result.</li>
+        <li><b>Follow-ups</b> for expenses (babysitter → longest call-up).</li>
+        <li><b>Going back:</b> each answer = a step, including what was copied from it.</li>
+        <li><b>Edge:</b> 0 days in every period → finish; regular/career → explain.</li>
+        <li><b>End:</b> summary + plan: to submit · automatic · good to know.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">7</span>Guard and model chain</h2>
+      <table>
+        <tr><td>Reference to a source not returned</td><td>removed, the rest renumbered</td></tr>
+        <tr><td>₪ amount not in the tool results</td><td>warning</td></tr>
+        <tr><td>Answer with no source</td><td>"⚠️ not sure" + 1111</td></tr>
+        <tr><td>9 digits in a row</td><td>hidden</td></tr>
+        <tr><td>Off-topic</td><td>polite refusal</td></tr>
+      </table>
+      <div class="lbl">Models – in order</div>
+      <div class="flow"><span class="s">gemini-3.5-flash-lite</span><span class="a">→</span><span class="s">gpt-oss-120b (Groq)</span><span class="a">→</span><span class="s">gemma-4-26b</span><span class="a">→</span><span class="s">mistral-small-3.1</span></div>
+      <p class="muted" style="margin:1mm 0 0">error/overload → next · cut off → one more try, then next · 20 s without a token → next</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">8</span>Form 3010</h2>
+      <div class="flow"><span class="s">PDF with text</span><span class="a">→</span><span class="s">read in the browser</span><span class="a">→</span><span class="s">only dates + days</span></div>
+      <div class="flow"><span class="s">photo</span><span class="a">→</span><span class="s">OCR in the browser</span><span class="a">→</span><span class="s">table = 2 dates + days</span><span class="a">→</span><span class="s">redaction</span><span class="a">→</span><span class="s">preview</span><span class="a">→</span><span class="s">vision models + consistency score</span></div>
+      <ul style="margin-top:1.2mm">
+        <li>No table → nothing is sent. The image is not stored.</li>
+        <li>Counting in code: days per year, צו 8, longest streak. Days <b>only go up</b>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">9</span>Key parameters</h2>
+      <table>
+        <tr><td>Temperature</td><td>0.2 (retry 0.5 · understanding 0)</td></tr>
+        <tr><td>Max tokens</td><td>Gemini 3,000 · Groq 1,000 · WAI 1,400</td></tr>
+        <tr><td>History / steps / tools</td><td>8 messages / 5 / 3 per step</td></tr>
+        <tr><td>Chunk / results</td><td>~900 chars / 5 (up to 1,150 chars)</td></tr>
+        <tr><td>Parsed by code</td><td>button, ≤3 words, number in words</td></tr>
+        <tr><td>Typos</td><td>edit distance 1 (2 for 6+ letters)</td></tr>
+        <tr><td>Daily limits</td><td>60 per address · 40 per chat · 5 form photos</td></tr>
+        <tr><td>Retention</td><td>chat 24 h · counters 2 days</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">10</span>Security and privacy</h2>
+      <ul>
+        <li>No sign-up, name, ID, personal number or email.</li>
+        <li>Identifiers masked before <b>any</b> model.</li>
+        <li>3010 redacted in the browser and confirmed before sending.</li>
+        <li>IP not stored – only <span class="mono">SHA-256(salt|ip|date)</span>.</li>
+        <li>A separate DO per chat; wiped after 24 h or on reset.</li>
+        <li>Secrets only in Cloudflare; admin behind a token.</li>
+        <li>Crawler: public pages only, identifies as a bot, stops when refused.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">11</span>Performance and resilience</h2>
+      <table>
+        <tr><td>Gemini / Groq / Gemma</td><td>4.7 / 1.9 / 6.2 seconds</td></tr>
+        <tr><td>Tokens per question</td><td>~4,661 in · 151 out</td></tr>
+        <tr><td>Questionnaire answer</td><td>no model</td></tr>
+        <tr><td>Connection drops</td><td>auto resend (up to 8), no duplicates</td></tr>
+        <tr><td>All models down</td><td>"busy" + the 1111 hotline</td></tr>
+        <tr><td>One search fails</td><td>continue with the other</td></tr>
+      </table>
+      <p class="muted" style="margin:1mm 0 0">The bottleneck: free model quotas, not the infrastructure.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">12</span>Costs</h2>
+      <table>
+        <tr><th>Service</th><th>Free</th><th>Paid</th></tr>
+        <tr><td>Gemini Flash-Lite</td><td>rate limits</td><td>~$1.8 / 1,000 questions</td></tr>
+        <tr><td>Groq gpt-oss</td><td>200K tokens/day</td><td>~$0.8 / 1,000</td></tr>
+        <tr><td>Workers AI</td><td>10K Neurons/day</td><td>–</td></tr>
+        <tr><td>Vectorize</td><td>5M dims (1.2M used)</td><td>–</td></tr>
+        <tr><td>Cloudflare</td><td>free plan</td><td>$5 a month</td></tr>
+      </table>
+      <p class="muted" style="margin:1mm 0 0">Almost all tokens are input (sources, instructions, tools). Prices as of November 2026.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">13</span>Quality</h2>
+      <ul>
+        <li><b>57 tests</b> (<code>npm test</code>, no network, no models): questionnaire 20 · RAG and guard 18 · plan 10 · crawler 9.</li>
+        <li><b>48 evaluation questions</b>, 9 categories: Gemini <b>96%</b> passed · 98% with a suitable source.</li>
+        <li>Evaluation (<code>scripts/eval.mjs</code>) before any model change.</li>
+      </ul>
+    </div>
+
+    <div class="card span2">
+      <div class="grid" style="gap:4mm">
+        <div>
+          <h2><span class="k">14</span>Operations – commands</h2>
+          <table>
+            <tr><td>Deploy</td><td><code>npx wrangler deploy</code></td></tr>
+            <tr><td>Local</td><td><code>npx wrangler dev</code></td></tr>
+            <tr><td>Tests / evaluation</td><td><code>npm test</code> · <code>node scripts/eval.mjs</code></td></tr>
+            <tr><td>Manual corpus</td><td><code>crawl.mjs</code> → <code>ingest.mjs</code></td></tr>
+          </table>
+          <p class="muted" style="margin:1mm 0 0">Policy change = <code>rights.js</code> + a test. Risks: rules updated by hand · "day 31/41" contradiction · no CI · 3010 timings not measured.</p>
+        </div>
+        <div>
+          <h2><span class="k">15</span>Terms</h2>
+          <table>
+            <tr><td><b>שמ"פ / צו 8</b></td><td>active service / emergency call-up (7.10.23–31.12.25)</td></tr>
+            <tr><td><b>מדרג</b> (tier)</td><td>the unit's activity level (A+ … E)</td></tr>
+            <tr><td><b>RAG / RRF</b></td><td>answers from retrieved passages / merging lists by rank</td></tr>
+            <tr><td><b>DO / SSE</b></td><td>persistent state per chat / event stream to the page</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Full document: <span class="mono">rag/docs/ARCHITECTURE.en.md</span></span><span>2 / 2</span></div>
+</section>
+</body>
+</html>
