@@ -3,8 +3,7 @@
 סוכן זכויות למשרתי מילואים: מחפש במקורות הרשמיים, עונה עם קישור לכל טענה, ומחשב סכומים אישיים **בקוד** (מנוע הזכאות של האתר) ולא במודל.
 **באוויר מ-26.11.2026:** https://zchuyot-miluim.pages.dev. מגבלות לכל מבקר ביום: 60 שאלות ו-5 קריאות טופס.
 
-📐 **ארכיטקטורה טכנית (למפתחים):** [docs/ARCHITECTURE.he.md](docs/ARCHITECTURE.he.md) (עברית) · [docs/ARCHITECTURE.en.md](docs/ARCHITECTURE.en.md) (English)
-📋 **סקירה (למנהלים ולסוקרים):** [docs/OVERVIEW.he.md](docs/OVERVIEW.he.md) · [docs/OVERVIEW.en.md](docs/OVERVIEW.en.md)
+📐 **מסמך ארכיטקטורה:** [docs/ARCHITECTURE.he.md](docs/ARCHITECTURE.he.md) (עברית) · [docs/ARCHITECTURE.en.md](docs/ARCHITECTURE.en.md) (English) · PDF באותה תיקייה
 
 הכתובת שייכת לפרויקט Cloudflare Pages קטן ב-`pages/`, שמעביר כל בקשה ל-Worker `miluim-rag` דרך חיבור פנימי של Cloudflare. כתובת ה-workers.dev של ה-Worker כבויה (`workers_dev: false`), כי היא כוללת את השם של דביר. אם קונים דומיין בעתיד, מחברים אותו לפרויקט ה-Pages.
 

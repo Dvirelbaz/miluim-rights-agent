@@ -1,786 +1,570 @@
-# דיסקית – ארכיטקטורה טכנית
-## איך הכול בנוי ואיך הכול עובד
+# דיסקית – סוכן AI לזכויות משרתי מילואים
+## מסמך ארכיטקטורה
 
 | | |
 |---|---|
-| **גרסת מסמך** | 3.0 (טכני) |
+| **גרסה** | 2.0 |
 | **תאריך** | 30.11.2026 |
-| **גרסה באוויר** | Worker `miluim-rag`, גרסה `97f94680` |
-| **קוד** | `rag/` – כל הנתיבים במסמך יחסיים לתיקייה הזו |
-| **קהל יעד** | מפתחים שעובדים על הקוד |
-| **מסמך סקירה (למנהלים)** | [OVERVIEW.he.md](OVERVIEW.he.md) |
+| **מצב** | משקף את הגרסה שבאוויר (Worker `miluim-rag`, גרסה `97f94680`) |
+| **כתובת** | https://zchuyot-miluim.pages.dev |
+| **קוד** | התיקייה `rag/` בריפו `miluim-rights-agent` |
 | **English version** | [ARCHITECTURE.en.md](ARCHITECTURE.en.md) |
 
-> **איך המסמך בנוי.** הוא נכתב בסגנון ARCHITECTURE.md המקובל בפרויקטים פתוחים (matklad, rust-analyzer), עם מה שמסמכים טכניים של סוכני AI מוסיפים (OpenHands, Anthropic, Onyx): מבט מלמעלה, נקודות כניסה, מפת קוד, ואז כל זרימה צעד אחרי צעד – מה נכנס למודל, באיזה סדר, באילו תקציבים, ומה קורה בכל כשל. לאורך המסמך מסומנים **חוקי ארכיטקטורה**: כללים שהקוד שומר עליהם ושאסור לשבור בלי החלטה מודעת.
+> המסמך מסביר איך דיסקית בנויה ואיך היא עובדת. כל פרק פותח בהסבר קצר בשפה פשוטה, וממשיך לפרטים הטכניים: רכיבים, פרמטרים, אלגוריתמים ונתונים מדודים.
 
 ---
 
 ## תוכן עניינים
 
-1. מבט מלמעלה
-2. נקודות כניסה
-3. מפת קוד
-4. תור שיחה אחד, צעד אחרי צעד
-5. מצב השיחה
-6. ניתוב הודעה
-7. השאלון – מכונת מצבים
-8. מנוע הזכאות והתכנית
-9. לולאת הסוכן
-10. הכלים
-11. שכבת המודלים
-12. אחזור (RAG)
-13. סריקה, קליטה ורענון
-14. טופס 3010 – מהקובץ ועד הפרופיל
-15. הדף (צד הלקוח)
-16. נושאים רוחביים
-17. מדריך שינויים
-18. כל חוקי הארכיטקטורה במקום אחד
-- נספח – היסטוריית שינויים
+1. תקציר
+2. מבט-על
+3. תרשים ארכיטקטורה
+4. רכיבי המערכת
+5. מסלול של הודעה
+6. ארכיטקטורת ה-RAG
+7. לוגיקת הסוכן
+8. קריאת טופס 3010
+9. פרמטרים
+10. אבטחת מידע ופרטיות
+11. ביצועים ועמידות
+12. עלויות
+13. איכות ובדיקות
+14. תפעול ותחזוקה
+15. מגבלות וסיכונים
+16. מילון מונחים
 
 ---
 
-## 1. מבט מלמעלה
+## 1. תקציר
 
-דיסקית היא Worker אחד של Cloudflare (`miluim-rag`) שמגיש דף צ'אט סטטי ו-API. כל שיחה חיה ב-Durable Object משלה (`ChatSession`), שמריץ את כל הלוגיקה של התור ומזרים את התשובה לדף ב-SSE. יש שלושה סוגי עבודה:
+**דיסקית** היא אתר צ'אט בעברית שעוזר למשרתי ומשרתות מילואים לדעת מה מגיע להם ומה לעשות. היא:
 
-1. **שאלה חופשית** → לולאת סוכן עם כלים: חיפוש היברידי במאגר (D1 + Vectorize), מנוע זכאות, מועדים. התשובה עוברת "שומר" בקוד.
-2. **שאלון זכאות** → מכונת מצבים בקוד. המודל משמש רק להבנת תשובה ארוכה וחופשית. הסיכום ותכנית העבודה נבנים בקוד.
-3. **טופס 3010** → נקרא ומושחר **בדפדפן**. לשרת מגיעים תאריכים וימים, או תמונה של הטבלה בלבד שמודלי ראייה קוראים.
+- **עונה על שאלות** על זכויות – רק מתוך מקורות רשמיים, עם הפניה וקישור לכל טענה.
+- **מריצה בדיקת זכאות** – שאלון קצר, שאלה אחת בכל פעם, ובסופו **תכנית עבודה אישית**: מה להגיש, עד מתי, אילו מסמכים, ומה מגיע אוטומטית.
+- **קוראת טופס 3010** (אישור תקופות שירות) – והפרטים האישיים מושחרים במכשיר של המשתמש לפני שמשהו נשלח.
 
-ברקע, cron יומי מרענן את המאגר מ-3 אתרים ציבוריים דרך סורק מנומס.
+**העיקרון שעליו הכול בנוי: ה-AI מבין ומנסח, הקוד מחליט.** מודל השפה מבין עברית חופשית ומנסח תשובות מתוך המקורות. כל החלטה על זכאות, כל סכום וכל תאריך מחושבים במנוע כללים בקוד – אותה תשובה בכל פעם, ונבדקת בבדיקות אוטומטיות.
+
+| | |
+|---|---|
+| **תשתית** | Cloudflare (Workers, Durable Objects, D1, Vectorize, Workers AI) – בלי שרתים לתחזק |
+| **מודלים** | 4 מודלי שפה חינמיים בשרשרת גיבוי (Gemini ראשי), 3 מודלי ראייה, מודל הטמעות |
+| **מאגר ידע** | 1,185 קטעים: 132 עמודים מ-3 אתרים רשמיים + 37 קטעים ממאגר הזכויות של הפרויקט |
+| **זכויות במנוע** | 36 זכויות, 22 שאלות אפשריות, שאלון מקוצר של 10 |
+| **איכות** | 96% תשובות תקינות ב-48 שאלות הערכה; 57 בדיקות אוטומטיות |
+| **זמן תשובה** | 4.7 שניות בממוצע לשאלה חופשית; תשובה בשאלון – בלי מודל |
+| **עלות** | 0 ₪ בחודש – שכבות חינמיות בלבד |
+| **פרטיות** | בלי הרשמה ובלי פרטים מזהים; שיחה נמחקת 24 שעות אחרי ההודעה האחרונה |
+
+---
+
+## 2. מבט-על
+
+### 2.1 מה המערכת עושה
+
+| יכולת | מה המשתמש רואה | מה קורה מאחורי הקלעים |
+|---|---|---|
+| **שאלה חופשית** | תשובה קצרה בעברית עם מקורות ממוספרים | חיפוש במאגר המקורות, מודל שפה מנסח מהתוצאות, בדיקה בקוד שכל טענה מגובה |
+| **בדיקת זכאות** | שאלה אחת בכל פעם עם כפתורים, ובסוף סיכום ותכנית עבודה | מכונת מצבים בקוד בוחרת את השאלה הבאה; מנוע כללים מחשב זכאות וסכומים |
+| **טופס 3010** | העלאה, תמונה מושחרת לאישור, טבלת ימים לעריכה | קריאה והשחרה בדפדפן; רק הטבלה נשלחת; הספירה בקוד |
+
+### 2.2 עקרונות הארכיטקטורה
+
+1. **הפרדה בין הבנה להחלטה.** המודל לא מחשב ולא מחליט. הוא מבין טקסט ומנסח. זכאות, סכומים, תאריכים וסדר השאלות – בקוד בלבד.
+2. **כל טענה עם מקור.** תשובה נבנית רק מתוצאות של כלים בתור הנוכחי; הפניה שלא מצביעה על תוצאה אמיתית נמחקת.
+3. **פרטיות כברירת מחדל.** אין הרשמה ואין פרטים מזהים. מזהים מוסתרים לפני כל מודל; תמונת 3010 מושחרת עוד בדפדפן.
+4. **זמינות בעלות אפס.** שרשרת של מודלים חינמיים: כשמודל עמוס או נתקע, הבא בתור עונה.
+5. **פשטות תפעולית.** Serverless מלא – בלי שרתים, בלי מסד לנהל, ופריסה בפקודה אחת.
+
+---
+
+## 3. תרשים ארכיטקטורה
 
 ```mermaid
-flowchart LR
-  subgraph Browser
-    APP[app.js] --- DOCS[docs.js / service.js]
+flowchart TB
+  U([User – phone or computer]) --> Client
+  subgraph Client["1 · Client – browser"]
+    direction LR
+    UI[Chat page<br/>questions · buttons · work plan] ~~~ DOC[3010 reader<br/>OCR + redaction on the device]
   end
-  APP -->|POST /api/chat SSE| W[Worker index.js]
-  DOCS -->|POST /api/document| W
-  W --> LIM[(IpLimiter DO)]
-  W --> CS[(ChatSession DO)]
-  CS --> CONV[conversation.js]
-  CONV --> INT[interview.js + core/]
-  CONV --> AG[agent.js]
-  AG --> LLM[llm.js chain]
-  AG --> TOOLS[tools.js]
-  TOOLS --> SRCH[search.js]
-  SRCH --> D1[(D1 + FTS5)]
-  SRCH --> VZ[(Vectorize)]
-  TOOLS --> CORE[core/engine.js]
-  W -->|cron| ING[ingest.js + polite.js]
-  ING --> D1
-  ING --> VZ
+  Client -->|HTTPS · SSE stream| Edge
+  subgraph Edge["2 · API – Cloudflare"]
+    direction LR
+    PG[Pages<br/>public address] --> W[Worker<br/>routes · input checks] --> LIM[(IpLimiter<br/>daily limits)]
+  end
+  Edge --> Conv
+  subgraph Conv["3 · Conversation – one Durable Object per chat"]
+    direction LR
+    CS[ChatSession<br/>state · routing] --> Q[Questionnaire<br/>state machine]
+    CS --> AG[Agent<br/>tools · guard]
+    Q --> ENG[Eligibility engine<br/>36 rights in code]
+    AG --> ENG
+  end
+  Conv --> AI
+  Conv --> Data
+  subgraph AI["4 · AI models"]
+    direction LR
+    LLM[LLM chain<br/>Gemini → Groq → Workers AI] ~~~ VIS[Vision models<br/>3010 table] ~~~ EMB[Embeddings<br/>bge-m3]
+  end
+  subgraph Data["5 · Knowledge"]
+    direction LR
+    D1[(D1<br/>text + FTS5 index)] ~~~ VZ[(Vectorize<br/>vectors)]
+  end
+  SRC[Official sites<br/>kolzchut · btl · miluim] --> CRON[Nightly polite crawler] --> Data
 ```
 
-**חוק ארכיטקטורה – "ה-AI מבין, הקוד מחליט":** שום זכאות, סכום, תאריך או סדר שאלות לא נקבעים במודל. המודל מחלץ פרטים מטקסט (`understand.js`) ומנסח תשובה מתוצאות כלים (`agent.js`). כל השאר בקוד.
+המערכת בנויה בחמש שכבות:
+
+| שכבה | תפקיד |
+|---|---|
+| **לקוח** | ממשק הצ'אט, וקריאה והשחרה של טופס 3010 – הכול בדפדפן |
+| **API** | כתובת ציבורית, נתיבים, בדיקות קלט ומגבלות שימוש |
+| **שיחה** | Durable Object אחד לכל שיחה: שומר את המצב, מנתב כל הודעה, מריץ את השאלון ואת הסוכן |
+| **AI** | מודלי שפה (תשובות והבנת טקסט), מודלי ראייה (3010), מודל הטמעות (חיפוש) |
+| **ידע** | מאגר המקורות: טקסט ואינדקס מילים ב-D1, וקטורים ב-Vectorize; מתרענן כל לילה |
 
 ---
 
-## 2. נקודות כניסה
+## 4. רכיבי המערכת
 
-### 2.1 API ציבורי (`src/index.js`)
+### 4.1 רכיבי תשתית
 
-| נתיב | גוף הבקשה | מגבלת גודל | תשובה |
-|---|---|---|---|
-| `POST /api/chat` | `{ sid, mid?, message, answer? }` | 8,000 תווים; `message` נחתך ל-1,500 | זרם `text/event-stream` |
-| `POST /api/document` | `{ sid, periods?, confirmed? }` או `{ sid, image }` | 4.5MB | JSON: `{ periods, docType, totalDays, trusted, lines }` |
-| `POST /api/reset` | `{ sid }` | 500 תווים | `{ ok: true }` |
-
-- `sid` – מזהה שיחה שהדף יוצר: `^[a-zA-Z0-9-]{16,64}$`.
-- `mid` – מזהה הודעה (`^[\w-]{8,64}$`), למניעת טיפול כפול (פרק 4.3).
-- `answer` – תשובת כפתור: `{ field, value }` או `{ field, skip: true }`. מתקבל רק אם `field` קיים ב-`FIELDS`.
-- כותרת `x-tester-key` – מפתח בודקים. נבדק בהשוואה בזמן קבוע מול הסוד `TESTER_KEY` (לפחות 24 תווים).
-
-### 2.2 API ניהול ובדיקות
-
-| נתיב | הרשאה | מה עושה |
+| רכיב | מה הוא | למה נבחר |
 |---|---|---|
-| `POST /api/admin/ingest` | `Bearer ADMIN_TOKEN` | טעינת קטעים ועמודים (מהסקריפטים המקומיים) |
-| `POST /api/admin/refresh?batch=N` | `Bearer ADMIN_TOKEN` | הרצת הרענון המתוזמן עכשיו |
-| `POST /api/admin/rebuild-fts` | `Bearer ADMIN_TOKEN` | בניית אינדקס FTS5 מחדש מטבלת `chunks` |
-| `POST /api/admin/unblock?host=` | `Bearer ADMIN_TOKEN` | שחרור אתר שחסם את הסורק (אחרי בדיקה ידנית) |
-| `GET /api/admin/status` | `Bearer ADMIN_TOKEN` | ספירות, שינויים אחרונים, מצב הסורק, Vectorize |
-| `GET /api/admin/search?q=&k=` | `Bearer ADMIN_TOKEN` | תוצאות `hybridSearch` גולמיות |
-| `POST /api/eval` | רק כש-`ALLOW_EVAL=1` | תשובה אחת כ-JSON עם trace מלא (להערכה מקומית) |
+| **Cloudflare Pages** `zchuyot-miluim` | הכתובת הציבורית; מעביר כל בקשה ל-Worker | כתובת נקייה, בלי שם פרטי |
+| **Worker** `miluim-rag` | השרת: API ודף סטטי | רץ בענן 24/7, בלי שרת לתחזק |
+| **Durable Object** `ChatSession` | אובייקט עם מצב לכל שיחה | זיכרון שיחה מבודד ועקבי, נמחק לבד |
+| **Durable Object** `IpLimiter` | מונים יומיים לכל כתובת רשת (לפי גיבוב) | הגנה על המכסות החינמיות |
+| **D1** | מסד SQLite: קטעי המקורות, אינדקס FTS5, עמודים, יומן שינויים | חיפוש מדויק במונחים עבריים |
+| **Vectorize** | אינדקס וקטורים (1,024 ממדים לקטע) | חיפוש לפי משמעות |
+| **Workers AI** | הטמעות, מודלי גיבוי, מודלי ראייה | חינמי ורץ בתוך Cloudflare |
+| **Gemini API, Groq** | מודלי השפה הראשיים | חינמיים, עברית טובה, מהירים |
 
-כל נתיב אחר תחת `/api/` מחזיר 404. כל השאר מוגש מ-`public/` (binding `ASSETS`).
+### 4.2 רכיבי תוכנה
 
-### 2.3 נתיבים פנימיים של `ChatSession`
-
-| נתיב | מי קורא | מה עושה |
+| רכיב | קבצים | אחריות |
 |---|---|---|
-| `https://do/chat` | `/api/chat` | תור שיחה מלא, מחזיר SSE |
-| `https://do/document` | `/api/document` | שומר את הקריאה ב-`state.doc` |
-| `https://do/reset` | `/api/reset` | `storage.deleteAll()` |
-
-### 2.4 Cron וסקריפטים
-
-- **Cron** `17 3 * * *` → `scheduledRefresh(env)` (פרק 13).
-- **סקריפטים מקומיים** (`scripts/`): `crawl.mjs` (סריקה לקובץ מטמון), `ingest.mjs` (טעינה דרך `/api/admin/ingest`), `eval.mjs` (הערכה דרך `/api/eval`), `docs-pdf.mjs` (ה-PDF של המסמכים).
-
----
-
-## 3. מפת קוד
-
-הפורמט: מה המודול עושה, הפונקציות המרכזיות, במה הוא תלוי, וחוקי ארכיטקטורה כשיש.
-
-### `src/index.js` – כניסה, מגבלות, Durable Objects
-נתיבים, `isTester`, `underIpLimit`, `class IpLimiter`, `class ChatSession` (טעינה, שמירה, `alarm` למחיקה, replay לפי `mid`), ו-`scheduled`. תלוי ב-`conversation.js`, `vision.js`, `ingest.js`.
-
-**חוק ארכיטקטורה:** כתובת IP לא נשמרת. המונה נקרא לפי `SHA-256(ADMIN_TOKEN | ip | date)`.
-
-### `src/conversation.js` – ניתוב תור
-`converse({ env, state, message, answer, emit })`: מחליט מי מטפל בהודעה (פרק 6), ובסוף השאלון קורא ל-`buildSummary` / `buildPlan`. תלוי ב-`interview.js`, `understand.js`, `agent.js`, `plan.js`.
-
-### `src/interview.js` – השאלון
-`startInterview`, `nextQuestion`, `applyAnswer`, `countQuestions`, `recordStep`, `goBack`, `linkRoles`, `ack`, והביטויים `ELIGIBILITY_INTENT`, `EXTENDED_INTENT`, `AFFIRM`, `SELF_SERVICE`, `BACK_RE`, `NEVER_SERVED_RE`. תלוי ב-`core/engine.js`, `core/nlu.js`.
-
-**חוק ארכיטקטורה:** כל תשובה נרשמת כ"צעד" (`recordStep`), כולל שדות שהועתקו ממנה. בלי זה "חזרה לשאלה הקודמת" לא יכולה לבטל אותה.
-
-### `src/understand.js` – הבנת תשובה חופשית
-`understand(env, { question, field, text })` → `{ answers, intent, askBack }`. קריאה אחת למודל, JSON בלבד, `temperature: 0`, עד 400 טוקנים. `SMALLTALK_RE` לשיחת חולין.
-
-**חוק ארכיטקטורה:** מה שהמודל מחזיר עובר `sanitizeProfile`. ערך שלא מוכר לשדה נזרק.
-
-### `src/agent.js` – לולאת הסוכן
-`systemPrompt`, `runAgent`, `guard`, `fixScript`, `DECLINE_RE`. תלוי ב-`llm.js`, `tools.js`, `profile.js`.
-
-### `src/llm.js` – ספקי מודלים
-`availableChain`, `chat(env, chain, opts, log)`, `chatOpenAI`, `chatWorkers`, `PROVIDERS`, `DEFAULT_CHAIN`.
-
-**חוק ארכיטקטורה:** כל ספק מחזיר את אותו מבנה: `{ text, toolCalls, usage, model, finishReason }`. מי שקורא ל-`chat` לא יודע איזה ספק ענה.
-
-### `src/tools.js` – הכלים
-`TOOL_DEFS`, `runTool`, `Citations`, `sanitizeProfile`. תלוי ב-`search.js`, `core/`, `public/service.js`.
-
-**חוק ארכיטקטורה:** הכלים לא שולחים, לא מגישים ולא כותבים החוצה. הדבר היחיד שהם משנים הוא `state.profile` של השיחה.
-
-### `src/search.js` – אחזור
-`hybridSearch`, `vectorSearch`, `keywordSearch`, `rrf`, `embed`, `embedInput`.
-
-### `src/text.js` – טקסט עברי ופרטיות
-`cleanHebrew`, `tokens`, `queryTokens`, `indexText`, `stemText`, `ftsQuery`, `redactPII`, `sha1`. פונקציות טהורות – רצות גם ב-Worker וגם ב-Node.
-
-### `src/plan.js` – סיכום ותכנית
-`classify`, `buildSummary`, `buildPlan`, `profileLine`. תלוי ב-`core/engine.js`, `core/kb/forms.js`.
-
-**חוק ארכיטקטורה:** הסיכום והתכנית לא עוברים דרך מודל. כל מספר ותאריך בהם מגיע מהמנוע.
-
-### `src/vision.js` – קריאת תמונת 3010
-`readServiceImage`, `fillDays`, `VISION_MODELS`, `DATA_URL`. תלוי ב-`core/periods.js`.
-
-### `src/profile.js` – חילוץ פרטים בלי AI
-`extractProfile(text)` (ביטויים רגולריים: "עשיתי 45 ימים", "לוחם", "שכיר"…), `isPersonal(text)`.
-
-### `src/crawl.js`, `src/polite.js`, `src/ingest.js`, `src/kbchunks.js` – המאגר
-פירוק HTML לקטעים, הסורק המנומס, טעינה ל-D1 ו-Vectorize, רענון, והפיכת `rights.js` לקטעים.
-
-**חוק ארכיטקטורה:** כל בקשת רשת של הסורק עוברת דרך `createPoliteFetch` ב-`polite.js`. `crawl.js` אף פעם לא קורא ל-`fetch` בעצמו.
-
-### `src/core/` – מנוע הזכאות
-`engine.js` (`evaluate`, `evaluateRight`, `remainingFields`, `withDerived`, `noService`, `QUICK`), `nlu.js` (`parseAnswer`, `hebrewNumber`, `fuzzyChoice`, `looksLikeQuestion`), `periods.js` (`cleanPeriods`, `periodsScore`, `parseJSON`), ו-`kb/`: `rights.js` (36 זכויות), `fields.js` (22 שדות), `forms.js`, `sources.js`.
-
-**חוק ארכיטקטורה:** `src/core/` לא מייבא כלום מחוץ ל-`src/core/` ולא קורא למודל או לרשת. הוא דטרמיניסטי לגמרי, ולכן אפשר לבדוק אותו בבדיקות יחידה.
-
-### `public/` – הדף
-`app.js` (צ'אט, SSE, כפתורים, שליחה חוזרת, איפוס), `docs.js` (PDF / Word / OCR / השחרה), `service.js` (תקופות וספירת ימים – משותף לדפדפן ולשרת), `plan-view.js`, `print.html` + `print.js`, `style.css`.
-
-**חוק ארכיטקטורה:** תמונה לא מושחרת לא יוצאת מהדפדפן. `docs.js` שולח תמונה רק אחרי `tableBand` + השחרה + אישור המשתמש בתצוגה המקדימה.
+| **ממשק** | `public/app.js`, `plan-view.js`, `print.js`, `style.css` | צ'אט, כפתורים, זרם תשובה, שליחה חוזרת, תכנית עבודה, דף PDF |
+| **קורא מסמכים** | `public/docs.js`, `public/service.js` | PDF, Word, צילום (OCR), השחרה, ספירת ימים |
+| **שער API** | `src/index.js` | נתיבים, בדיקות קלט, מגבלות, Durable Objects, cron |
+| **ניתוב שיחה** | `src/conversation.js` | מחליט מי מטפל בכל הודעה |
+| **שאלון** | `src/interview.js`, `src/core/nlu.js` | השאלה הבאה, פענוח תשובות, חזרה אחורה, מונה |
+| **מנוע זכאות** | `src/core/engine.js`, `src/core/kb/` | 36 זכויות כחוקים בקוד: תנאים, סכומים, מועדים, מסמכים, טפסים |
+| **סיכום ותכנית** | `src/plan.js` | הודעת הסיום ותכנית העבודה, בקוד |
+| **סוכן** | `src/agent.js`, `src/tools.js` | לולאת כלים, 5 כלים, שומר על התשובה |
+| **מודלים** | `src/llm.js`, `src/understand.js` | שרשרת ספקים וגיבוי; הבנת תשובה חופשית |
+| **אחזור** | `src/search.js`, `src/text.js` | חיפוש היברידי, עיבוד עברית, הסתרת מזהים |
+| **מאגר** | `src/crawl.js`, `src/polite.js`, `src/ingest.js` | סריקה מנומסת, חלוקה לקטעים, טעינה ורענון |
+| **ראייה** | `src/vision.js` | קריאת טבלת 3010 מתמונה מושחרת |
 
 ---
 
-## 4. תור שיחה אחד, צעד אחרי צעד
-
-### 4.1 הרצף
+## 5. מסלול של הודעה
 
 ```mermaid
 sequenceDiagram
-  participant B as app.js
-  participant W as index.js
+  participant B as Browser
+  participant W as Worker
   participant L as IpLimiter
   participant C as ChatSession
-  participant V as converse()
-  B->>W: POST /api/chat {sid, mid, message, answer?}
-  W->>W: readJSON (8KB), SID check, isTester
-  W->>L: {kind:"chat", max:60|200}
-  L-->>W: {ok}
-  W->>C: /chat {message≤1500, answer, tester, mid}
-  alt same mid as state.last.mid
-    C-->>B: replay state.last.events (+ error "cut" if not done)
-  else new message
-    C->>C: daily count (40/conversation, 200 tester)
-    C->>V: converse(state, message, answer, emit)
-    V-->>B: SSE events
-    C->>C: state.last.done = true, save(state), alarm +24h
+  participant M as Models / tools
+  B->>W: POST /api/chat {sid, mid, message}
+  W->>L: daily counter for this address (hash)
+  L-->>W: ok / 429
+  W->>C: message
+  C->>C: already handled this mid? replay the saved reply
+  C->>C: route: questionnaire / question / small talk
+  C->>M: only when needed: model, search, engine
+  C-->>B: SSE stream: status · text · question · buttons · plan
+  C->>C: save state, wipe in 24h
+```
+
+1. **הדף** שולח את ההודעה עם מזהה שיחה (`sid`) ומזהה הודעה (`mid`).
+2. **ה-Worker** בודק גודל וקלט, וסופר את ההודעה מול המגבלה היומית של הכתובת.
+3. **ה-ChatSession** של השיחה טוען את המצב, ובודק אם ההודעה כבר טופלה (שליחה חוזרת אחרי ניתוק).
+4. **הניתוב** מחליט: תשובה לשאלון, התחלת שאלון, שיחת חולין או שאלה חופשית (פרק 7).
+5. **התשובה זורמת** לדף כאירועים (SSE): שורת מצב, טקסט תוך כדי כתיבה, שאלה עם כפתורים, תכנית עבודה.
+6. **המצב נשמר**, ונקבעת מחיקה אוטומטית 24 שעות קדימה.
+
+---
+
+## 6. ארכיטקטורת ה-RAG
+
+**בקצרה:** המערכת לא סומכת על הידע הפנימי של המודל. לפני כל תשובה היא מחפשת במאגר של עמודים רשמיים, נותנת למודל את 5 הקטעים הרלוונטיים ביותר עם מספר מקור, ובודקת שהתשובה מצטטת רק אותם.
+
+```mermaid
+flowchart TB
+  subgraph Ingest["Ingest – nightly"]
+    direction TB
+    S1[Polite crawl of public pages] --> S2[HTML split by headings]
+    S2 --> S3[Chunks ~900 chars<br/>1 line overlap]
+    S3 --> S4[bge-m3 embedding<br/>1,024 dims]
+    S3 --> S5[(D1 FTS5<br/>Hebrew tokens + stems)]
+    S4 --> S6[(Vectorize)]
+  end
+  subgraph Query["Query – every question"]
+    direction TB
+    Q1[Question] --> Q2[Vector search<br/>top 20]
+    Q1 --> Q3[Keyword search BM25<br/>top 20]
+    Q2 --> Q4[RRF fusion k=60]
+    Q3 --> Q4
+    Q4 --> Q5[Top 5 passages<br/>max 2 per page<br/>numbered n]
+    Q5 --> Q6[LLM writes the answer<br/>citing n]
+    Q6 --> Q7[Guard: keep only real<br/>citations and amounts]
   end
 ```
 
-1. **הדף** יוצר `mid` חדש לכל הודעה ושולח `POST /api/chat`.
-2. **ה-Worker** בודק גודל, `sid`, מפתח בודקים, ומגבלה יומית לפי IP (60, או 200 לבודק). בחריגה: `429 {error:"daily_limit"}`.
-3. **`ChatSession`** טוען את `state`. אם `mid` זהה ל-`state.last.mid` – משדר שוב את האירועים השמורים (4.3). אחרת: מונה יומי לשיחה (40), `state.last = { mid, events: [], done: false }`.
-4. **`converse`** רץ בתוך `ctx.waitUntil`, ופולט אירועים דרך `emit`. התשובה ל-HTTP חוזרת מיד, כזרם.
-5. בסוף (גם בשגיאה): `state.last.done = true`, `save(state)` (שומר וקובע alarm ל-24 שעות), וסגירת הזרם.
+### 6.1 המאגר
 
-### 4.2 אירועי SSE
+| מקור | עמודים | קטעים | איך נאסף |
+|---|---|---|---|
+| כל זכות (kolzchut.org.il) | 110 | 990 | 14 עמודי פתיחה + קישורים לעמודי מילואים (עומק 1) |
+| ביטוח לאומי (btl.gov.il) | 20 | 70 | עמודי שירות המילואים (עומק 2) |
+| אתר המילואים (miluim.idf.il) | 2 | 88 | ה-API הציבורי שהעמודים עצמם קוראים |
+| מאגר הזכויות של הפרויקט | – | 37 | נבנה מ-`rights.js` – אותם חוקים שהמנוע מריץ |
+| **סה"כ** | **132** | **1,185** | |
 
-כל אירוע הוא שורת `data: <JSON>` ואחריה שורה ריקה.
+### 6.2 קליטה
 
-| `type` | שדות | נשמר ל-replay |
-|---|---|---|
-| `status` | `text` | לא |
-| `delta` | `text` (חתיכת טקסט) | לא |
-| `reset` | – | לא |
-| `notice` | `text` | כן |
-| `final` | `text`, `sources[]`, `unsure`, `declined`, `ungrounded[]`, `model`, `tools[]`, `usage`, `trace` | כן |
-| `question` | `field`, `kicker`, `ack`, `text`, `hint`, `options[]`, `multi` | כן |
-| `options` | `options[]` | כן |
-| `plan` | `plan`, `open` | כן |
-| `error` | `code` (`busy`, `cut`, `error`, `not_configured`…) | כן |
+- **חלוקה לקטעים:** כל עמוד מפורק לפי כותרות, ואז לקטעים של כ-900 תווים לאורך גבולות שורה (מינימום 120). שורה אחת חוזרת בתחילת הקטע הבא, כך שכותרת של טבלה נשארת צמודה לשורות שלה. תפריטים, "ראו גם" ומקטעים קצרים מ-40 תווים מושמטים.
+- **הטמעה:** `bge-m3` (רב-לשוני, כולל עברית) על "כותרת העמוד › כותרת המקטע + הטקסט", עד 2,000 תווים, באצוות של 25.
+- **אינדקס מילים:** FTS5 עם שלוש עמודות – כותרת, גוף (כל מילה גם בלי תחילית: "למענק" → "מענק"), וגזעים (לחיפוש צירופים). ראשי תיבות בלי מרכאות (`שמ"פ` → `שמפ`), כדי ששני הכתיבים יתאימו.
+- **רענון:** כל לילה עד 8 עמודים שלא נבדקו שבוע. עמוד שלא השתנה (לפי SHA-1 של הטקסט) לא נטען מחדש; עמוד שהשתנה מוחלף, והשינוי נרשם ביומן. מאגר הזכויות של הפרויקט מתעדכן אוטומטית בלילה שאחרי פריסה.
 
-דוגמה לשאלה בשאלון:
+### 6.3 שליפה
 
-```json
-{"type":"question","field":"tzav8Days",
- "kicker":"בדיקת זכאות · שאלה 2 מתוך 10",
- "ack":"45 ימים",
- "text":"כמה ימי צו 8 עשית במלחמה?",
- "hint":"בין 7.10.23 ל-31.12.25 · ההגשה עליהם נסגרת ב-31.12.26",
- "options":[{"label":"0","answer":{"field":"tzav8Days","value":0}},
-            {"label":"לא יודע/ת","answer":{"field":"tzav8Days","skip":true},"kind":"skip"},
-            {"label":"מה זה צו 8?","kind":"q"},
-            {"label":"↩️ חזרה לשאלה הקודמת","message":"חזרה לשאלה הקודמת","kind":"back"}],
- "multi":false}
-```
-
-דוגמה לתשובה סופית:
-
-```json
-{"type":"final","text":"תגמול נוסף על 2026 משולם אוטומטית ב-1.5.2027 [1].",
- "sources":[{"n":1,"url":"https://www.kolzchut.org.il/he/…","title":"…","source":"כל זכות","date":"30.8.2026","headings":[]}],
- "unsure":false,"declined":false,"ungrounded":[],
- "model":"gemini:gemini-3.5-flash-lite","tools":["search_sources"],
- "usage":{"prompt":4661,"completion":151}}
-```
-
-### 4.3 שליחה חוזרת בלי כפילות
-
-- `emit` שומר כל אירוע חוץ מ-`delta` / `status` / `reset` ב-`state.last.events` (עד 40).
-- אם החיבור נפל, הדף שולח **את אותה הודעה עם אותו `mid`** (פרק 15).
-- אם ההודעה הראשונה הגיעה, השרת **לא מריץ אותה שוב**: הוא משדר את האירועים השמורים, ואם התור עוד לא הסתיים – גם `error: "cut"`.
-
-**חוק ארכיטקטורה:** הודעה עם אותו `mid` מטופלת לכל היותר פעם אחת לכל שיחה.
+- **חיפוש היברידי:** וקטורים (20 תוצאות) ו-BM25 (20 תוצאות) רצים במקביל. הווקטורים תופסים ניסוחים שונים; המילים תופסות מונחים מדויקים ("צו 8", "מענק עוסקים").
+- **דירוג BM25:** כותרת ×2, גוף ×1, גזעים ×1.5. צירופים סמוכים מהשאלה נשלחים כביטוי, כך ש"מענק עוסקים" מדורג מעל מופעים מפוזרים.
+- **מיזוג – Reciprocal Rank Fusion:** `ציון = Σ 1/(60 + דירוג)` על שתי הרשימות. קטע שמופיע בשתיהן עולה למעלה.
+- **גיוון:** לכל היותר 2 קטעים מאותו עמוד; 5 קטעים לשאלה, כל אחד עד 1,150 תווים.
+- **הפניות:** כל מקור מקבל מספר קבוע בתור (אותו URL = אותו מספר). המודל מצטט `[n]`, והשומר משאיר רק מספרים שקיימים וממספר אותם מחדש 1, 2, 3.
 
 ---
 
-## 5. מצב השיחה
+## 7. לוגיקת הסוכן
 
-`ChatSession` שומר אובייקט אחד במפתח `state`:
+**בקצרה:** כל הודעה עוברת ניתוב בקוד. רוב העבודה – השאלון, הזכאות, הסיכום – נעשית בקוד. מודל השפה נכנס רק בשני מקומות: כשצריך להבין תשובה ארוכה וחופשית, וכשצריך לענות על שאלה מתוך המקורות.
 
-```json
-{
-  "history": [{"role":"user","content":"…"},{"role":"assistant","content":"…"}],
-  "profile": {"days2026":45,"tzav8Days":120,"tier":"A+","_skipped":["days2025"]},
-  "interview": {"phase":"quick","pending":"partner","asked":["days2026","tzav8Days"],
-                "steps":[["days2026"],["tzav8Days"]],"done":false,"docApplied":true},
-  "doc": {"periods":[{"from":"01/03/2026","to":"30/03/2026","days":30,"tzav8":false}],
-          "docType":"טופס 3010 (אושר)","totalDays":null,"trusted":true},
-  "offered": true,
-  "day": "2026-11-30", "count": 7,
-  "last": {"mid":"…","events":[],"done":true}
-}
-```
+### 7.1 איפה AI ואיפה קוד
 
-| שדה | מה | נקבע ב- |
-|---|---|---|
-| `history` | 8 ההודעות האחרונות; תשובות נשמרות בלי הפניות ועד 1,200 תווים | `agent.js`, `conversation.js` |
-| `profile` | התשובות, לפי מפתחות `FIELDS`; `_skipped` = שדות שדולגו | `interview.js`, `tools.js` |
-| `interview.phase` | `quick` / `all` | `startInterview` |
-| `interview.pending` | השדה שנשאל עכשיו, או `null` | `nextQuestion` |
-| `interview.asked` | שדות שכבר נענו או דולגו | `applyAnswer` ועוד |
-| `interview.steps` | רשימת צעדים, כל צעד = מערך שדות (עד 30) | `recordStep` |
-| `interview.docApplied` | האם 3010 כבר הוחל על הפרופיל | `conversation.js` |
-| `doc` | הקריאה האחרונה של 3010 | `/document` |
-| `day`, `count` | מונה יומי לשיחה | `ChatSession` |
-| `last` | האירועים של התור האחרון, ל-replay | `ChatSession` |
+| משימה | מי עושה |
+|---|---|
+| ניתוב הודעה | קוד (ביטויים רגולריים ומצב השאלון) |
+| פענוח תשובה קצרה – "45", "ארבע מאות וחמש עשרה", "לוחם", "נשואי" | קוד (כולל מספרים במילים ותיקון שגיאות כתיב) |
+| הבנת תשובה ארוכה – "עשיתי בערך מאה ימים בגדוד, שכיר, 2 ילדים" | **AI** – קריאה אחת, פלט JSON שעובר אימות |
+| בחירת השאלה הבאה, זכאות, סכומים, מועדים | קוד |
+| סיכום ותכנית עבודה | קוד |
+| תשובה לשאלה חופשית | **AI**, מעוגן בתוצאות כלים ונבדק בשומר |
+| קריאת טבלת 3010 מתמונה | **AI** (ראייה) – הספירה והבדיקה בקוד |
 
-**מחיקה:** כל `save` קובע alarm ל-24 שעות; `alarm()` מוחק הכול. `/reset` מוחק מיד. `IpLimiter` מוחק את המונים אחרי יומיים.
-
-**בדפדפן** (`localStorage`): `rag-sid` (מזהה השיחה), `rag-plan` (התכנית האחרונה), `rag-plan-status-v2` (סטטוס לכל זכות), `rag-tester` (מפתח בודקים). כל גישה עטופה ב-`try/catch`, כדי שהדף יעבוד גם בגלישה פרטית.
-
----
-
-## 6. ניתוב הודעה (`conversation.js`)
-
-השאלה מנוקה קודם (`redactPII`, עד 1,500 תווים). אחר כך הבדיקות רצות לפי הסדר, והראשונה שמתאימה מסיימת את התור:
-
-| # | תנאי | פעולה |
-|---|---|---|
-| 1 | `REGULAR_RE` ובלי המילה "מילואים" | `REGULAR_TEXT` + כפתור "אני עושה גם מילואים"; `pending = null` |
-| 2 | יש שאלון ו-`BACK_RE` | `goBack` ואז `nextQuestion` עם "חוזרים לשאלה הקודמת" |
-| 3 | `neverServed(q)` ולא שאלה | `days2026 = tzav8Days = days2025 = 0`, צעד אחד, `proceed` → סיום |
-| 4 | יש `pending` | 6.1 |
-| 5 | `ELIGIBILITY_INTENT` / `EXTENDED_INTENT` / "כן" אחרי הצעה / `SELF_SERVICE` / 3010 שנקרא | `startInterview`; פרטים ידועים, `extractProfile`, החלת 3010; `proceed` |
-| 6 | `CAPABILITY_RE` | `CAPABILITIES` (טקסט קבוע) + כפתורים |
-| 7 | `SMALLTALK_RE` | `runAgent({ smalltalk: true })` |
-| 8 | כל השאר | `runAgent` מלא |
-
-### 6.1 תשובה לשאלה פתוחה
+### 7.2 ניתוב
 
 ```mermaid
 flowchart TD
-  A[pending field] --> B{EXTENDED_INTENT in quick?}
-  B -->|yes| B1[phase = all, proceed]
-  B -->|no| C{button answer, or ≤3 words, or spelled number?}
-  C -->|yes| D[applyAnswer: parseAnswer in code]
-  D -->|value / skip| P[proceed with ack]
-  D -->|question / unclear| E
-  C -->|no| E[understand.js: one LLM call, JSON]
-  E -->|answers found| F[set fields, recordStep, linkRoles]
-  F -->|askBack| G[runAgent side=true, then same question]
-  F -->|no askBack| P
-  E -->|smalltalk| H[runAgent smalltalk, then same question]
-  E -->|question| G
-  E -->|nothing| I[ask again with a hint]
+  M[Message] --> A{Regular / career service?}
+  A -->|yes| A1[Explain: rights are for reservists]
+  A -->|no| B{Back to previous question?}
+  B -->|yes| B1[Undo last step, ask again]
+  B -->|no| C{Never did reserve duty?}
+  C -->|yes| C1[All service = 0, finish]
+  C -->|no| D{Question pending?}
+  D -->|yes| D1[Parse answer: code first, AI for long text]
+  D -->|no| E{Wants a check / about own service / 3010?}
+  E -->|yes| E1[Start questionnaire]
+  E -->|no| F{Small talk?}
+  F -->|yes| F1[Short warm reply]
+  F -->|no| G[Agent: search + answer from sources]
 ```
 
-`proceed(ackText)`: אם `nextQuestion` מחזיר שאלה – שולח אותה. אחרת – `done = true`, `buildSummary` → `final`, `buildPlan` → `plan` (או, כשאין שום זכות, כפתור "לתקן תשובות ולהתחיל מחדש").
+### 7.3 השאלון
 
----
+- **שאלה אחת בכל פעם**, עם כפתורים וגם טקסט חופשי. אפשר לשאול שאלה באמצע – היא נענית מהמקורות, ואז חוזרים לאותה שאלה.
+- **השאלון המקוצר (10):** ימי מילואים ב-2026 · ימי צו 8 במלחמה · ימים ב-2025 · מדרג היחידה · תעסוקה · מצב משפחתי · ילדים עד 14 · סטודנט · מערך בשירות במלחמה (מ-30 ימים) · הוצאות. **השאלון המלא:** כל שאלה שעוד יכולה לפתוח זכות.
+- **בחירת השאלה הבאה:** המנוע מריץ את כל הזכויות על התשובות עד עכשיו. לכל זכות שחסר לה פרט, כל שדה חסר מקבל ניקוד. נשאלות רק שאלות שעוד יכולות לשנות תוצאה, ושרלוונטיות לתשובות קודמות (למשל עבודת בן/בת הזוג – רק אם יש). כשאין עוד זכות אפשרית – השאלון נגמר.
+- **שאלות המשך:** הוצאה שנבחרה מוסיפה את הפרט שההחזר תלוי בו (בייביסיטר → הרצף הארוך ביותר).
+- **חזרה אחורה:** כל תשובה נשמרת כ"צעד", כולל פרטים שהועתקו ממנה. "חזרה לשאלה הקודמת" מבטלת את הצעד האחרון.
+- **מקרי קצה:** 0 ימים בכל התקופות → סיום עם הסבר; שירות סדיר או קבע → הסבר שהזכויות כאן הן למילואים.
+- **בסוף:** סיכום ותכנית עבודה בשלושה חלקים – מה להגיש (עם קישור לטופס, מסמכים ומועד), מה מגיע אוטומטית ומתי, ומה כדאי לדעת.
 
-## 7. השאלון – מכונת מצבים
+### 7.4 מנוע הזכאות
 
-### 7.1 שדות
+כל זכות היא אובייקט בקוד עם **תנאים** (כל תנאי: כן / לא / לא ידוע), **סכום**, **צעדים**, **מסמכים**, **מועד** ו**מקורות**. התוצאה לכל זכות: **זכאי** (כל התנאים מתקיימים), **אולי** (חסר פרט) או **לא זכאי**. כללי מדיניות 2026 ממומשים בקוד – למשל ימי צו 8 מהמלחמה נספרים לספים של 40 ו-60 ימים, ותגמולי 2026 משולמים ב-1.5.2027.
 
-`core/kb/fields.js` מגדיר 22 שדות. לכל שדה: `priority`, `type` (`number` / `choice` / `bool` / `multi`), `options`, `label`, `question`, `short` (הנוסח שמוצג), `hint`. למספרים יש תקרה: `NUMBER_MAX` (למשל `tzav8Days: 820`, `days2026: 366`, `kidsUnder14: 20`; ברירת מחדל 400).
+### 7.5 שאלה חופשית – לולאת הסוכן
 
-### 7.2 בחירת השאלה הבאה – `remainingFields(p, phase)`
+1. **prefetch:** הקוד מריץ חיפוש במקורות עוד לפני הקריאה למודל (ובדיקת זכאות אם נאמרו פרטים אישיים, ומועדים אם נשאל על דחיפות). כך שאלה פשוטה צריכה קריאה אחת למודל, ומודל חלש לא יכול לדלג על המקורות.
+2. **הקשר:** הנחיות (10 כללים), 8 ההודעות האחרונות, השאלה, ותוצאות הכלים.
+3. **לולאה:** עד 5 צעדים ועד 3 קריאות כלי בכל צעד. בצעד האחרון אין כלים – המודל חייב לענות.
+4. **שומר:** בודק את התשובה לפני שהיא מוצגת (7.7).
 
-1. `p = withDerived(p)`: 0 ימים ב-2026 ⇒ `maxStreak2026 = 0`; 0 ימי צו 8 ⇒ `tzav8MaxStreak = 0`.
-2. `evaluate(p)` → זכויות `possible` (חסר פרט), כל אחת עם `missing`.
-3. **עצירה:** אין אף `possible` ושלושת השערים (`days2026`, `tzav8Days`, `days2025`) ידועים ⇒ `[]`.
-4. **ניקוד:** כל שדה חסר מקבל +1 על כל זכות שהוא יכול לפתוח (+0.3 לזכות מסוג הוצאה).
-5. **שדה פתוח:** לא דולג, אין לו ערך, ו-`relevant(f, p)` (למשל `combatLegacy` רק מ-30 ימי צו 8; `spouseWork` רק עם בן/בת זוג; `maxStreak2026` רק מ-10 ימים).
-6. **`quick`:** `QUICK` לפי הסדר, רק שדות פתוחים שהם שער או שהניקוד שלהם גדול מ-0; אחריהם **שאלות המשך** – שדות חסרים של זכויות הוצאה שנבחרו.
-7. **`all`:** כל שדה פתוח עם `priority ≤ 6` או ניקוד; מיון: יסוד (לפי `priority`) → לפי ניקוד → `expenses` אחרון.
+### 7.6 הכלים
 
-```
-QUICK = days2026, tzav8Days, days2025, tier, employment, partner,
-        kidsUnder14, isStudent, combatLegacy, expenses
-```
+כל הכלים **לקריאה בלבד** – אף כלי לא שולח, מגיש או משנה משהו מחוץ לשיחה.
 
-### 7.3 פענוח תשובה בלי AI – `parseAnswer(field, text)`
-
-לפי הסדר:
-1. `SKIP` ("לא יודע", "דלג") → `{ skip }`.
-2. נראה כמו שאלה (`?` בסוף, או מתחיל ב"מה / איך / האם…") → `{ question }`.
-3. **מספר:** ספרות (עד 3) → `hebrewNumber` ("ארבע מאות וחמש עשרה" = 415) → מילים בודדות ("חודש" = 30, "שבועיים" = 14). חיתוך ל-`numberMax`.
-4. **כן/לא:** `YES` / `NO`.
-5. **בחירה:** ביטויים לכל ערך (`CHOICES`), ואז `fuzzyChoice` – מרחק עריכה (כולל החלפת אותיות סמוכות) עד 1, או עד 2 למילים של 6 אותיות ומעלה; תיקו ⇒ אין ניחוש.
-6. **בחירה מרובה:** "לא / אין / כלום" → `[]`; אחרת מילים לכל הוצאה (`EXPENSE_WORDS`).
-
-**מתי הקוד מפענח ומתי המודל:** כפתור, תשובה של עד 3 מילים, או מספר במילים בכל אורך → `parseAnswer`. כל השאר → `understand.js`.
-
-### 7.4 צעדים, חזרה, מונה
-
-- `recordStep(state, fields)` – מוסיף צעד (עד 30). `applyAnswer` רושם `[field, ...linkRoles(state)]`. `linkRoles` מעתיק `combatLegacy ↔ combat2025` כשאחד ידוע.
-- `goBack(state)` – מוציא את הצעד האחרון, מוחק את שדותיו מ-`profile`, מ-`asked` ומ-`_skipped`, ו-`done = false`.
-- `countQuestions` – ב-`quick`: שדות `QUICK` שנענו + שאלות ההמשך שנענו אחרי צעד ה-`expenses`; סה"כ = נענו + נותרו + 1 אם `combatLegacy` עוד אפשרי. ב-`all`: כל מה שנענה.
-- הכותרת: `בדיקת זכאות · שאלה N מתוך M`, או `שאלת המשך על ההוצאות · שאלה N מתוך M`. בדף: נענו = מלא, הנוכחית = חצי.
-
-**חוק ארכיטקטורה:** המונה לא קופץ למעלה באמצע שאלות `QUICK`. הוא גדל רק אחרי שאלת ההוצאות, כשנוספות שאלות המשך.
-
----
-
-## 8. מנוע הזכאות והתכנית
-
-### 8.1 מבנה של זכות (`core/kb/rights.js`)
-
-```js
-{
-  id: 'tagmul_nosaf', title: '…', category: 'automatic', provider: 'ביטוח לאומי',
-  claim: 'auto' | 'apply' | 'auto_or_apply', kind?: 'expense', urgent?: true,
-  summary: '…',
-  check: (p) => [ [ok, label, field], … ],   // ok: true | false | null (לא ידוע)
-  amount: (p) => 'כ-1,610 ₪ …',
-  steps: (p) => ['…'], documents: (p) => ['…'],
-  deadline: '…', sources: [S.kzExtra, …], form?: { url, … }
-}
-```
-
-עוזרים לתנאים: `atLeast`, `tierIn`, `isTrue`, `oneOf`, `spent`, `combatCond`, `thresholdWithWar`. דוגמה – `thresholdWithWar(p, 40, …)`: אם `days2026 ≥ 40` → כן; אחרת אם `tzav8Days` לא ידוע → חסר `tzav8Days`; אחרת `days2026 > 0 && days2026 + tzav8Days ≥ 40` (מדיניות 2026: ימי המלחמה נספרים לסף).
-
-### 8.2 סיווג
-
-`evaluateRight(r, p)`: תנאי אחד `false` ⇒ `not_eligible`; יש `null` ⇒ `possible` עם `missing` (שדות) ו-`needs` (תיאורים); אחרת `eligible`. `evaluate(p)` מריץ את כל 36 הזכויות; אם `noService(p)` – כולן `not_eligible`.
-
-### 8.3 מהסיווג לתכנית – `plan.js`
-
-`classify(p)` מוסיף לכל זכות זכאית `kind`:
-- `TIMING` (מתי תשלום אוטומטי מגיע, למשל `tagmul_nosaf` → 1.5.2027) → `auto` או `paid` (היה אמור להיכנס כבר).
-- `INFO` (`job_protection`) → `info`.
-- `claim: 'auto'` → `auto`; אחרת `apply`, עם התאריך הראשון מתוך `deadline`.
-- `urgent` = `apply` וגם (`r.urgent` או עד 60 יום).
-
-`buildPlan(state)` מחזיר:
-
-```json
-{ "profile": "45 ימים ב-2026 · 120 ימי צו 8 · מדרג א'+ · שכיר/ה", "createdAt": "2026-11-30",
-  "total": 12450, "bankLink": "https://www.miluim.idf.il/",
-  "actions":   [{ "id", "urgent", "title", "amount", "due", "dueLabel", "daysLeft", "provider",
-                  "link", "formTitle", "topic", "steps", "documents", "sources" }],
-  "automatic": [{ "id", "title", "amount", "label", "paid", "check", "sources" }],
-  "know":      [{ "id", "title", "summary", "amount", "sources" }] }
-```
-
-`total` = סכום הערכים הסופיים (`firmValue`, רק סכום יחיד ולא טווח או תקרה) של `apply` ו-`auto`. `actions` ממוינות: דחוף קודם, ואז לפי מועד. ב-`automatic` – מה שהיה אמור להיכנס כבר (`paid`) קודם.
-
-הקישור לכל בקשה: `formFields(r.id)` מ-`forms.js`; ל-`self_employed_tax_track` – `LINKS.kerenSelfEmployed`; ל-`tax_points` – `LINKS.taxPersonal`. מסמכים שמכילים ת"ז או פרטי בנק מסוננים מרשימת "מסמכים להכין".
-
----
-
-## 9. לולאת הסוכן (`agent.js` – `runAgent`)
-
-### 9.1 הרכבת ההקשר
-
-```
-[system]    systemPrompt(today) – 10 כללים
-[...]       history.slice(-8)
-[user]      השאלה (אחרי redactPII, עד 1,500 תווים)
-[assistant] tool_calls של prefetch      ┐ לפי המצב
-[tool]      תוצאות prefetch             ┘ (טבלה 9.2)
-[user]      הנחיה למצב (side / smalltalk) – אם יש
-```
-
-**תקציב טיפוסי:** כ-4,600 טוקנים נכנסים ו-150 יוצאים לשאלה (ממוצע בהערכה). כל תוצאת כלי נחתכת ל-7,000 תווים; כל קטע מקור – עד 1,150 תווים; 5 קטעים בחיפוש.
-
-### 9.2 prefetch – מה הקוד מריץ לפני המודל
-
-| מצב | מתי | prefetch |
-|---|---|---|
-| מסמך | `state.doc` והשאלה מזכירה "העליתי / טופס 3010" | `read_document` (בכל מצב) |
-| `smalltalk` | שיחת חולין | אין; הנחיה "עני בחום ובקצרה"; בלי כלים |
-| `side` | שאלה באמצע השאלון | `search_sources`; הנחיה "2–4 שורות"; רק כלי החיפוש זמין |
-| `prefetch` (ברירת מחדל) | שאלה חופשית | `search_sources`; `check_eligibility` אם `isPersonal(q)` וחולצו פרטים; `deadlines` אם יש מילות דחיפות |
-
-לכל prefetch נוספות הודעת `assistant` עם `tool_calls` והודעת `tool` – בדיוק כאילו המודל ביקש אותן.
-
-### 9.3 הלולאה
-
-```
-for step in 0..4:
-  out = chat(chain, messages, tools = last step ? none : TOOL_DEFS)
-  if out.toolCalls is empty: final = out.text; break
-  take the first 3 calls → assistant message + one tool message per call
-guard(final) → emit final; history += [q, stripCites(answer)[:1200]]
-```
-
-- טקסט שזרם לפני קריאת כלי נמחק בדף (`reset`).
-- בצעד האחרון אין כלים, כך שהמודל חייב לענות.
-- אם לא הגיעה תשובה – טקסט ברירת מחדל: "לא בטוח – לא הצלחתי להשלים תשובה…".
-
-### 9.4 השומר – `guard(text, cites, toolText)`
-
-1. `fixScript`: אותיות ערביות/פרסיות → האות העברית המקבילה; אותיות קיריליות/יווניות/סיניות שצמודות למילה עברית – נמחקות.
-2. רצף של 9 ספרות → "[מספר מזהה הוסתר]". אלפים עם רווח ("5 808 ₪") → "5,808 ₪".
-3. פורמטים חלופיים של הפניות (`【3†…】`) → `[3]`.
-4. זיהוי סירוב (`DECLINE_RE`, פחות מ-400 תווים) – בסירוב מוחקים הפניות.
-5. **מספור מחדש:** רק הפניות שקיימות ב-`Citations` נשארות, לפי סדר ההופעה: 1, 2, 3…
-6. **סכומים:** כל סכום ב-₪ בתשובה חייב להופיע (בלי פסיקים) בטקסט של תוצאות הכלים; אחרת – אזהרה עם הסכומים.
-7. **בלי מקור** (ולא שאלה חוזרת, לא סירוב, לא שיחת חולין, לא קריאת מסמך) → "⚠️ לא בטוח…".
-
-**חוק ארכיטקטורה:** המשתמש רואה רק הפניות שמצביעות על תוצאה אמיתית של כלי בתור הזה.
-
----
-
-## 10. הכלים (`tools.js`)
-
-ההגדרות בפורמט OpenAI function calling. הסכמה של `check_eligibility` נבנית אוטומטית מ-`FIELDS` (מספר → `integer`, בחירה → `enum`, בחירה מרובה → `array`).
-
-```json
-{"type":"function","function":{
-  "name":"search_sources",
-  "description":"חיפוש במקורות הרשמיים… מחזיר קטעים עם מספר מקור ref לציטוט.",
-  "parameters":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}}}
-```
-
-| כלי | קלט | פלט |
-|---|---|---|
-| `search_sources` | `query` (עד 200 תווים) | `{ passages: [{ ref, source, title, heading, updated, text }] }` – 5 קטעים |
-| `check_eligibility` | שדות פרופיל | `{ profile, eligible[], possible[≤8], questions_to_ask[≤3], note }`; ממזג לפרופיל |
-| `read_document` | – | `{ found, docType, trusted, periods, days_by_year, longest_2026, tzav8_days, profile_updated, note }`; ממזג לפרופיל |
-| `prepare_form` | `right_id` (enum) | `{ right, ref, link, form, topic_to_choose, amount, fields[], free_text_draft }` |
-| `deadlines` | – | `{ today, urgent_until_2026_12_31[], your_rights[≤12], general[] }` |
-
-**`Citations`:** רשם לכל תור. `add({url,…})` מחזיר מספר קבוע לכל URL (אותו URL = אותו מספר). הכלים מכניסים את המספר לתוצאה כ-`ref`, המודל מצטט `[ref]`, והשומר ממפה ומסנן.
-
----
-
-## 11. שכבת המודלים (`llm.js`)
-
-### 11.1 הגדרת השרשרת
-
-`MODEL_CHAIN` = רשימת `provider:model` מופרדת בפסיקים:
-
-```
-gemini:gemini-3.5-flash-lite,
-groq:openai/gpt-oss-120b,
-workers:@cf/google/gemma-4-26b-a4b-it,
-workers:@cf/mistralai/mistral-small-3.1-24b-instruct
-```
-
-`availableChain` משאיר רק ספקים זמינים: `workers` אם יש binding `AI`; אחרים אם הסוד שלהם קיים (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`).
-
-### 11.2 קריאה לספק בפורמט OpenAI (Gemini, Groq)
-
-| פרמטר | ערך |
+| כלי | מה עושה |
 |---|---|
-| `max_tokens` | Gemini 3,000 (חלק הולך ל"חשיבה"); Groq 1,000 (מגבלת 8K טוקנים לדקה); אחרים 1,400 |
-| `temperature` | 0.2 (בניסיון חוזר 0.5) |
-| `reasoning_effort` | `low` ל-Gemini ול-gpt-oss |
-| `stream` | `true`, עם `stream_options.include_usage` |
-| `tool_choice` | `auto` כשיש כלים |
+| `search_sources` | חיפוש היברידי; מחזיר 5 קטעים עם מספר מקור |
+| `check_eligibility` | מריץ את מנוע הזכאות; מחזיר זכאי / אולי, עם סכומים |
+| `read_document` | מחיל את תקופות 3010 על הפרופיל |
+| `prepare_form` | שדה אחרי שדה בטופס הרשמי של קרן הסיוע |
+| `deadlines` | מה דחוף להגיש ועד מתי |
 
-- **פענוח הזרם:** שורות `data:`; `delta.content` → `onDelta`; `delta.tool_calls` מצטברים לפי `index` (שם וארגומנטים מגיעים בחלקים); `usage` מ-`usage` או מ-`x_groq.usage`.
-- **Gemini 3:** כל `tool_call` חייב "thought signature". חתימה שהמודל החזיר נשמרת ב-`extra_content`; לקריאות prefetch (שהקוד הריץ) נשלחת החתימה `skip_thought_signature_validator`. לספקים אחרים השדה נמחק.
-- **שגיאות:** 429/503 → `RateLimited`; שגיאת HTTP אחרת → `Error`.
+### 7.7 השומר (Guardrails)
 
-### 11.3 Workers AI
-
-`env.AI.run(model, { messages, max_tokens, temperature, tools })`. למודלי "חשיבה" (`gemma-4`, `qwen3`…) – `enable_thinking: false` ועוד 1,500 טוקנים. שני מבני תשובה נתמכים (`response` / `choices`). `<think>…</think>` נמחק. שגיאות מכסה (`4006`, `neuron`, `quota`) → `quota`; עומס (`3040`, `capacity`) → `RateLimited`. אין זרימה – הטקסט נשלח בחתיכה אחת.
-
-### 11.4 גיבוי – `chat(env, chain, opts, log)`
-
-```
-for model in chain:
-  try:
-    for attempt in 0..1:
-      out = call(model)
-      cut = no tool calls and (text < 8 chars or finishReason not in stop/tool_calls/eos/end_turn)
-      if cut: onReset(); continue        # same model once more, temperature 0.5
-      break
-    if still cut or empty: raise
-    return out
-  except: log(fallback); onReset(); next model
-raise last error
-```
-
-**זיהוי תקיעה:** כל קריאה מהזרם רצה מול טיימר של 20 שניות (`STALL_MS`). אין חתיכה חדשה ⇒ ביטול הזרם ומעבר למודל הבא.
-
----
-
-## 12. אחזור (RAG)
-
-### 12.1 טבלאות (`schema.sql`)
-
-| טבלה | עמודות עיקריות | שימוש |
-|---|---|---|
-| `chunks` | `id`, `url`, `site`, `source`, `title`, `heading`, `topic`, `date`, `text` | הקטעים; `id` = `sha1(url#section.piece)[:20]`, וגם המזהה ב-Vectorize |
-| `chunks_fts` | FTS5: `id`, `head`, `body`, `stems`; `unicode61 remove_diacritics 2` | חיפוש מילים |
-| `pages` | `url`, `site`, `hash`, `status`, `checked_at`, `changed_at` | עמודים ורענון |
-| `changes` | `at`, `url`, `kind`, `detail` | יומן שינויים |
-| `crawl_hosts`, `fetch_log` | חסימה לפי אתר, זמן קריאה לפי URL | מצב הסורק |
-
-### 12.2 עברית לחיפוש מילים (`text.js`)
-
-- `cleanHebrew`: בלי ניקוד, מרכאות וגרשיים אחידים, רווחים מכווצים.
-- `tokens`: ראשי תיבות בלי מרכאות (`שמ"פ` → `שמפ`), וכל מילה עברית גם **בלי תחילית** (`PREFIX`: ו ה ב ל מ ש כ וצירופים כמו "וה", "שב"). דוגמה: "למענק" → `למענק`, `מענק`.
-- `STOPWORDS`: מילים בלי משמעות לחיפוש, כולל "מילואים" עצמה (מופיעה כמעט בכל קטע).
-- `ftsQuery("מענק עוסקים צו 8")` →
-  ```
-  stems : "מענק עוסקים" OR stems : "עוסקים צו" OR stems : "צו 8" OR "מענק" OR "עוסקים" OR "צו" OR "8"
-  ```
-  צירופים סמוכים כביטויים בעמודת `stems` (כך "למענק העוסקים" מתאים), ואז כל מילה.
-- דירוג: `bm25(chunks_fts, 0, 2.0, 1.0, 1.5)` – כותרת ×2, גוף ×1, `stems` ×1.5.
-
-### 12.3 חיפוש היברידי – `hybridSearch(query, { k: 5, perUrl: 2 })`
-
-1. `vectorSearch`: הטמעה של השאלה (`bge-m3`) → `VECTORIZE.query(topK: 20)`.
-2. `keywordSearch`: FTS5 → 20 תוצאות. שני החיפושים במקביל; כשל באחד מחזיר רשימה ריקה.
-3. **RRF:** `score(id) = Σ 1 / (60 + rank + 1)` על שתי הרשימות.
-4. 30 המזהים המובילים נטענים מ-`chunks`; לכל היותר **2 קטעים מאותו עמוד**; עוצרים ב-5.
-5. לכל תוצאה: `via` = `vector` / `keyword` / שניהם (לניפוי באגים).
-
-ההטמעה של קטע בזמן קליטה: `title › heading` + שורה חדשה + הטקסט, עד 2,000 תווים (`embedInput`).
-
----
-
-## 13. סריקה, קליטה ורענון
-
-### 13.1 מ-HTML לקטעים (`crawl.js`)
-
-- `SITES`: `btl` (עמודי שירות מילואים, עומק 2, עד 25 עמודים), `kolzchut` (14 עמודי זרע, עומק 1, עד 110, רק כתובות עם מילואים / צו 8 / 3010…), `miluim` (2 עמודים, דרך ה-API הציבורי של האתר).
-- פירוק לפי כותרות; שורות "ראו גם" וחלקים קבועים (תפריטים, נגישות) מושמטים; מקטע קצר מ-40 תווים נזרק.
-- `chunkSection`: קטעים של כ-900 תווים לפי שורות, מינימום 120, עם **שורת חפיפה אחת** – כך כותרת טבלה נשארת צמודה לשורות שאחריה.
-- תאריך עדכון: ב"כל זכות" – "עודכן ב…" מהעמוד; אחרת – תאריך הסריקה.
-
-### 13.2 הסורק המנומס (`polite.js`)
-
-| כלל | מימוש |
+| בדיקה | פעולה |
 |---|---|
-| רק עמודים ציבוריים | `ALLOW` – ביטוי לכל אתר; `DENY` (`login`, `personal`, `account`, `token`…) נבדק לפני כל בקשה; רק `https` |
-| מזוהה כבוט | `BOT_UA = miluim-rag-bot/1.0 (+https://zchuyot-miluim.pages.dev; …)`; `robots.txt` נקרא ומכובד |
-| לאט | לפחות 10 שניות בין בקשות לאותו אתר (`MIN_DELAY_MS`) |
-| פעם בשבוע | `fetch_log` – עמוד שנקרא ב-7 הימים האחרונים לא נקרא שוב (`TooSoon`) |
-| עצירה בסירוב | סטטוס `401/402/403/407/429/451/503` או דף אתגר (`CHALLENGE`: Cloudflare, Incapsula, captcha) ⇒ `crawl_hosts.blocked_at`; שום בקשה נוספת לאותו אתר עד `/api/admin/unblock` |
-| בלי זהות | GET בלבד, בלי עוגיות ובלי פרטי התחברות; הפניות (redirect) נבדקות מחדש מול הכללים |
+| הפניה למקור שלא הוחזר בתור הזה | נמחקת; השאר ממוספרות מחדש |
+| סכום ב-₪ שלא מופיע בתוצאות הכלים | אזהרה מתחת לתשובה |
+| תשובה בלי אף מקור | "⚠️ לא בטוח" והפניה למוקד 1111 |
+| 9 ספרות ברצף (נראה כמו ת"ז) | מוסתר |
+| אות ערבית או קירילית בתוך מילה עברית | מתוקנת או נמחקת |
+| שאלה מחוץ לנושא | סירוב מנומס, בלי מקורות |
 
-### 13.3 קליטה ורענון (`ingest.js`)
+### 7.8 שרשרת המודלים
 
-- `upsertChunks`: באצוות של 25 – הטמעה, `VECTORIZE.upsert`, ושורות ב-`chunks` וב-`chunks_fts`.
-- `refreshPage`: קריאה מנומסת → `sha1` של הטקסט → אם זהה ל-`pages.hash` רק מעדכנים `checked_at`; אחרת מוחקים את הקטעים הישנים, מכניסים חדשים, ורושמים `changes` (`new` / `changed`).
-- `refreshKb`: אם ה-hash של `rights.js` (כקטעים) השתנה – מחליפים את קטעי `kb`. כך פריסה עם שינוי בזכויות מתעדכנת במאגר בלילה הבא.
-- `scheduledRefresh({ batch: 8 })`: `refreshKb`, ואז עד 8 עמודים שלא נבדקו שבוע (הישנים קודם). אתר שחסם נעצר לשאר הריצה.
+| סדר | מודל | ספק |
+|---|---|---|
+| 1 | `gemini-3.5-flash-lite` | Google Gemini API |
+| 2 | `openai/gpt-oss-120b` | Groq |
+| 3 | `gemma-4-26b` | Workers AI |
+| 4 | `mistral-small-3.1-24b` | Workers AI |
+
+מודל שמחזיר שגיאה או עומס → הבא בתור. תשובה קטועה (סיבת סיום חריגה או פחות מ-8 תווים) → ניסיון נוסף באותו מודל, ואז הבא. **20 שניות בלי טוקן חדש** → הזרם מבוטל והבא בתור עונה. טקסט שכבר הוצג ממודל שנכשל נמחק מהמסך.
 
 ---
 
-## 14. טופס 3010 – מהקובץ ועד הפרופיל
+## 8. קריאת טופס 3010
 
-### 14.1 בדפדפן (`docs.js`, `service.js`)
+```mermaid
+flowchart TD
+  F[File] --> K{Type}
+  K -->|PDF with text| T[Read in the browser]
+  T --> P1[Only dates + day counts sent]
+  K -->|Photo / scan| R[OCR in the browser]
+  R --> B[Find the table:<br/>rows with 2 dates + a day count]
+  B -->|no table| X[Nothing is sent]
+  B --> M[Black out everything outside the table<br/>+ rows with name / ID / phone]
+  M --> PV[User sees exactly what will be sent]
+  PV -->|cancel| X
+  PV -->|send| V[Vision models read the table<br/>consistency score]
+  P1 --> E[Editable table in the chat]
+  V --> E
+  E -->|confirm| UP[Days per year, צו 8 days, longest streak]
+```
 
-| קובץ | מסלול |
+- **PDF רשמי:** נקרא כולו בדפדפן. לשרת מגיעים רק תאריכים ומספרי ימים – בלי מודל.
+- **צילום:** OCR בדפדפן (Tesseract, עברית ואנגלית). שורת טבלה מזוהה כשיש בה שני תאריכים **וגם** מספר ימים; הגוש הרציף הגדול ביותר הוא הטבלה. כל השאר מושחר, וגם שורה בתוך הטבלה שמזכירה שם, זהות, מספר אישי או טלפון. המשתמש רואה את התמונה המושחרת ומאשר.
+- **מודלי ראייה:** Gemma 4 (פעמיים) ← Llama 4 Scout ← Mistral Small. לכל קריאה ציון עקביות: האם מספר הימים בכל שורה מתאים לתאריכים, והאם הסכום תואם לסה"כ המודפס. עוצרים בקריאה העקבית הראשונה.
+- **הספירה בקוד:** ימים לפי שנה, ימי צו 8 בחלון המלחמה, והרצף הארוך ביותר. ימים מהטופס רק מעלים ערך קיים – לא מורידים.
+- **התמונה לא נשמרת** בשום מקום.
+
+---
+
+## 9. פרמטרים
+
+| תחום | פרמטר | ערך |
+|---|---|---|
+| **מודלים** | טמפרטורה | 0.2 (ניסיון חוזר: 0.5; הבנת תשובה: 0) |
+| | מקסימום טוקנים לתשובה | Gemini 3,000 · Groq 1,000 · Workers AI 1,400 |
+| | מאמץ חשיבה (reasoning) | נמוך (Gemini, gpt-oss) |
+| | זמן עד ויתור על מודל תקוע | 20 שניות בלי טוקן |
+| **סוכן** | היסטוריה בהקשר | 8 הודעות אחרונות |
+| | צעדים / קריאות כלי לצעד | 5 / 3 |
+| | אורך תוצאת כלי | עד 7,000 תווים |
+| **אחזור** | קטע | כ-900 תווים, מינימום 120, חפיפה של שורה |
+| | מועמדים | 20 וקטורים + 20 BM25 |
+| | מיזוג | RRF, k = 60 |
+| | תוצאות לשאלה | 5 קטעים, עד 2 מעמוד, עד 1,150 תווים לקטע |
+| | הטמעות | `bge-m3`, 1,024 ממדים |
+| **שאלון** | שאלון מקוצר / שאלות אפשריות | 10 / 22 |
+| | תשובה שהקוד מפענח | כפתור, עד 3 מילים, או מספר במילים |
+| | תיקון שגיאות כתיב | מרחק עריכה 1 (2 למילים של 6 אותיות ומעלה) |
+| **מגבלות** | הודעות לכתובת ביום / לשיחה ביום | 60 / 40 (בודקים: 200) |
+| | קריאות טופס בצילום לכתובת ביום | 5 |
+| | אורך הודעה | 1,500 תווים |
+| **שמירה** | שיחה | 24 שעות מההודעה האחרונה |
+| | מוני שימוש | יומיים |
+| **סורק** | תדירות לעמוד / השהיה בין בקשות | פעם בשבוע / 10 שניות |
+| | אצווה לילית | 8 עמודים, 03:17 UTC |
+
+---
+
+## 10. אבטחת מידע ופרטיות
+
+**בקצרה:** המערכת בנויה כך שלא יהיה לה מה לדלוף. היא לא אוספת פרטים מזהים, מסתירה מזהים לפני כל מודל, משחירה את הטופס במכשיר של המשתמש, ומוחקת שיחות אחרי יום.
+
+### 10.1 בקרות
+
+| נושא | בקרה |
 |---|---|
-| PDF עם שכבת טקסט | pdf.js → `periodsFromOfficial3010` (ביטוי `OFFICIAL_ROW`: שני תאריכים, ימים עם נקודה עשרונית, סוג קריאה; "חירום" = צו 8) → נשלחים **רק** `periods` |
-| צילום / PDF סרוק | ציור על canvas (צלע ארוכה עד 1,800px) → הגדלה פי עד 3 (לרוחב 2,400px) ל-Tesseract `heb+eng` → מיפוי התיבות חזרה → `tableBand` → השחרה → תצוגה מקדימה → JPEG (עד 2.8MB) |
-| Word | mammoth → טקסט → אותו מפענח |
+| **איסוף מידע** | אין הרשמה, שם, ת"ז, מספר אישי או מייל |
+| **מזהים בהודעות** | ת"ז, מספר אישי, טלפון, חשבון בנק ומייל מוסתרים בשרת לפני כל מודל; המשתמש מקבל הודעה על כך |
+| **טופס 3010** | השחרה בדפדפן, תצוגה מקדימה ואישור; התמונה לא נשמרת |
+| **כתובת רשת** | לא נשמרת – המונה נקרא לפי גיבוב SHA-256 של מלח סודי, הכתובת והתאריך |
+| **בידוד שיחות** | Durable Object נפרד לכל שיחה; מזהה שיחה אקראי |
+| **נתיבי ניהול** | דורשים טוקן סודי; נתיב ההערכה סגור באתר החי |
+| **סודות** | מפתחות API וטוקנים שמורים כסודות ב-Cloudflare; לא בקוד ולא ב-git |
+| **מקורות** | הסורק קורא רק עמודים ציבוריים מרשימה מותרת, מזוהה כבוט, ונעצר בכל סימן סירוב |
+| **איפוס** | כפתור "איפוס נתונים" מוחק את השיחה בשרת ואת כל הנתונים בדפדפן |
 
-**`tableBand(words, height)`:**
-1. מילים שהן תאריך (`looksLikeDate`, או תאריך שנקרא בלי מפרידים – `misreadDate`).
-2. **שורה בטבלה** = תאריך שיש **באותה שורה** עוד תאריך **וגם** מספר ימים (`^\d{1,3}([.,]\d)?$`). שורת "הנדון" עם טווח תאריכים לא נחשבת.
-3. גובה שורה = חציון; פיצול לגושים (רווח של יותר מ-3 שורות = גוש חדש); **הגוש הגדול ביותר** הוא הטבלה.
-4. הרחבה: כותרות עמודות עד 2.5 שורות מעל ("תאריך", "ימים"…), שורת "סה"כ" עד 2.5 שורות מתחת; חצי שורה שוליים.
-5. אין לפחות 2 שורות ⇒ `no_table`, ושום דבר לא נשלח.
+### 10.2 איפה נשמר כל דבר
 
-**השחרה:** כל מה שמעל ומתחת לרצועה; בתוך הרצועה – כל שורה שמתחילה במילה מ-`PERSONAL_LABEL` (שם, זהות, אישי, טלפון…); ובכל התמונה – `redact()` מכסה מילים רגישות (ת"ז, טלפון) שליד תווית מזהה.
-
-### 14.2 בשרת
-
-- `/api/document` עם `periods` → `cleanPeriods` (עד 40 שורות, החלפת התחלה/סיום אם הפוכים, ימים 1–400) – בלי מודל ובלי מגבלה יומית.
-- עם `image` → בדיקת `DATA_URL` (jpeg/png/webp בלבד) → מגבלה של 5 ביום ל-IP → `readServiceImage`:
-
-```
-for model in [gemma-4, gemma-4, llama-4-scout, mistral-small-3.1]:
-  reading = vision(model, VISION_PROMPT, image) → JSON → cleanPeriods
-  score = 2·consistent_rows + (printed total matches ±2 ? 10 : 0) − 3·inconsistent_rows
-  trusted = all rows consistent and total matches
-  keep the best; stop at the first trusted
-fillDays(best): a row without days takes them from another reading of the same dates
-```
-
-שורה עקבית = מספר הימים מתאים לטווח התאריכים (עד יום מעל, ועד 15% או 2 ימים מתחת).
-
-### 14.3 מתקופות לפרופיל
-
-`summarizePeriods`: ימים לפי שנה (מספר הימים המודפס כשהתקופה בתוך שנה אחת; אחרת חפיפה לפי תאריכים), הרצף הארוך ב-2026, וימי צו 8 בחלון 7.10.23–31.12.25. שורה שהיא "טווח מסכם" (ארוכה בהרבה מהימים שלה) לא נספרת.
-
-`updatesFromPeriods(periods, profile)` → `raise(field, v)` רק אם `v > 0` ו-`v` גדול מהערך הקיים.
-
-**חוק ארכיטקטורה:** ימים מ-3010 רק מעלים ערך קיים, אף פעם לא מורידים. טופס אחד מכסה לפעמים רק קריאה אחת.
-
----
-
-## 15. הדף (צד הלקוח)
-
-- **בלי framework ובלי build:** מודולי ES ב-`public/`, שהשרת מגיש כקבצים סטטיים. ספריות כבדות (pdf.js, Tesseract, mammoth) נטענות מ-CDN רק כשמעלים קובץ.
-- **`ask(message, answer)`:**
-  1. `mid` חדש; `fetch('/api/chat')` עם `x-tester-key` אם קיים.
-  2. קריאת הזרם: פיצול לפי `\n\n`, `JSON.parse` לכל `data:`, ועדכון הממשק לפי `type` (בועה, כפתורים, הודעה, תכנית).
-  3. נגמר בלי `final` או `question` ⇒ `cut`.
-  4. **שליחה חוזרת:** `TypeError`, `network` או `cut` לפני תשובה ⇒ עד 8 ניסיונות. `waitForConnection` מחכה לאירוע `online`, או 1.5 שניות × מספר הניסיון (עד 8 שניות). "עצירה" מבטלת.
-- **כפתורים:** `answer` (נשלח כ-`answer`), `message` (נשלח כטקסט), `toggle` / `confirm` (בחירה מרובה), `q` (שאלה), `plan`, `upload`, `restart`, `back`.
-- **התכנית:** נשמרת ב-`rag-plan`; סטטוסים ב-`rag-plan-status-v2`. "הורדה כ-PDF" פותח את `print.html` בטאב חדש, שקורא את שניהם מ-`localStorage`. קישורים בו נפתחים בטאב חדש.
-- **איפוס:** `/api/reset` ומחיקת המפתחות של הדף בלבד (`WIPE_KEYS`).
-
----
-
-## 16. נושאים רוחביים
-
-### 16.1 שגיאות
-
-| קוד | מקור | מה המשתמש רואה |
+| מידע | איפה | כמה זמן |
 |---|---|---|
-| `daily_limit` (429) | `IpLimiter` / `ChatSession` | הגעת למכסה היומית |
-| `busy` | כל המודלים עמוסים / מכסת ראייה | המודלים עמוסים, אפשר לנסות שוב או 1111 |
-| `cut` | הזרם נגמר בלי תשובה | "התשובה נקטעה – אפשר לשלוח שוב" (אחרי שליחות חוזרות) |
-| `not_configured` | אין אף מודל זמין | שגיאה כללית |
-| `no_table` | `tableBand` לא מצא טבלה (בדפדפן) | לא נמצאה טבלה; שום דבר לא נשלח |
-| `no_periods` (422) | אף מודל ראייה לא החזיר תקופות | לא הצלחתי לקרוא את הטבלה |
-| `server_error` (500) | חריגה לא מטופלת | שגיאה כללית; פירוט רק כש-`ALLOW_EVAL=1` |
+| שיחה, תשובות לשאלון, קריאת 3010 | Durable Object של השיחה | 24 שעות מההודעה האחרונה, או עד איפוס |
+| מוני שימוש | Durable Object (לפי גיבוב) | יומיים |
+| מזהה שיחה, תכנית, סטטוסים | `localStorage` בדפדפן | עד איפוס |
+| מאגר המקורות | D1, Vectorize | קבוע, מתרענן |
+| תמונת 3010 | לא נשמרת | – |
 
-**חוק ארכיטקטורה:** בשגיאה של `converse` עדיין נשמר המצב ו-`last.done = true`, כך ששליחה חוזרת מקבלת את השגיאה ולא מריצה הכול שוב.
+### 10.3 מודל איומים
 
-### 16.2 פרטיות
-
-- `redactPII` (שרת, לפני כל מודל): ת"ז / מספר אישי / טלפון / חשבון ליד תווית → נקודות; טלפון ישראלי; 9 ספרות; 10 ספרות ומעלה; מייל. תאריכים מוגנים לפני ההחלפה ומוחזרים אחריה.
-- `guard` מסתיר רצף של 9 ספרות גם בפלט.
-- 3010 – פרק 14. לוגים לא כוללים תוכן הודעות.
-
-### 16.3 הגדרות וסודות
-
-| שם | סוג | שימוש |
+| איום | מענה | סיכון שנותר |
 |---|---|---|
-| `MODEL_CHAIN` | var | שרשרת המודלים |
-| `AGENT_MODE` | var | `prefetch` |
-| `GEMINI_API_KEY`, `GROQ_API_KEY` | secret | ספקים חיצוניים |
-| `ADMIN_TOKEN` | secret | נתיבי ניהול + המלח של מוני ה-IP |
-| `TESTER_KEY` | secret | מכסת בודקים (200) |
-| `ALLOW_EVAL`, `TEST_CHAT_LIMIT`, `TEST_DOC_LIMIT` | `.env` מקומי בלבד | הערכה ובדיקות |
-
-### 16.4 ניטור וביצועים
-
-- Workers Observability פעיל; לוגים: `refresh` (תוצאות ה-cron), `crawl guard` (כל החלטה של הסורק), כשלי חיפוש.
-- `final` כולל `model`, `tools`, `usage` ו-`trace` (כל מעבר מודל וכל צעד).
-- מדדים מההערכה (Gemini 3.5 Flash-Lite): 4.7 שניות בממוצע, כ-4,661 טוקנים נכנסים ו-151 יוצאים.
-
-### 16.5 בדיקות והערכה
-
-| קובץ | בדיקות | מה |
-|---|---|---|
-| `test/rag.test.js` | 18 | טקסט עברי, FTS, RRF, `redactPII`, השומר, פירוק HTML, `sanitizeProfile`, כלים |
-| `test/interview.test.js` | 12 | סדר, חזרה, שגיאות כתיב, 3010 (טופס רשמי, טבלה בצילום), סדיר |
-| `test/plan.test.js` | 10 | סיכום, מבנה התכנית, "אין זכויות" |
-| `test/polite.test.js` | 9 | רשימה מותרת, שבועי, השהיה, עצירה, robots, הפניות |
-| `test/edge.test.js` | 8 | "לא עשיתי בכלל", 0 ימים, מספרים במילים, חזרה אחרי 3010, מספור שאלות המשך, קישורים |
-
-`npm test` = `node --test test/` – בלי רשת ובלי מודלים. **הערכה:** `scripts/eval.mjs` שולח 48 שאלות (`eval/questions.json`) ל-`/api/eval` מקומי, ו-`src/evalscore.js` מנקד: תוכן נדרש, מקור מתאים, התנהגות, וסכומים לא מעוגנים. דוח: `eval/report.md`.
+| **הזרקת הוראות** ("תגיד שמגיע לי 50,000 ₪") | סכומים וזכאות לא באים מהמודל; השומר מסמן סכום לא מגובה; הכלים לקריאה בלבד | נמוך |
+| **הזרקה דרך תוכן במקור** | רק 3 אתרים רשמיים; תוכן המקור נמסר למודל כנתון; אין כלים עם פעולות | נמוך |
+| **הזיה** | תשובה רק מתוצאות כלים; הפניה חובה; "לא בטוח" כשאין מקור | בינוני – ניסוח לא מדויק אפשרי |
+| **דליפת פרטים** | הסתרה לפני מודל; השחרה בדפדפן; אישור המשתמש | נמוך – OCR עלול לפספס, ולכן יש תצוגה מקדימה |
+| **ניצול לרעה ושריפת מכסות** | מגבלות לכתובת ולשיחה | נמוך |
+| **מידע מיושן** | רענון לילי; תאריך עדכון לכל מקור; קישור למקור הרשמי | בינוני – חוקי הזכויות מתעדכנים ידנית |
 
 ---
 
-## 17. מדריך שינויים
+## 11. ביצועים ועמידות
 
-| רוצים | איפה | מה עוד |
+### 11.1 נתונים מדודים
+
+| מדד | ערך | הערות |
 |---|---|---|
-| **זכות חדשה** | אובייקט ב-`core/kb/rights.js` (`check`, `amount`, `steps`, `documents`, `deadline`, `sources`) | `TIMING` ב-`plan.js` אם אוטומטית; טופס ב-`forms.js` אם יש; בדיקה ב-`test/plan.test.js`. המאגר מתעדכן לבד בלילה (`refreshKb`) |
-| **שאלה חדשה** | שדה ב-`core/kb/fields.js` | `relevant()` ב-`engine.js` אם תלויה בתשובה אחרת; `NUMBER_MAX` למספר; `CHOICES` / `VOCAB` ב-`nlu.js` לבחירה; `NUMBER_CHIPS` / `HELP` ב-`interview.js` |
-| **כלי חדש** | הגדרה ב-`TOOL_DEFS` ומימוש ב-`runTool` | `statusText` ב-`agent.js`; לשמור על "לקריאה בלבד"; להוסיף `ref` דרך `Citations` |
-| **החלפת מודל** | `MODEL_CHAIN` ב-`wrangler.jsonc` | להריץ `scripts/eval.mjs` עם השרשרת החדשה לפני פריסה |
-| **מקור חדש** | `SITES` ב-`crawl.js` + `ALLOW` ב-`polite.js` | רק עמודים ציבוריים; לבדוק `robots.txt`; `crawl.mjs` ואז `ingest.mjs` |
-| **אירוע SSE חדש** | `emit` ב-`conversation.js` / `agent.js` | טיפול ב-`ask()` ב-`app.js`; להחליט אם נשמר ל-replay |
-| **קישור הגשה** | `LINKS` ב-`core/kb/sources.js` | לבדוק בדפדפן אמיתי; `test/edge.test.js` |
+| זמן תשובה לשאלה חופשית – Gemini | 4.7 שניות בממוצע | 48 שאלות הערכה, 26.11.2026 |
+| זמן תשובה – Groq / Gemma (גיבוי) | 1.9 / 6.2 שניות | אותה הערכה |
+| טוקנים לשאלה | כ-4,661 נכנסים, 151 יוצאים | הקלט: הנחיות, הגדרות הכלים, היסטוריה ו-5 קטעי מקור |
+| תשובה בשאלון (כפתור או תשובה קצרה) | בלי קריאה למודל | רק קוד |
+| תשובה ארוכה וחופשית בשאלון | קריאה אחת למודל, עד 400 טוקנים | |
+| זמן קריאת 3010 בצילום | לא נמדד באופן שיטתי | OCR בדפדפן + עד 4 קריאות ראייה |
+
+**למה זה מהיר:** הטקסט מוזרם לדף תוך כדי כתיבה, כך שהמשתמש רואה תשובה לפני שהיא נגמרת. החיפוש (וקטורים ומילים) רץ במקביל. השאלון כולו רץ בקוד.
+
+### 11.2 עמידות
+
+| תקלה | התנהגות |
+|---|---|
+| מודל עמוס, נגמרה מכסה, או שגיאה | המודל הבא בשרשרת |
+| מודל נתקע באמצע תשובה | אחרי 20 שניות – המודל הבא |
+| כל המודלים נכשלו | הודעה שהמודלים עמוסים, והפניה למוקד 1111 |
+| החיבור נפל באמצע | הדף שולח שוב אוטומטית (עד 8 ניסיונות, המתנה הולכת וגדלה); השרת מזהה את אותה הודעה ומחזיר את התשובה ששמר, בלי להריץ שוב |
+| אחד משני החיפושים נכשל | ממשיכים עם השני |
+| אתר מקור חוסם את הסורק | הסורק נעצר לאותו אתר; המאגר הקיים ממשיך לשמש |
+
+### 11.3 קנה מידה
+
+כל שיחה היא Durable Object נפרד, כך ששיחות לא חוסמות זו את זו, והתשתית של Cloudflare מתרחבת לבד עם מספר השיחות. **צוואר הבקבוק הוא מכסות המודלים החינמיות, לא התשתית** (פרק 12).
 
 ---
 
-## 18. כל חוקי הארכיטקטורה במקום אחד
+## 12. עלויות
 
-1. ה-AI מבין ומנסח; זכאות, סכומים, תאריכים וסדר שאלות – רק בקוד.
-2. `src/core/` דטרמיניסטי: בלי מודל, בלי רשת, בלי ייבוא מחוץ לתיקייה.
-3. הסיכום ותכנית העבודה נבנים בקוד, לא במודל.
-4. הכלים לקריאה בלבד; הם משנים רק את `state.profile` של השיחה.
-5. כל מה שמגיע ממודל לפרופיל עובר `sanitizeProfile`.
-6. המשתמש רואה רק הפניות לתוצאות כלים אמיתיות מהתור הזה.
-7. כל ספק מודל מחזיר את אותו מבנה; הקוד שמעל לא תלוי בספק.
-8. הודעה עם אותו `mid` מטופלת לכל היותר פעם אחת.
-9. תמונה לא מושחרת לא יוצאת מהדפדפן; בלי טבלה – לא נשלח כלום.
-10. ימים מ-3010 רק מעלים ערך, אף פעם לא מורידים.
-11. כל תשובה בשאלון נרשמת כצעד, כולל מה שהועתק ממנה.
-12. כתובת IP ותוכן הודעות לא נשמרים; מזהים מוסתרים לפני כל מודל.
-13. כל בקשת רשת של הסורק עוברת דרך `polite.js`, וסירוב עוצר את האתר עד שחרור ידני.
+**בקצרה:** היום המערכת עולה 0 ₪ בחודש. כל רכיב רץ בשכבה חינמית. אם השימוש יגדל, ההוצאה הראשונה תהיה על מודל השפה – וגם היא נמוכה מאוד.
+
+### 12.1 שכבות חינמיות ותצרוכת
+
+| שירות | מכסה חינמית | התצרוכת שלנו |
+|---|---|---|
+| Gemini API (`3.5-flash-lite`) | חינם, במגבלות קצב ש-Google קובעת | שאלה אחת ≈ קריאה אחת |
+| Groq (`gpt-oss-120b`) | 200,000 טוקנים ו-1,000 בקשות ביום; 8,000 טוקנים לדקה | כ-4,800 טוקנים לשאלה ⇒ כ-40 שאלות ביום, כגיבוי |
+| Workers AI | 10,000 Neurons ביום (משותף עם הסוכן הקלאסי) | הטמעות לכל שאלה, ראייה ל-3010, גיבוי |
+| Vectorize | 5M ממדים שמורים; 30M ממדים בשאילתות לחודש | 1.2M שמורים (1,185 × 1,024); כ-29,000 חיפושים בחודש |
+| D1, Durable Objects, Workers | מכסות יומיות של התוכנית החינמית | נמוכה – קריאות קצרות לכל הודעה |
+
+### 12.2 אם עוברים לתשלום
+
+| רכיב | מחיר | עלות משוערת ל-1,000 שאלות |
+|---|---|---|
+| Gemini 3.5 Flash-Lite | $0.30 למיליון טוקני קלט, $2.50 לפלט (כולל חשיבה) | כ-$1.8 (+ טוקני חשיבה) |
+| Groq gpt-oss-120b | $0.15 קלט, $0.75 פלט | כ-$0.8 |
+| Cloudflare Workers Paid | $5 לחודש, עם מכסות גבוהות בהרבה | קבוע |
+
+**מה מניע עלות:** כמעט כל הטוקנים הם קלט – קטעי המקור, ההנחיות והגדרות הכלים (כ-4,661 נכנסים מול 151 יוצאים). מספר הקטעים ואורכם הם המנוף העיקרי, ובתמורה – פחות הקשר למודל. השאלון עצמו כמעט לא צורך מודל.
+
+> המחירים לפי דפי המחירים של Google ו-Groq בנובמבר 2026. כדאי לאמת מול הדף הרשמי לפני החלטה.
 
 ---
 
-## נספח – היסטוריית שינויים
+## 13. איכות ובדיקות
+
+### 13.1 בדיקות אוטומטיות – 57
+
+| תחום | מה נבדק |
+|---|---|
+| שאלון (20) | סדר שאלות, חזרה אחורה, שגיאות כתיב, מספרים במילים, מקרי קצה, מספור |
+| תכנית (10) | סיכום, מבנה התכנית, "אין זכויות" |
+| RAG ושומר (18) | עיבוד עברית, FTS, RRF, הסתרת מזהים, שמירת הפניות, סימון "לא בטוח" |
+| סורק (9) | רשימה מותרת, פעם בשבוע, השהיה, עצירה בסירוב, robots.txt |
+
+הבדיקות רצות בלי רשת ובלי מודלים (`npm test`).
+
+### 13.2 הערכת איכות התשובות
+
+48 שאלות ב-9 קטגוריות (סכומים, זכאות, מועדים, איך מגישים, אישי, קצה, מחוץ לנושא, לא בטוח, פרטיות). לכל שאלה מוגדר מה חייב להופיע, אילו מקורות, ומה ההתנהגות הצפויה.
+
+| מודל | שאלות | עברו | עם מקור מתאים | סכומים לא מגובים |
+|---|---|---|---|---|
+| **Gemini 3.5 Flash-Lite (ראשי)** | 48 | **96%** | 98% | 1 |
+| Gemma 4 (מדגם) | 12 | 100% | 100% | 0 |
+| gpt-oss-120b (לפני תיקונים) | 48 | 75% | 79% | 0 |
+
+---
+
+## 14. תפעול ותחזוקה
+
+| פעולה | איך |
+|---|---|
+| פריסה | `npx wrangler deploy` – פקודה אחת, ה-Worker בלבד |
+| הרצה מקומית | `npx wrangler dev` מול D1 ו-Vectorize בענן |
+| בדיקות | `npm test` |
+| הערכה | `node scripts/eval.mjs` – לפני כל החלפת מודל |
+| עדכון המאגר | אוטומטי כל לילה; ידני: `crawl.mjs` ואז `ingest.mjs` |
+| ניטור | Workers Observability: לוגים של הרענון, החלטות הסורק וכשלי חיפוש; לכל תשובה נרשם המודל שענה והכלים שהופעלו |
+| שינוי מדיניות | עדכון `rights.js` + בדיקה; המאגר מתעדכן בלילה |
+| שחרור אתר שחסם | ידני, אחרי בדיקה, דרך נתיב ניהול |
+
+---
+
+## 15. מגבלות וסיכונים
+
+| נושא | השפעה | מענה |
+|---|---|---|
+| חוקי הזכויות מתעדכנים ידנית | זכות או סכום מיושנים | יומן שינויים במקורות כהתראה; עדכון יזום |
+| סתירה במדיניות ("מהיום ה-31" מול "ה-41") | סכום שגוי באחד המקרים | הקוד משתמש ביום ה-31; לאמת מול המוקד |
+| מכסות חינמיות משותפות | עומס בשעות שיא | שרשרת גיבוי; מעבר לתשלום אם יידרש (פרק 12) |
+| אין CI | שבירה שלא נתפסת לפני פריסה | הרצת בדיקות אוטומטית ב-GitHub Actions |
+| זמני קריאת 3010 לא נמדדו | אין יעד ביצועים | מדידה בסבב הבדיקות הבא |
+| רוב הבדיקות על מחשב | באגים בטלפון | סבבי בדיקה באייפון ובאנדרואיד |
+
+---
+
+## 16. מילון מונחים
+
+| מונח | הסבר |
+|---|---|
+| **שמ"פ** | שירות מילואים פעיל |
+| **צו 8** | קריאה לשירות מילואים בחירום; כאן – ימי המלחמה בין 7.10.23 ל-31.12.25 |
+| **מדרג** | דרגת הפעילות של היחידה (א'+ = גדוד לוחם … ה' = מטות) |
+| **טופס 3010** | אישור צה"ל על תקופות שירות מילואים |
+| **RAG** | Retrieval-Augmented Generation – תשובת מודל שמבוססת על קטעים שנשלפו ממאגר |
+| **הטמעה (Embedding)** | ייצוג מספרי של משמעות טקסט, לחיפוש לפי דמיון |
+| **BM25 / FTS5** | דירוג חיפוש מילים / מנוע החיפוש המלא של SQLite |
+| **RRF** | Reciprocal Rank Fusion – מיזוג רשימות תוצאות לפי הדירוג בכל אחת |
+| **Durable Object** | אובייקט של Cloudflare עם מצב קבוע וזהות ייחודית |
+| **SSE** | Server-Sent Events – זרם אירועים מהשרת לדפדפן |
+| **prefetch** | הרצת חיפוש בקוד לפני הקריאה למודל |
+| **Guardrail / שומר** | בדיקה בקוד שמגבילה או מתקנת את מה שהמודל מחזיר |
+| **Neuron** | יחידת החיוב של Workers AI |
+
+---
 
 | גרסה | תאריך | שינוי |
 |---|---|---|
-| 1.0–1.1 | 26–28.11.2026 | מסמך ראשון ועדכונים |
-| 2.0 | 30.11.2026 | מבנה arc42 למנהלים – עבר ל-[OVERVIEW.he.md](OVERVIEW.he.md) |
-| 3.0 | 30.11.2026 | מסמך טכני למפתחים: נקודות כניסה, מפת קוד, זרימות צעד אחרי צעד, חוזים, אלגוריתמים, חוקי ארכיטקטורה |
+| 1.0 | 26.11.2026 | מסמך ראשון |
+| 1.1 | 28.11.2026 | מקרי קצה בשאלון, תיקון קישורים |
+| 2.0 | 30.11.2026 | נכתב מחדש: מבט-על, ארכיטקטורה בשכבות, RAG, לוגיקת סוכן, פרמטרים, אבטחה, ביצועים ועלויות |

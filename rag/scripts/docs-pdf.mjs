@@ -127,7 +127,7 @@ const meta = (md) => ({
   date: (md.match(/\*\*(?:תאריך|Date)\*\* \| ([^|\n]+)/) || [])[1]?.trim() || '',
 });
 const FOOTER_TITLE = {
-  ARCHITECTURE: { he: 'דיסקית – ארכיטקטורה טכנית', en: 'Diskit – technical architecture' },
+  ARCHITECTURE: { he: 'דיסקית – מסמך ארכיטקטורה', en: 'Diskit – architecture document' },
   OVERVIEW: { he: 'דיסקית – סקירת ארכיטקטורה', en: 'Diskit – architecture overview' },
 };
 const footer = (name, lang, { version, date }) => `<div style="font: 8px Arial, sans-serif; color: #9a8573; width: 100%; padding: 0 15mm; display: flex; justify-content: space-between; direction: ${lang === 'he' ? 'rtl' : 'ltr'};">
@@ -136,7 +136,7 @@ const footer = (name, lang, { version, date }) => `<div style="font: 8px Arial, 
 
 const { send, close } = await chrome();
 try {
-  for (const [name, lang] of ['ARCHITECTURE', 'OVERVIEW'].flatMap((n) => [[n, 'he'], [n, 'en']])) {
+  for (const [name, lang] of ['ARCHITECTURE'].flatMap((n) => [[n, 'he'], [n, 'en']])) {
     const html = path.join(os.tmpdir(), `${name}.${lang}.html`);
     const md = fs.readFileSync(path.join(DOCS, `${name}.${lang}.md`), 'utf8');
     fs.writeFileSync(html, page(md, lang));
