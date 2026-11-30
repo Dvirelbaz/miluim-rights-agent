@@ -1,7 +1,8 @@
-// Builds shareable PDFs of the architecture documents (docs/ARCHITECTURE.{he,en}.md):
+// Builds shareable PDFs of the documents in docs/: the technical architecture (ARCHITECTURE.{he,en}.md)
+// and the overview for managers (OVERVIEW.{he,en}.md).
 // Markdown → HTML (marked) with the Mermaid diagrams drawn, printed by a headless Chrome that runs
 // with a fresh, throw-away profile (the user's own Chrome and its data are never touched).
-// Usage (from rag/): node scripts/docs-pdf.mjs   → docs/ARCHITECTURE.he.pdf, docs/ARCHITECTURE.en.pdf
+// Usage (from rag/): node scripts/docs-pdf.mjs   → docs/{ARCHITECTURE,OVERVIEW}.{he,en}.pdf
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,13 +25,13 @@ function page(md, lang) {
   const body = md
     .replace(/flowchart LR/g, 'flowchart TB')
     // the link to the other language's Markdown file names its PDF here
-    .replace(/\[ARCHITECTURE\.(he|en)\.md\]\(ARCHITECTURE\.(?:he|en)\.md\)/g, (_, l) => `ARCHITECTURE.${l}.pdf`)
+    .replace(/\[(ARCHITECTURE|OVERVIEW)\.(he|en)\.md\]\((?:ARCHITECTURE|OVERVIEW)\.(?:he|en)\.md\)/g, (_, n, l) => `${n}.${l}.pdf`)
     .replace(/```mermaid\n([\s\S]*?)```/g, (_, code) => `\n<pre class="mermaid">${esc(code)}</pre>\n`);
   return `<!doctype html>
 <html lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8">
-<title>${rtl ? 'דיסקית – מסמך ארכיטקטורה' : 'Diskit – architecture'}</title>
+<title>${esc((md.match(/^# (.+)$/m) || [])[1] || 'Diskit')}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -69,6 +70,8 @@ function page(md, lang) {
   .toc { break-after: page; }
   .toc ol, .toc ul { font-size: 11.5pt; line-height: 1.9; padding-${rtl ? 'right' : 'left'}: 28pt; }
   .chapter-1 { break-before: page; }
+  /* "Architecture invariant" notes stand out as a small boxed callout. */
+  p.invariant { background: #fdf3e7; border: 1pt solid #ecc9a3; border-${rtl ? 'right' : 'left'}: 3pt solid #c0682e; border-radius: 4pt; padding: 5pt 9pt; margin: 6pt 0 10pt; break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -87,6 +90,9 @@ function page(md, lang) {
     const band = document.createElement('div'); band.className = 'band'; cover.prepend(band);
     doc.replaceChildren(cover, wrap(parts[1], 'toc'), ...parts.slice(2).flat());
     doc.querySelector('.toc ~ h2')?.classList.add('chapter-1');
+  }
+  for (const s of doc.querySelectorAll('p > strong:first-child')) {
+    if (/^(חוק ארכיטקטורה|Architecture invariant)/.test(s.textContent)) s.parentElement.classList.add('invariant');
   }
   mermaid.initialize({ startOnLoad: false, theme: 'base', fontFamily: 'Arial, sans-serif', themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '14px', primaryColor: '#f8ecdf', primaryBorderColor: '#c0682e', primaryTextColor: '#2a1d15', lineColor: '#8a5a3a', secondaryColor: '#fdf7f0', tertiaryColor: '#fffaf5', clusterBkg: '#fdf8f3', clusterBorder: '#d9b99a', edgeLabelBackground: '#ffffff', actorBkg: '#f8ecdf', actorBorder: '#c0682e', noteBkgColor: '#fbf3ea' }, flowchart: { htmlLabels: false, wrappingWidth: 260, padding: 12 } });
   window.__ready = (async () => { await document.fonts.ready; await mermaid.run({ querySelector: 'pre.mermaid' }); return true; })();
@@ -120,15 +126,19 @@ const meta = (md) => ({
   version: (md.match(/\*\*(?:גרסת מסמך|Document version)\*\* \| ([^|\n]+)/) || [])[1]?.trim() || '',
   date: (md.match(/\*\*(?:תאריך|Date)\*\* \| ([^|\n]+)/) || [])[1]?.trim() || '',
 });
-const footer = (lang, { version, date }) => `<div style="font: 8px Arial, sans-serif; color: #9a8573; width: 100%; padding: 0 15mm; display: flex; justify-content: space-between; direction: ${lang === 'he' ? 'rtl' : 'ltr'};">
-  <span>${lang === 'he' ? `דיסקית – מסמך ארכיטקטורה · גרסה ${version} · ${date}` : `Diskit – architecture document · version ${version} · ${date}`}</span>
+const FOOTER_TITLE = {
+  ARCHITECTURE: { he: 'דיסקית – ארכיטקטורה טכנית', en: 'Diskit – technical architecture' },
+  OVERVIEW: { he: 'דיסקית – סקירת ארכיטקטורה', en: 'Diskit – architecture overview' },
+};
+const footer = (name, lang, { version, date }) => `<div style="font: 8px Arial, sans-serif; color: #9a8573; width: 100%; padding: 0 15mm; display: flex; justify-content: space-between; direction: ${lang === 'he' ? 'rtl' : 'ltr'};">
+  <span>${FOOTER_TITLE[name][lang]} · ${lang === 'he' ? 'גרסה' : 'version'} ${version} · ${date}</span>
   <span style="direction: ltr;"><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
 
 const { send, close } = await chrome();
 try {
-  for (const lang of ['he', 'en']) {
-    const html = path.join(os.tmpdir(), `ARCHITECTURE.${lang}.html`);
-    const md = fs.readFileSync(path.join(DOCS, `ARCHITECTURE.${lang}.md`), 'utf8');
+  for (const [name, lang] of ['ARCHITECTURE', 'OVERVIEW'].flatMap((n) => [[n, 'he'], [n, 'en']])) {
+    const html = path.join(os.tmpdir(), `${name}.${lang}.html`);
+    const md = fs.readFileSync(path.join(DOCS, `${name}.${lang}.md`), 'utf8');
     fs.writeFileSync(html, page(md, lang));
     await send('Page.navigate', { url: `file:///${html.replace(/\\/g, '/')}` });
     let ok = false;
@@ -136,15 +146,15 @@ try {
       await sleep(500);
       try { ok = (await send('Runtime.evaluate', { expression: 'window.__ready', awaitPromise: true, returnByValue: true })).result.value === true; } catch { /* loading */ }
     }
-    if (!ok) throw new Error(`${lang}: page did not finish rendering`);
+    if (!ok) throw new Error(`${name}.${lang}: page did not finish rendering`);
     const svgs = (await send('Runtime.evaluate', { expression: 'document.querySelectorAll("pre.mermaid svg").length', returnByValue: true })).result.value;
     const pdf = await send('Page.printToPDF', {
       printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true,
-      headerTemplate: '<div></div>', footerTemplate: footer(lang, meta(md)),
+      headerTemplate: '<div></div>', footerTemplate: footer(name, lang, meta(md)),
     });
-    const out = path.join(DOCS, `ARCHITECTURE.${lang}.pdf`);
+    const out = path.join(DOCS, `${name}.${lang}.pdf`);
     fs.writeFileSync(out, Buffer.from(pdf.data, 'base64'));
-    console.log(`${lang}: ${out} (${svgs} diagrams, ${Math.round(fs.statSync(out).size / 1024)} KB)`);
+    console.log(`${name}.${lang}: ${out} (${svgs} diagrams, ${Math.round(fs.statSync(out).size / 1024)} KB)`);
   }
 } finally {
   close();
