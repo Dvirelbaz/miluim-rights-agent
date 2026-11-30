@@ -1,5 +1,4 @@
-// Builds shareable PDFs of the documents in docs/: the technical architecture (ARCHITECTURE.{he,en}.md)
-// and the overview for managers (OVERVIEW.{he,en}.md).
+// Builds shareable PDFs of the architecture document in docs/ (ARCHITECTURE.{he,en}.md).
 // Markdown → HTML (marked) with the Mermaid diagrams drawn, printed by a headless Chrome that runs
 // with a fresh, throw-away profile (the user's own Chrome and its data are never touched).
 // Usage (from rag/): node scripts/docs-pdf.mjs   → docs/{ARCHITECTURE,OVERVIEW}.{he,en}.pdf
@@ -51,7 +50,7 @@ function page(md, lang) {
   pre { direction: ltr; text-align: left; background: #fbf7f2; border: 1pt solid #ead8c3; border-radius: 6pt; padding: 8pt 10pt; font-size: 8pt; line-height: 1.45; overflow: hidden; white-space: pre-wrap; break-inside: avoid; }
   pre code { background: none; padding: 0; font-size: inherit; }
   pre.mermaid { background: #fff; border: 1pt solid #ead8c3; text-align: center; padding: 6pt; }
-  pre.mermaid svg { max-width: 100%; height: auto; max-height: 215mm; }
+  pre.mermaid svg { max-width: 100%; height: auto; max-height: 235mm; }
   table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.3pt; break-inside: auto; }
   tr { break-inside: avoid; }
   th, td { border: 1pt solid #e8d9c8; padding: 4pt 6pt; vertical-align: top; text-align: start; }
@@ -94,7 +93,9 @@ function page(md, lang) {
   for (const s of doc.querySelectorAll('p > strong:first-child')) {
     if (/^(חוק ארכיטקטורה|Architecture invariant)/.test(s.textContent)) s.parentElement.classList.add('invariant');
   }
-  mermaid.initialize({ startOnLoad: false, theme: 'base', fontFamily: 'Arial, sans-serif', themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '14px', primaryColor: '#f8ecdf', primaryBorderColor: '#c0682e', primaryTextColor: '#2a1d15', lineColor: '#8a5a3a', secondaryColor: '#fdf7f0', tertiaryColor: '#fffaf5', clusterBkg: '#fdf8f3', clusterBorder: '#d9b99a', edgeLabelBackground: '#ffffff', actorBkg: '#f8ecdf', actorBorder: '#c0682e', noteBkgColor: '#fbf3ea' }, flowchart: { htmlLabels: false, wrappingWidth: 260, padding: 12 } });
+  mermaid.initialize({ startOnLoad: false, theme: 'base', fontFamily: 'Arial, sans-serif', themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '14px', primaryColor: '#f8ecdf', primaryBorderColor: '#c0682e', primaryTextColor: '#2a1d15', lineColor: '#8a5a3a', secondaryColor: '#fdf7f0', tertiaryColor: '#fffaf5', clusterBkg: '#fdf8f3', clusterBorder: '#d9b99a', edgeLabelBackground: '#ffffff', actorBkg: '#f8ecdf', actorBorder: '#c0682e', noteBkgColor: '#fbf3ea' }, flowchart: { htmlLabels: false, wrappingWidth: 260, padding: 12 },
+    // Sequence diagrams: wrapped messages and tight columns, so a full pipeline still reads at A4 width.
+    sequence: { wrap: true, mirrorActors: false, actorMargin: 30, width: 104, height: 44, boxMargin: 6, messageMargin: 24, messageFontSize: 16, actorFontSize: 15, noteFontSize: 15 } });
   window.__ready = (async () => { await document.fonts.ready; await mermaid.run({ querySelector: 'pre.mermaid' }); return true; })();
 </script>
 </body>

@@ -3,218 +3,248 @@
 
 | | |
 |---|---|
-| **גרסה** | 2.0 |
+| **גרסת מסמך** | 3.0 |
 | **תאריך** | 30.11.2026 |
-| **מצב** | משקף את הגרסה שבאוויר (Worker `miluim-rag`, גרסה `97f94680`) |
+| **גרסת קוד** | הקוד: `07f53ac` (ענף main) · השרת: `97f94680` (גרסת ה-Worker) |
+| **מצב** | משקף את מה שרץ באוויר בתאריך הזה |
 | **כתובת** | https://zchuyot-miluim.pages.dev |
 | **קוד** | התיקייה `rag/` בריפו `miluim-rights-agent` |
 | **English version** | [ARCHITECTURE.en.md](ARCHITECTURE.en.md) |
 
-> המסמך מסביר איך דיסקית בנויה ואיך היא עובדת. כל פרק פותח בהסבר קצר בשפה פשוטה, וממשיך לפרטים הטכניים: רכיבים, פרמטרים, אלגוריתמים ונתונים מדודים.
+> המסמך מסביר מה יש במערכת, איך היא עובדת, איפה היא רצה, ולמה היא בנויה כך. כל פרק פותח ב"בקצרה" בשפה פשוטה, ואחריו באים הפרטים הטכניים. הגרפים כתובים ב-Mermaid בתוך הקובץ, ומתעדכנים יחד עם הקוד. מסמכי ארכיטקטורה מתיישנים מהר, ולכן גרסת הקוד מופיעה למעלה.
 
 ---
 
 ## תוכן עניינים
 
 1. תקציר
-2. מבט-על
-3. תרשים ארכיטקטורה
-4. רכיבי המערכת
-5. מסלול של הודעה
-6. ארכיטקטורת ה-RAG
-7. לוגיקת הסוכן
-8. קריאת טופס 3010
-9. פרמטרים
-10. אבטחת מידע ופרטיות
-11. ביצועים ועמידות
-12. עלויות
-13. איכות ובדיקות
-14. תפעול ותחזוקה
-15. מגבלות וסיכונים
-16. מילון מונחים
+2. הקשר ודרישות
+3. תמונת על – גרף הקשר (Context)
+4. רכיבים – גרף רכיבים (Containers)
+5. תהליכים מרכזיים
+6. פריסה – איפה זה רץ
+7. מודל נתונים
+8. אבטחה והרשאות
+9. תפעול
+10. החלטות ופשרות (ADR)
+11. סיכונים ושאלות פתוחות
+
+נספחים: א. פרמטרים · ב. ביצועים ועלויות · ג. איכות ובדיקות · ד. מילון מונחים
 
 ---
 
 ## 1. תקציר
 
-**דיסקית** היא אתר צ'אט בעברית שעוזר למשרתי ומשרתות מילואים לדעת מה מגיע להם ומה לעשות. היא:
+**מה המערכת עושה:** דיסקית היא אתר צ'אט בעברית שמסביר למשרתי ומשרתות מילואים מה מגיע להם ומה לעשות. היא עונה על שאלות רק מתוך מקורות רשמיים, ולכל טענה יש הפניה. היא מריצה בדיקת זכאות קצרה, שאלה אחת בכל פעם, ובסופה בונה תכנית עבודה אישית. היא גם יודעת לקרוא טופס 3010, והפרטים האישיים בו מושחרים במכשיר עוד לפני שמשהו נשלח.
 
-- **עונה על שאלות** על זכויות – רק מתוך מקורות רשמיים, עם הפניה וקישור לכל טענה.
-- **מריצה בדיקת זכאות** – שאלון קצר, שאלה אחת בכל פעם, ובסופו **תכנית עבודה אישית**: מה להגיש, עד מתי, אילו מסמכים, ומה מגיע אוטומטית.
-- **קוראת טופס 3010** (אישור תקופות שירות) – והפרטים האישיים מושחרים במכשיר של המשתמש לפני שמשהו נשלח.
+**למי:** משרתי ומשרתות מילואים ובני ובנות זוגם. אין הרשמה. האתר עובד בטלפון ובמחשב.
 
-**העיקרון שעליו הכול בנוי: ה-AI מבין ומנסח, הקוד מחליט.** מודל השפה מבין עברית חופשית ומנסח תשובות מתוך המקורות. כל החלטה על זכאות, כל סכום וכל תאריך מחושבים במנוע כללים בקוד – אותה תשובה בכל פעם, ונבדקת בבדיקות אוטומטיות.
+**ההחלטות המרכזיות:**
 
-| | |
-|---|---|
-| **תשתית** | Cloudflare (Workers, Durable Objects, D1, Vectorize, Workers AI) – בלי שרתים לתחזק |
-| **מודלים** | 4 מודלי שפה חינמיים בשרשרת גיבוי (Gemini ראשי), 3 מודלי ראייה, מודל הטמעות |
-| **מאגר ידע** | 1,185 קטעים: 132 עמודים מ-3 אתרים רשמיים + 37 קטעים ממאגר הזכויות של הפרויקט |
-| **זכויות במנוע** | 36 זכויות, 22 שאלות אפשריות, שאלון מקוצר של 10 |
-| **איכות** | 96% תשובות תקינות ב-48 שאלות הערכה; 57 בדיקות אוטומטיות |
-| **זמן תשובה** | 4.7 שניות בממוצע לשאלה חופשית; תשובה בשאלון – בלי מודל |
-| **עלות** | 0 ₪ בחודש – שכבות חינמיות בלבד |
-| **פרטיות** | בלי הרשמה ובלי פרטים מזהים; שיחה נמחקת 24 שעות אחרי ההודעה האחרונה |
-
----
-
-## 2. מבט-על
-
-### 2.1 מה המערכת עושה
-
-| יכולת | מה המשתמש רואה | מה קורה מאחורי הקלעים |
+| החלטה | למה | פרק |
 |---|---|---|
-| **שאלה חופשית** | תשובה קצרה בעברית עם מקורות ממוספרים | חיפוש במאגר המקורות, מודל שפה מנסח מהתוצאות, בדיקה בקוד שכל טענה מגובה |
-| **בדיקת זכאות** | שאלה אחת בכל פעם עם כפתורים, ובסוף סיכום ותכנית עבודה | מכונת מצבים בקוד בוחרת את השאלה הבאה; מנוע כללים מחשב זכאות וסכומים |
-| **טופס 3010** | העלאה, תמונה מושחרת לאישור, טבלת ימים לעריכה | קריאה והשחרה בדפדפן; רק הטבלה נשלחת; הספירה בקוד |
+| **ה-AI מבין ומנסח, הקוד מחליט.** זכאות, סכומים ומועדים מחושבים במנוע כללים בקוד | אותה תשובה בכל פעם, נבדקת בבדיקות, ולא מושפעת מהזרקת הוראות | ADR-1 |
+| **סוכן עם כלים ו-prefetch.** החיפוש רץ בקוד לפני המודל | גם מודל חינמי וחלש לא יכול לדלג על המקורות | ADR-2 |
+| **חיפוש היברידי:** וקטורים ו-BM25, ממוזגים ב-RRF | מונחים עבריים מדויקים ("צו 8", "שמ"פ") וגם ניסוחים שונים | ADR-3 |
+| **Cloudflare serverless**, עם Durable Object לכל שיחה | בלי שרתים, בלי עלות, וזיכרון שיחה עקבי שנמחק לבד | ADR-4, ADR-5 |
+| **שרשרת של 4 מודלים חינמיים** | עלות אפס, ומודל שנופל מוחלף אוטומטית | ADR-6 |
+| **השחרת 3010 בדפדפן** | פרטים מזהים לא יוצאים מהמכשיר | ADR-7 |
 
-### 2.2 עקרונות הארכיטקטורה
-
-1. **הפרדה בין הבנה להחלטה.** המודל לא מחשב ולא מחליט. הוא מבין טקסט ומנסח. זכאות, סכומים, תאריכים וסדר השאלות – בקוד בלבד.
-2. **כל טענה עם מקור.** תשובה נבנית רק מתוצאות של כלים בתור הנוכחי; הפניה שלא מצביעה על תוצאה אמיתית נמחקת.
-3. **פרטיות כברירת מחדל.** אין הרשמה ואין פרטים מזהים. מזהים מוסתרים לפני כל מודל; תמונת 3010 מושחרת עוד בדפדפן.
-4. **זמינות בעלות אפס.** שרשרת של מודלים חינמיים: כשמודל עמוס או נתקע, הבא בתור עונה.
-5. **פשטות תפעולית.** Serverless מלא – בלי שרתים, בלי מסד לנהל, ופריסה בפקודה אחת.
+**במספרים:** 36 זכויות במנוע · 1,185 קטעי מקור · 96% תשובות תקינות ב-48 שאלות הערכה · 57 בדיקות אוטומטיות · 4.7 שניות בממוצע לתשובה · 0 ₪ בחודש.
 
 ---
 
-## 3. תרשים ארכיטקטורה
+## 2. הקשר ודרישות
+
+**בקצרה:** המידע על זכויות המילואים מפוזר בין כמה אתרים, משתנה לעתים קרובות, ותלוי בפרטים אישיים: כמה ימים, איזו יחידה, תעסוקה, משפחה. דיסקית מרכזת אותו לתשובה אחת ולתכנית אחת, בלי לאסוף מידע מזהה ובלי לעלות כסף.
+
+### 2.1 מטרות
+
+1. **לענות נכון:** כל תשובה מבוססת על מקור רשמי, עם קישור.
+2. **להפוך מידע לפעולה:** בסוף הבדיקה מקבלים מה להגיש, עד מתי, אילו מסמכים, ומה מגיע אוטומטית.
+3. **מעט שאלות:** שאלון מקוצר של 10 שאלות, ושאלות שלא יכולות לשנות תוצאה לא נשאלות. טופס 3010 חוסך שאלות על ימים.
+4. **פרטיות ועלות אפס** כתנאי, לא כתוספת.
+
+### 2.2 מחוץ לתחום
+
+- **הגשה בשם המשתמש.** כל הכלים לקריאה בלבד, ודיסקית לא שולחת, לא מגישה ולא ממלאת שום דבר מחוץ לשיחה.
+- **ייעוץ משפטי אישי** והחלטה מחייבת. המקור הקובע הוא הגוף הרשמי, ומוקד 1111.
+- **זכויות בשירות סדיר או קבע.** המערכת מסבירה שהזכויות כאן הן למילואים, ומפנה לקצין/ת ת"ש.
+- **חשבונות משתמש** וסנכרון בין מכשירים. התכנית נשמרת רק בדפדפן.
+- **עדכון אוטומטי של כללי הזכאות.** המקורות מתרעננים כל לילה, אבל חוקי המנוע מתעדכנים ידנית.
+- **שפות אחרות.** הממשק בעברית בלבד.
+
+### 2.3 דרישות לא-פונקציונליות
+
+| דרישה | מה נדרש | איך מושגת | מצב היום |
+|---|---|---|---|
+| **זמן תגובה** | תשובה לשאלה חופשית תוך שניות, ושאלון בלי המתנה | הזרמת טקסט (SSE), חיפוש מקבילי, שאלון שרץ בקוד בלי מודל | 4.7 שניות בממוצע (Gemini, 48 שאלות, 26.11.2026). בשאלון אין קריאה למודל. לא הוגדר SLO רשמי |
+| **עומס** | עשרות עד מאות משתמשים ביום, בלי תכנון קיבולת | Durable Object נפרד לכל שיחה, ו-Workers שמתרחבים לבד | צוואר הבקבוק הוא מכסות המודלים החינמיות, לא התשתית. לא נעשתה בדיקת עומס |
+| **זמינות** | האתר עונה גם כשספק מודלים נופל | שרשרת של 4 מודלים, ויתור על מודל תקוע אחרי 20 שניות, ושליחה חוזרת מהדף (עד 8 ניסיונות) | אין SLA. השכבות החינמיות לא מתחייבות לזמינות |
+| **אבטחה ופרטיות** | בלי מידע מזהה, ובלי אפשרות לתמרן סכומים | בלי הרשמה, הסתרת מזהים לפני כל מודל, השחרה בדפדפן, מחיקה אחרי 24 שעות, וזכאות בקוד | פרק 8 |
+| **עלות** | 0 ₪ בחודש | שכבות חינמיות בלבד | 0 ₪ (נספח ב) |
+| **נכונות** | סכומים ומועדים מדויקים | מנוע כללים בקוד, ושומר שבודק את התשובה | 96% בהערכה, 57 בדיקות (נספח ג) |
+| **שימושיות** | עובד בטלפון, בעברית, מימין לשמאל | עמוד אחד בלי framework, וכפתורי תשובה | נבדק בסבבים באייפון ובמחשב |
+
+---
+
+## 3. תמונת על – גרף הקשר (Context)
+
+**בקצרה:** דיסקית היא קופסה אחת. משתמש שואל ומקבל תשובות, היא נעזרת בספקי מודלים, ולומדת מאתרים רשמיים. על כל חץ כתוב מה עובר בו ובאיזה פרוטוקול.
 
 ```mermaid
 flowchart TB
-  U([User – phone or computer]) --> Client
-  subgraph Client["1 · Client – browser"]
-    direction LR
-    UI[Chat page<br/>questions · buttons · work plan] ~~~ DOC[3010 reader<br/>OCR + redaction on the device]
-  end
-  Client -->|HTTPS · SSE stream| Edge
-  subgraph Edge["2 · API – Cloudflare"]
-    direction LR
-    PG[Pages<br/>public address] --> W[Worker<br/>routes · input checks] --> LIM[(IpLimiter<br/>daily limits)]
-  end
-  Edge --> Conv
-  subgraph Conv["3 · Conversation – one Durable Object per chat"]
-    direction LR
-    CS[ChatSession<br/>state · routing] --> Q[Questionnaire<br/>state machine]
-    CS --> AG[Agent<br/>tools · guard]
-    Q --> ENG[Eligibility engine<br/>36 rights in code]
-    AG --> ENG
-  end
-  Conv --> AI
-  Conv --> Data
-  subgraph AI["4 · AI models"]
-    direction LR
-    LLM[LLM chain<br/>Gemini → Groq → Workers AI] ~~~ VIS[Vision models<br/>3010 table] ~~~ EMB[Embeddings<br/>bge-m3]
-  end
-  subgraph Data["5 · Knowledge"]
-    direction LR
-    D1[(D1<br/>text + FTS5 index)] ~~~ VZ[(Vectorize<br/>vectors)]
-  end
-  SRC[Official sites<br/>kolzchut · btl · miluim] --> CRON[Nightly polite crawler] --> Data
+  R(["Reservist<br/>browser on phone or computer"])
+  DEV(["Developer<br/>deploy · tests · eval"])
+  S["Diskit<br/>rights agent for reservists"]
+  CDN["Public CDNs<br/>cdnjs · jsdelivr"]
+  G["Google Gemini API<br/>main LLM"]
+  GQ["Groq<br/>backup LLM"]
+  WAI["Cloudflare Workers AI<br/>embeddings · backup LLMs · vision"]
+  SITES["Official sites<br/>kolzchut · btl.gov.il · miluim.idf.il"]
+  R -->|"questions, button answers, redacted 3010<br/>HTTPS POST · reply as SSE stream"| S
+  R -->|"PDF and OCR libraries<br/>HTTPS GET"| CDN
+  S -->|"prompt + passages, IDs hidden<br/>HTTPS · OpenAI-compatible API"| G
+  S -->|"same, only when Gemini fails<br/>HTTPS · OpenAI-compatible API"| GQ
+  S -->|"text to embed, redacted image<br/>Workers AI binding"| WAI
+  S -->|"public pages, at most weekly<br/>HTTPS GET · bot user agent"| SITES
+  DEV -->|"code and secrets<br/>wrangler · Cloudflare API"| S
 ```
 
-המערכת בנויה בחמש שכבות:
-
-| שכבה | תפקיד |
-|---|---|
-| **לקוח** | ממשק הצ'אט, וקריאה והשחרה של טופס 3010 – הכול בדפדפן |
-| **API** | כתובת ציבורית, נתיבים, בדיקות קלט ומגבלות שימוש |
-| **שיחה** | Durable Object אחד לכל שיחה: שומר את המצב, מנתב כל הודעה, מריץ את השאלון ואת הסוכן |
-| **AI** | מודלי שפה (תשובות והבנת טקסט), מודלי ראייה (3010), מודל הטמעות (חיפוש) |
-| **ידע** | מאגר המקורות: טקסט ואינדקס מילים ב-D1, וקטורים ב-Vectorize; מתרענן כל לילה |
+| מערכת חיצונית | מה עובר | מה קורה כשהיא לא זמינה |
+|---|---|---|
+| **Gemini API** | ההודעה (אחרי הסתרת מזהים), 8 הודעות אחרונות, 5 קטעי מקור | המודל הבא בשרשרת עונה |
+| **Groq** | אותו דבר, רק כשהמודל הראשי נכשל | Workers AI עונה |
+| **Workers AI** | טקסט להטמעה, תמונת טבלה מושחרת, ופניות גיבוי | חיפוש מילים בלבד; קריאת צילום 3010 לא זמינה |
+| **אתרים רשמיים** | רק בקשות GET של הסורק – אף פרט על משתמשים | המאגר הקיים ממשיך לשמש |
+| **CDN ציבורי** | ספריות JavaScript לקריאת PDF ו-OCR | הצ'אט עובד, קריאת מסמכים לא |
 
 ---
 
-## 4. רכיבי המערכת
+## 4. רכיבים – גרף רכיבים (Containers)
 
-### 4.1 רכיבי תשתית
+**בקצרה:** בתוך הקופסה יש דף בדפדפן, שער API, אובייקט לכל שיחה, מונה שימוש, שני מאגרי ידע ושירות מודלים. הכול רץ ב-Cloudflare, חוץ מהדפדפן ושני ספקי המודלים.
 
-| רכיב | מה הוא | למה נבחר |
+```mermaid
+flowchart TB
+  UI["Browser: chat page<br/>app.js · plan in localStorage"]
+  DOC["Browser: 3010 reader<br/>docs.js · OCR + redaction"]
+  subgraph Diskit["Diskit on Cloudflare"]
+    PG["Pages<br/>zchuyot-miluim"]
+    W["Worker miluim-rag<br/>API · cron"]
+    IL["IpLimiter DO<br/>daily counters"]
+    CS["ChatSession DO<br/>one per chat"]
+    D1[("D1<br/>text · FTS5")]
+    VZ[("Vectorize<br/>vectors")]
+    WAI["Workers AI<br/>embed · LLM · vision"]
+  end
+  GEM["Gemini API"]
+  GRQ["Groq API"]
+  SITES["Official sites"]
+  UI -->|"chat · HTTPS, SSE"| PG
+  DOC -->|"3010 · HTTPS JSON"| PG
+  PG -->|"service binding"| W
+  W -->|"count · DO fetch"| IL
+  W -->|"message · DO fetch"| CS
+  W -->|"vision · binding"| WAI
+  W -->|"index · SQL"| D1
+  CS -->|"BM25 · SQL"| D1
+  CS -->|"top 20 · binding"| VZ
+  CS -->|"embed · binding"| WAI
+  CS -->|"LLM · HTTPS stream"| GEM
+  CS -->|"backup · HTTPS stream"| GRQ
+  W -->|"crawl · HTTPS GET"| SITES
+  D1 ~~~ SITES
+  VZ ~~~ GEM
+  WAI ~~~ GRQ
+```
+
+### 4.1 הרכיבים, אחד-אחד
+
+**דף הצ'אט** (`public/app.js`, `plan-view.js`, `print.js`, `style.css`)
+- **אחריות:** הצגת השיחה, כפתורי תשובה, קריאת זרם התשובה, שליחה חוזרת אחרי ניתוק, תכנית העבודה ודף להדפסה.
+- **טכנולוגיה:** HTML ו-JavaScript בלי framework, מימין לשמאל.
+- **ממשקים:** `POST /api/chat` ו-`/api/reset`, ו-`localStorage` לשמירת מזהה השיחה והתכנית.
+
+**קורא המסמכים** (`public/docs.js`, `public/service.js`)
+- **אחריות:** קריאת PDF, Word וצילום של טופס 3010; זיהוי הטבלה, השחרה, תצוגה מקדימה וטבלה לעריכה.
+- **טכנולוגיה:** pdf.js, mammoth ו-Tesseract.js (עברית ואנגלית), כולם רצים בדפדפן ונטענים מ-CDN בגרסה נעולה.
+- **ממשקים:** `POST /api/document`, עם תמונה מושחרת או עם תקופות בלבד.
+
+**הכתובת הציבורית – Pages** (`zchuyot-miluim`)
+- **אחריות:** הכתובת הציבורית בלבד. מעביר כל בקשה ל-Worker.
+- **טכנולוגיה:** Cloudflare Pages עם service binding בשם `RAG`.
+- **ממשקים:** HTTPS מבחוץ; קריאה פנימית ל-Worker בתוך Cloudflare, כך שכתובת המבקר והזרם נשמרים.
+
+**שער ה-API – Worker** (`miluim-rag`, `src/index.js`)
+- **אחריות:** שער ה-API: נתיבים, בדיקות גודל וקלט, מגבלות שימוש, הפניה ל-Durable Object של השיחה, קריאת 3010 במודלי ראייה, רענון לילי (cron) ונתיבי ניהול.
+- **טכנולוגיה:** Cloudflare Workers, JavaScript (ES modules).
+- **ממשקים:** `/api/chat`, `/api/document`, `/api/reset`, `/api/admin/*` עם טוקן, ו-`/api/eval` רק בהרצה מקומית. משרת גם את הקבצים הסטטיים.
+
+**אובייקט השיחה – ChatSession** (Durable Object לכל שיחה: `src/conversation.js` ומה שהוא קורא לו)
+- **אחריות:** הלב של המערכת. טוען את מצב השיחה, מנתב כל הודעה, מריץ את השאלון, מנוע הזכאות והסוכן, מזרים את התשובה ושומר. ההודעות של שיחה אחת מטופלות בזו אחר זו.
+- **טכנולוגיה:** Durable Object עם אחסון SQLite ו-alarm שמוחק אחרי 24 שעות.
+- **ממשקים:** מקבל `fetch` מה-Worker (`/chat`, `/document`, `/reset`); קורא ל-D1, Vectorize, Workers AI, Gemini ו-Groq.
+
+**מונה השימוש – IpLimiter** (Durable Object לכל כתובת וליום)
+- **אחריות:** מונה הודעות (60) וקריאות טופס (5) לכל כתובת רשת ביום.
+- **טכנולוגיה:** Durable Object; השם שלו הוא גיבוב SHA-256 של מלח סודי, הכתובת והתאריך. הכתובת עצמה לא נשמרת.
+- **ממשקים:** `fetch` עם `{kind, max}`, שמחזיר מותר או אסור.
+
+**מסד הידע – D1** (`miluim-rag`)
+- **אחריות:** טקסט הקטעים, אינדקס המילים (FTS5), רשימת העמודים, יומן השינויים ומצב הסורק.
+- **טכנולוגיה:** SQLite מנוהל של Cloudflare.
+- **ממשקים:** binding בשם `DB`, עם שאילתות SQL. הטבלאות בפרק 7.
+
+**אינדקס הווקטורים – Vectorize** (`miluim-rag`)
+- **אחריות:** חיפוש לפי משמעות.
+- **טכנולוגיה:** אינדקס וקטורים, 1,024 ממדים לקטע, עם אותו מזהה כמו ב-D1.
+- **ממשקים:** binding בשם `VECTORIZE` (`query`, `upsert`, `deleteByIds`).
+
+**מודלים בתוך Cloudflare – Workers AI**
+- **אחריות:** הטמעות (`bge-m3`), שני מודלי השפה האחרונים בשרשרת (Gemma 4, Mistral Small), ומודלי הראייה ל-3010 (Gemma 4, Llama 4 Scout, Mistral Small).
+- **ממשקים:** binding בשם `AI`.
+
+**ספקי מודלים חיצוניים – Gemini API ו-Groq**
+- **אחריות:** מודלי השפה הראשי והגיבוי הראשון.
+- **ממשקים:** `chat/completions` בפורמט תואם OpenAI, ב-HTTPS עם זרם; המפתחות שמורים כסודות.
+
+### 4.2 מבט פנימה: מה רץ בתוך ChatSession
+
+ChatSession הוא הרכיב המורכב היחיד, ולכן כאן מפורטים המודולים שבתוכו:
+
+| מודול | קבצים | אחריות |
 |---|---|---|
-| **Cloudflare Pages** `zchuyot-miluim` | הכתובת הציבורית; מעביר כל בקשה ל-Worker | כתובת נקייה, בלי שם פרטי |
-| **Worker** `miluim-rag` | השרת: API ודף סטטי | רץ בענן 24/7, בלי שרת לתחזק |
-| **Durable Object** `ChatSession` | אובייקט עם מצב לכל שיחה | זיכרון שיחה מבודד ועקבי, נמחק לבד |
-| **Durable Object** `IpLimiter` | מונים יומיים לכל כתובת רשת (לפי גיבוב) | הגנה על המכסות החינמיות |
-| **D1** | מסד SQLite: קטעי המקורות, אינדקס FTS5, עמודים, יומן שינויים | חיפוש מדויק במונחים עבריים |
-| **Vectorize** | אינדקס וקטורים (1,024 ממדים לקטע) | חיפוש לפי משמעות |
-| **Workers AI** | הטמעות, מודלי גיבוי, מודלי ראייה | חינמי ורץ בתוך Cloudflare |
-| **Gemini API, Groq** | מודלי השפה הראשיים | חינמיים, עברית טובה, מהירים |
-
-### 4.2 רכיבי תוכנה
-
-| רכיב | קבצים | אחריות |
-|---|---|---|
-| **ממשק** | `public/app.js`, `plan-view.js`, `print.js`, `style.css` | צ'אט, כפתורים, זרם תשובה, שליחה חוזרת, תכנית עבודה, דף PDF |
-| **קורא מסמכים** | `public/docs.js`, `public/service.js` | PDF, Word, צילום (OCR), השחרה, ספירת ימים |
-| **שער API** | `src/index.js` | נתיבים, בדיקות קלט, מגבלות, Durable Objects, cron |
-| **ניתוב שיחה** | `src/conversation.js` | מחליט מי מטפל בכל הודעה |
-| **שאלון** | `src/interview.js`, `src/core/nlu.js` | השאלה הבאה, פענוח תשובות, חזרה אחורה, מונה |
+| **ניתוב** | `src/conversation.js` | מחליט מי מטפל בהודעה (הסדר למטה) |
+| **שאלון** | `src/interview.js`, `src/core/nlu.js` | השאלה הבאה, פענוח תשובות, חזרה אחורה, מונה שאלות |
+| **הבנת טקסט חופשי** | `src/understand.js`, `src/profile.js` | תשובה ארוכה במילים נהפכת לשדות, בקריאה אחת למודל |
 | **מנוע זכאות** | `src/core/engine.js`, `src/core/kb/` | 36 זכויות כחוקים בקוד: תנאים, סכומים, מועדים, מסמכים, טפסים |
 | **סיכום ותכנית** | `src/plan.js` | הודעת הסיום ותכנית העבודה, בקוד |
-| **סוכן** | `src/agent.js`, `src/tools.js` | לולאת כלים, 5 כלים, שומר על התשובה |
-| **מודלים** | `src/llm.js`, `src/understand.js` | שרשרת ספקים וגיבוי; הבנת תשובה חופשית |
+| **סוכן** | `src/agent.js`, `src/tools.js` | prefetch, לולאת כלים, 5 כלים ושומר |
+| **מודלים** | `src/llm.js` | שרשרת ספקים, זרם, ויתור על מודל תקוע |
 | **אחזור** | `src/search.js`, `src/text.js` | חיפוש היברידי, עיבוד עברית, הסתרת מזהים |
-| **מאגר** | `src/crawl.js`, `src/polite.js`, `src/ingest.js` | סריקה מנומסת, חלוקה לקטעים, טעינה ורענון |
-| **ראייה** | `src/vision.js` | קריאת טבלת 3010 מתמונה מושחרת |
 
----
+**סדר הניתוב:** (1) שירות סדיר או קבע – הסבר ופנייה לקצין/ת ת"ש. (2) "חזרה לשאלה הקודמת" – ביטול הצעד האחרון. (3) "לא עשיתי מילואים בכלל" – כל הימים 0, וסיום. (4) יש שאלה פתוחה – פענוח התשובה. (5) בקשה לבדיקה, דיבור על השירות האישי או טופס 3010 – התחלת השאלון. (6) שיחת חולין – תשובה קצרה. (7) כל השאר – שאלה חופשית לסוכן.
 
-## 5. מסלול של הודעה
+**איפה AI ואיפה קוד:**
 
-```mermaid
-sequenceDiagram
-  participant B as Browser
-  participant W as Worker
-  participant L as IpLimiter
-  participant C as ChatSession
-  participant M as Models / tools
-  B->>W: POST /api/chat {sid, mid, message}
-  W->>L: daily counter for this address (hash)
-  L-->>W: ok / 429
-  W->>C: message
-  C->>C: already handled this mid? replay the saved reply
-  C->>C: route: questionnaire / question / small talk
-  C->>M: only when needed: model, search, engine
-  C-->>B: SSE stream: status · text · question · buttons · plan
-  C->>C: save state, wipe in 24h
-```
+| משימה | מי עושה |
+|---|---|
+| ניתוב, בחירת השאלה הבאה, זכאות, סכומים, מועדים, סיכום ותכנית | **קוד** |
+| פענוח תשובה קצרה: "45", "ארבע מאות וחמש עשרה", "נשואי" | **קוד** – מספרים במילים ותיקון שגיאות כתיב |
+| הבנת תשובה ארוכה: "עשיתי בערך מאה ימים בגדוד, שכיר, 2 ילדים" | **AI** – קריאה אחת, פלט JSON שעובר אימות |
+| תשובה לשאלה חופשית | **AI**, רק מתוך תוצאות הכלים, ונבדק בשומר |
+| קריאת טבלת 3010 מתמונה | **AI** (ראייה). הספירה והבדיקה נעשות בקוד |
 
-1. **הדף** שולח את ההודעה עם מזהה שיחה (`sid`) ומזהה הודעה (`mid`).
-2. **ה-Worker** בודק גודל וקלט, וסופר את ההודעה מול המגבלה היומית של הכתובת.
-3. **ה-ChatSession** של השיחה טוען את המצב, ובודק אם ההודעה כבר טופלה (שליחה חוזרת אחרי ניתוק).
-4. **הניתוב** מחליט: תשובה לשאלון, התחלת שאלון, שיחת חולין או שאלה חופשית (פרק 7).
-5. **התשובה זורמת** לדף כאירועים (SSE): שורת מצב, טקסט תוך כדי כתיבה, שאלה עם כפתורים, תכנית עבודה.
-6. **המצב נשמר**, ונקבעת מחיקה אוטומטית 24 שעות קדימה.
+**השאלון:** בכל פעם המנוע מריץ את כל הזכויות על התשובות שנאספו. לכל זכות שחסר לה פרט, השדה החסר מקבל ניקוד, והשאלה הבאה היא זו שעוד יכולה לשנות הכי הרבה. השאלון המקוצר מכיל 10 שאלות מתוך 22 אפשריות, ושאלות המשך נוספות לפי ההוצאות שנבחרו. כל תשובה נשמרת כ"צעד", כדי שאפשר יהיה לחזור אחורה. אפשר לשאול שאלה באמצע: היא נענית מהמקורות, וחוזרים לאותה שאלה.
 
----
+**הסוכן:** (1) **prefetch** – הקוד מריץ חיפוש במקורות לפני הקריאה למודל, וגם בדיקת זכאות כשנאמרו פרטים אישיים. (2) ההקשר כולל הנחיות, 8 הודעות אחרונות ותוצאות הכלים. (3) עד 5 צעדים, ועד 3 קריאות כלי בכל צעד; בצעד האחרון אין כלים. (4) **השומר** מוחק הפניה שלא מצביעה על תוצאה אמיתית, מזהיר על סכום ב-₪ שלא מופיע בתוצאות הכלים, מסמן ⚠️ "לא בטוח" כשאין אף מקור, ומסתיר רצף של 9 ספרות.
 
-## 6. ארכיטקטורת ה-RAG
+**הכלים** – כולם לקריאה בלבד: `search_sources` (5 קטעים), `check_eligibility` (המנוע), `read_document` (תקופות 3010), `prepare_form` (הטופס של קרן הסיוע, שדה אחרי שדה), `deadlines` (מה דחוף).
 
-**בקצרה:** המערכת לא סומכת על הידע הפנימי של המודל. לפני כל תשובה היא מחפשת במאגר של עמודים רשמיים, נותנת למודל את 5 הקטעים הרלוונטיים ביותר עם מספר מקור, ובודקת שהתשובה מצטטת רק אותם.
+**שרשרת המודלים:** `gemini-3.5-flash-lite` ← `openai/gpt-oss-120b` (Groq) ← `gemma-4-26b` ← `mistral-small-3.1-24b` (שניהם ב-Workers AI). הסדר נבחר לפי ההערכה, ונקבע במשתנה `MODEL_CHAIN`. ספק בלי מפתח מדולג.
 
-```mermaid
-flowchart TB
-  subgraph Ingest["Ingest – nightly"]
-    direction TB
-    S1[Polite crawl of public pages] --> S2[HTML split by headings]
-    S2 --> S3[Chunks ~900 chars<br/>1 line overlap]
-    S3 --> S4[bge-m3 embedding<br/>1,024 dims]
-    S3 --> S5[(D1 FTS5<br/>Hebrew tokens + stems)]
-    S4 --> S6[(Vectorize)]
-  end
-  subgraph Query["Query – every question"]
-    direction TB
-    Q1[Question] --> Q2[Vector search<br/>top 20]
-    Q1 --> Q3[Keyword search BM25<br/>top 20]
-    Q2 --> Q4[RRF fusion k=60]
-    Q3 --> Q4
-    Q4 --> Q5[Top 5 passages<br/>max 2 per page<br/>numbered n]
-    Q5 --> Q6[LLM writes the answer<br/>citing n]
-    Q6 --> Q7[Guard: keep only real<br/>citations and amounts]
-  end
-```
-
-### 6.1 המאגר
+### 4.3 שכבת הידע (RAG)
 
 | מקור | עמודים | קטעים | איך נאסף |
 |---|---|---|---|
@@ -224,150 +254,579 @@ flowchart TB
 | מאגר הזכויות של הפרויקט | – | 37 | נבנה מ-`rights.js` – אותם חוקים שהמנוע מריץ |
 | **סה"כ** | **132** | **1,185** | |
 
-### 6.2 קליטה
-
-- **חלוקה לקטעים:** כל עמוד מפורק לפי כותרות, ואז לקטעים של כ-900 תווים לאורך גבולות שורה (מינימום 120). שורה אחת חוזרת בתחילת הקטע הבא, כך שכותרת של טבלה נשארת צמודה לשורות שלה. תפריטים, "ראו גם" ומקטעים קצרים מ-40 תווים מושמטים.
-- **הטמעה:** `bge-m3` (רב-לשוני, כולל עברית) על "כותרת העמוד › כותרת המקטע + הטקסט", עד 2,000 תווים, באצוות של 25.
-- **אינדקס מילים:** FTS5 עם שלוש עמודות – כותרת, גוף (כל מילה גם בלי תחילית: "למענק" → "מענק"), וגזעים (לחיפוש צירופים). ראשי תיבות בלי מרכאות (`שמ"פ` → `שמפ`), כדי ששני הכתיבים יתאימו.
-- **רענון:** כל לילה עד 8 עמודים שלא נבדקו שבוע. עמוד שלא השתנה (לפי SHA-1 של הטקסט) לא נטען מחדש; עמוד שהשתנה מוחלף, והשינוי נרשם ביומן. מאגר הזכויות של הפרויקט מתעדכן אוטומטית בלילה שאחרי פריסה.
-
-### 6.3 שליפה
-
-- **חיפוש היברידי:** וקטורים (20 תוצאות) ו-BM25 (20 תוצאות) רצים במקביל. הווקטורים תופסים ניסוחים שונים; המילים תופסות מונחים מדויקים ("צו 8", "מענק עוסקים").
-- **דירוג BM25:** כותרת ×2, גוף ×1, גזעים ×1.5. צירופים סמוכים מהשאלה נשלחים כביטוי, כך ש"מענק עוסקים" מדורג מעל מופעים מפוזרים.
-- **מיזוג – Reciprocal Rank Fusion:** `ציון = Σ 1/(60 + דירוג)` על שתי הרשימות. קטע שמופיע בשתיהן עולה למעלה.
-- **גיוון:** לכל היותר 2 קטעים מאותו עמוד; 5 קטעים לשאלה, כל אחד עד 1,150 תווים.
-- **הפניות:** כל מקור מקבל מספר קבוע בתור (אותו URL = אותו מספר). המודל מצטט `[n]`, והשומר משאיר רק מספרים שקיימים וממספר אותם מחדש 1, 2, 3.
+- **חלוקה:** כל עמוד מתפרק לפי כותרות, ואז לקטעים של כ-900 תווים (מינימום 120). שורה אחת חוזרת בתחילת הקטע הבא, כך שכותרת של טבלה נשארת עם השורות שלה.
+- **אינדקס מילים:** FTS5 עם שלוש עמודות: כותרת, גוף (כל מילה גם בלי תחילית: "למענק" ← "מענק") וגזעים. ראשי תיבות נשמרים בלי מרכאות, כך ש"שמ"פ" ו"שמפ" מתאימים.
+- **שליפה:** 20 תוצאות מהווקטורים ו-20 מ-BM25, במקביל. המיזוג הוא Reciprocal Rank Fusion: כל קטע מקבל ציון של 1 חלקי (60 + המקום שלו), בכל אחת משתי הרשימות, והציונים מתחברים. יוצאים 5 קטעים, לכל היותר 2 מאותו עמוד, ועד 1,150 תווים לקטע. כל מקור מקבל מספר קבוע בתור.
 
 ---
 
-## 7. לוגיקת הסוכן
+## 5. תהליכים מרכזיים
 
-**בקצרה:** כל הודעה עוברת ניתוב בקוד. רוב העבודה – השאלון, הזכאות, הסיכום – נעשית בקוד. מודל השפה נכנס רק בשני מקומות: כשצריך להבין תשובה ארוכה וחופשית, וכשצריך לענות על שאלה מתוך המקורות.
+**בקצרה:** ארבעה תהליכים קובעים אם המערכת עובדת: שאלה חופשית, שהיא הצינור המלא מהדפדפן ועד המודל וחזרה; תשובה בשאלון עד תכנית העבודה; קריאת טופס 3010; והרענון הלילי של המאגר. לכל אחד יש גרף רצף, ובו גם מה קורה בכשל.
 
-### 7.1 איפה AI ואיפה קוד
+### 5.1 שאלה חופשית – הצינור המלא
 
-| משימה | מי עושה |
+הגרף מראה את המסלול המלא, כולל מעבר למודל גיבוי. כשלים נוספים, ומה קורה בהם:
+
+| כשל | התנהגות |
 |---|---|
-| ניתוב הודעה | קוד (ביטויים רגולריים ומצב השאלון) |
-| פענוח תשובה קצרה – "45", "ארבע מאות וחמש עשרה", "לוחם", "נשואי" | קוד (כולל מספרים במילים ותיקון שגיאות כתיב) |
-| הבנת תשובה ארוכה – "עשיתי בערך מאה ימים בגדוד, שכיר, 2 ילדים" | **AI** – קריאה אחת, פלט JSON שעובר אימות |
-| בחירת השאלה הבאה, זכאות, סכומים, מועדים | קוד |
-| סיכום ותכנית עבודה | קוד |
-| תשובה לשאלה חופשית | **AI**, מעוגן בתוצאות כלים ונבדק בשומר |
-| קריאת טבלת 3010 מתמונה | **AI** (ראייה) – הספירה והבדיקה בקוד |
-
-### 7.2 ניתוב
+| מעבר למגבלה היומית | 429 `daily_limit`, והדף מסביר |
+| החיבור נפל באמצע | הדף שולח שוב את אותו `mid` (עד 8 ניסיונות, בהמתנה הולכת וגדלה); השרת מחזיר את התשובה ששמר, בלי להריץ שוב |
+| אחד משני החיפושים נכשל | ממשיכים עם השני, ונרשמת שורה בלוג |
+| כל המודלים נכשלו | הודעה שהמודלים עמוסים, עם הפניה למוקד 1111 |
+| אין אף קטע מגבה | סימון ⚠️ "לא בטוח" והפניה למקור הרשמי |
 
 ```mermaid
-flowchart TD
-  M[Message] --> A{Regular / career service?}
-  A -->|yes| A1[Explain: rights are for reservists]
-  A -->|no| B{Back to previous question?}
-  B -->|yes| B1[Undo last step, ask again]
-  B -->|no| C{Never did reserve duty?}
-  C -->|yes| C1[All service = 0, finish]
-  C -->|no| D{Question pending?}
-  D -->|yes| D1[Parse answer: code first, AI for long text]
-  D -->|no| E{Wants a check / about own service / 3010?}
-  E -->|yes| E1[Start questionnaire]
-  E -->|no| F{Small talk?}
-  F -->|yes| F1[Short warm reply]
-  F -->|no| G[Agent: search + answer from sources]
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser
+  participant W as Pages → Worker
+  participant C as ChatSession
+  participant AI as Workers AI
+  participant V as Vectorize
+  participant D as D1
+  participant G as LLM chain
+  U->>B: types a question
+  B->>W: POST /api/chat · HTTPS
+  Note over B,C: Pages → Worker by service binding. Checks: body ≤ 8 KB, valid sid, message ≤ 1,500 chars, IpLimiter ≤ 60 a day
+  W->>C: message · DO fetch
+  C-->>B: SSE stream opens
+  Note over C,V: mid already answered? replay it. Hide IDs, route → free question
+  par vector search
+    C->>AI: embed question
+    C->>V: top 20 by meaning
+  and keyword search
+    C->>D: BM25 top 20 · SQL
+  end
+  Note over C,D: RRF k=60 → 5 passages, at most 2 per page
+  C->>D: passage text · SQL
+  C->>G: stream: rules, 8 messages, passages, tools · HTTPS
+  loop up to 5 steps × 3 tool calls
+    G-->>C: tool call
+    C->>G: tool result
+  end
+  G-->>C: answer tokens
+  C-->>B: delta events
+  alt error, 429, or 20 s silent
+    C-->>B: reset event
+    C->>G: next model: Groq → Gemma → Mistral
+    G-->>C: answer tokens
+  end
+  Note over C,V: guard: real citations only, unbacked ₪ flagged, no source → not sure
+  C-->>B: final {text, sources}
+  Note over C,V: save state, keep reply under mid, wipe in 24 h
+  B-->>U: answer with sources
 ```
 
-### 7.3 השאלון
+### 5.2 תשובה בשאלון – עד תכנית העבודה
 
-- **שאלה אחת בכל פעם**, עם כפתורים וגם טקסט חופשי. אפשר לשאול שאלה באמצע – היא נענית מהמקורות, ואז חוזרים לאותה שאלה.
-- **השאלון המקוצר (10):** ימי מילואים ב-2026 · ימי צו 8 במלחמה · ימים ב-2025 · מדרג היחידה · תעסוקה · מצב משפחתי · ילדים עד 14 · סטודנט · מערך בשירות במלחמה (מ-30 ימים) · הוצאות. **השאלון המלא:** כל שאלה שעוד יכולה לפתוח זכות.
-- **בחירת השאלה הבאה:** המנוע מריץ את כל הזכויות על התשובות עד עכשיו. לכל זכות שחסר לה פרט, כל שדה חסר מקבל ניקוד. נשאלות רק שאלות שעוד יכולות לשנות תוצאה, ושרלוונטיות לתשובות קודמות (למשל עבודת בן/בת הזוג – רק אם יש). כשאין עוד זכות אפשרית – השאלון נגמר.
-- **שאלות המשך:** הוצאה שנבחרה מוסיפה את הפרט שההחזר תלוי בו (בייביסיטר → הרצף הארוך ביותר).
-- **חזרה אחורה:** כל תשובה נשמרת כ"צעד", כולל פרטים שהועתקו ממנה. "חזרה לשאלה הקודמת" מבטלת את הצעד האחרון.
-- **מקרי קצה:** 0 ימים בכל התקופות → סיום עם הסבר; שירות סדיר או קבע → הסבר שהזכויות כאן הן למילואים.
-- **בסוף:** סיכום ותכנית עבודה בשלושה חלקים – מה להגיש (עם קישור לטופס, מסמכים ומועד), מה מגיע אוטומטית ומתי, ומה כדאי לדעת.
+השאלון לא תלוי בחיפוש ולא במודל, חוץ מהבנת תשובה ארוכה. גם כשכל ספקי המודלים נופלים, אפשר לסיים את הבדיקה בכפתורים.
 
-### 7.4 מנוע הזכאות
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser
+  participant W as Pages → Worker
+  participant C as ChatSession DO
+  participant E as Rules engine (code)
+  participant M as LLM chain
+  U->>B: taps an answer button or types
+  B->>W: POST /api/chat {sid, mid, message, answer:{field, value}}
+  Note over W,C: field is a known field? limits
+  W->>C: message · DO fetch
+  Note over C,E: pending question? parse the answer
+  alt button, number, up to 3 words
+    Note over C,E: parse in code (numbers in words, typos)
+  else long free text
+    C->>M: understand → JSON fields, temperature 0, ≤ 400 tokens
+    M-->>C: fields, validated in code
+  end
+  Note over C,E: save the step (for going back)
+  C->>E: run all 36 rights on the answers
+  E-->>C: eligible / maybe / not, missing fields with scores
+  alt a field can still change a result
+    C-->>B: question event: text, hint, buttons, question N of M
+  else nothing left to ask
+    C->>E: amounts, dates, documents, forms
+    C-->>B: final (summary built in code)
+    C-->>B: plan event: what to submit, what is automatic, what to know
+    Note over B,W: save the plan in localStorage
+  end
+  Note over C,E: save state
+```
 
-כל זכות היא אובייקט בקוד עם **תנאים** (כל תנאי: כן / לא / לא ידוע), **סכום**, **צעדים**, **מסמכים**, **מועד** ו**מקורות**. התוצאה לכל זכות: **זכאי** (כל התנאים מתקיימים), **אולי** (חסר פרט) או **לא זכאי**. כללי מדיניות 2026 ממומשים בקוד – למשל ימי צו 8 מהמלחמה נספרים לספים של 40 ו-60 ימים, ותגמולי 2026 משולמים ב-1.5.2027.
+### 5.3 קריאת טופס 3010
 
-### 7.5 שאלה חופשית – לולאת הסוכן
+**PDF רשמי עם שכבת טקסט** נקרא כולו בדפדפן, ולשרת מגיעים רק תאריכים ומספרי ימים – בלי מודל ובלי מונה. **התמונה לא נשמרת** בשום מקום. ימים מהטופס רק מעלים ערך קיים ולא מורידים אותו.
 
-1. **prefetch:** הקוד מריץ חיפוש במקורות עוד לפני הקריאה למודל (ובדיקת זכאות אם נאמרו פרטים אישיים, ומועדים אם נשאל על דחיפות). כך שאלה פשוטה צריכה קריאה אחת למודל, ומודל חלש לא יכול לדלג על המקורות.
-2. **הקשר:** הנחיות (10 כללים), 8 ההודעות האחרונות, השאלה, ותוצאות הכלים.
-3. **לולאה:** עד 5 צעדים ועד 3 קריאות כלי בכל צעד. בצעד האחרון אין כלים – המודל חייב לענות.
-4. **שומר:** בודק את התשובה לפני שהיא מוצגת (7.7).
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser (docs.js)
+  participant CDN as CDN
+  participant W as Pages → Worker
+  participant L as IpLimiter DO
+  participant AI as Workers AI vision
+  participant C as ChatSession DO
+  U->>B: picks a photo of form 3010
+  B->>CDN: load tesseract.js (first time) · HTTPS
+  Note over B,CDN: OCR in Hebrew and English, on the device
+  Note over B,CDN: find the table: rows with 2 dates and a day count
+  alt no table found
+    B-->>U: could not find the table, nothing is sent
+  end
+  Note over B,CDN: black out everything outside the table, and rows with name, ID or phone
+  B-->>U: preview of exactly what will be sent
+  U->>B: approve
+  B->>W: POST /api/document {sid, image} · redacted JPEG, ≤ 4.5 MB
+  W->>L: count form reading (5 a day)
+  loop Gemma 4 twice → Llama 4 Scout → Mistral Small
+    W->>AI: read the table · AI binding
+    AI-->>W: rows as JSON
+    Note over W,L: consistency score: days match the dates? sum = printed total?
+  end
+  Note over W,L: stops at the first consistent reading
+  W->>C: save periods only · DO fetch
+  W-->>B: periods and lines · JSON
+  B-->>U: editable table
+  U->>B: fixes and confirms
+  B->>W: POST /api/document {sid, periods, confirmed: true}
+  W->>C: save as trusted
+  B->>W: POST /api/chat "I uploaded form 3010"
+  W->>C: days per year, war days, longest streak → fewer questions
+```
 
-### 7.6 הכלים
+### 5.4 רענון לילי של המאגר
 
-כל הכלים **לקריאה בלבד** – אף כלי לא שולח, מגיש או משנה משהו מחוץ לשיחה.
+אתר שחסם נשאר חסום עד שאדם בודק ומשחרר אותו דרך נתיב ניהול. אין ניסיון חוזר, אין כותרות אחרות ואין שום עקיפה.
 
-| כלי | מה עושה |
-|---|---|
-| `search_sources` | חיפוש היברידי; מחזיר 5 קטעים עם מספר מקור |
-| `check_eligibility` | מריץ את מנוע הזכאות; מחזיר זכאי / אולי, עם סכומים |
-| `read_document` | מחיל את תקופות 3010 על הפרופיל |
-| `prepare_form` | שדה אחרי שדה בטופס הרשמי של קרן הסיוע |
-| `deadlines` | מה דחוף להגיש ועד מתי |
+```mermaid
+sequenceDiagram
+  autonumber
+  participant T as Cron 03:17 UTC
+  participant W as Worker
+  participant D as D1
+  participant S as Official site
+  participant AI as Workers AI
+  participant V as Vectorize
+  T->>W: scheduled event
+  W->>D: project rights changed since the last deploy? (hash of kb://rights)
+  W->>D: up to 8 pages not checked for a week
+  loop each page
+    W->>D: host blocked? fetched this week? 10 s since the last request?
+    alt blocked or too soon
+      Note over W,D: skip
+    else allowed
+      W->>S: HTTPS GET · bot user agent · robots.txt respected
+      alt 403, 429, challenge page or unexpected answer
+        W->>D: block the host until a person reviews it, log blocked
+      else 200
+        Note over W,D: extract sections, SHA-1 of the text
+        alt same hash
+          W->>D: update checked_at only
+        else new or changed
+          Note over W,D: chunks of ~900 chars
+          W->>AI: embed · bge-m3, batches of 25
+          W->>V: upsert vectors, delete removed ids
+          W->>D: upsert chunks and FTS rows, page hash, log changed
+        end
+      end
+    end
+  end
+```
 
-### 7.7 השומר (Guardrails)
+---
 
-| בדיקה | פעולה |
-|---|---|
-| הפניה למקור שלא הוחזר בתור הזה | נמחקת; השאר ממוספרות מחדש |
-| סכום ב-₪ שלא מופיע בתוצאות הכלים | אזהרה מתחת לתשובה |
-| תשובה בלי אף מקור | "⚠️ לא בטוח" והפניה למוקד 1111 |
-| 9 ספרות ברצף (נראה כמו ת"ז) | מוסתר |
-| אות ערבית או קירילית בתוך מילה עברית | מתוקנת או נמחקת |
-| שאלה מחוץ לנושא | סירוב מנומס, בלי מקורות |
+## 6. פריסה – איפה זה רץ
 
-### 7.8 שרשרת המודלים
+**בקצרה:** אין שרת משלנו. הדף רץ בדפדפן של המשתמש, הקוד רץ ברשת של Cloudflare במרכז הנתונים הקרוב למשתמש, ושני ספקי המודלים רצים בענן שלהם.
 
-| סדר | מודל | ספק |
+```mermaid
+flowchart TB
+  subgraph Dev["Developer machine"]
+    WR["wrangler deploy · wrangler dev<br/>source in a private GitHub repo"]
+  end
+  subgraph Device["User's device"]
+    BR["Browser<br/>page · OCR · redaction · localStorage"]
+  end
+  subgraph CDNs["Public CDNs"]
+    LIB["cdnjs: pdf.js, mammoth<br/>jsdelivr: tesseract.js"]
+  end
+  subgraph Edge["Cloudflare network · nearest data center"]
+    PG["Pages project zchuyot-miluim<br/>*.pages.dev"]
+    WK["Worker miluim-rag<br/>static files + API + cron"]
+  end
+  subgraph Pinned["Cloudflare · one location per object"]
+    DO["Durable Objects<br/>ChatSession · IpLimiter"]
+    DB[("D1 database miluim-rag")]
+  end
+  subgraph Platform["Cloudflare platform services"]
+    VZ[("Vectorize index miluim-rag")]
+    AI["Workers AI · GPU locations"]
+  end
+  subgraph Clouds["External clouds"]
+    GEM["Google · Gemini API"]
+    GRQ["Groq"]
+  end
+  BR -->|HTTPS| PG
+  BR -->|HTTPS| LIB
+  PG -->|service binding| WK
+  WK --> DO
+  WK --> DB
+  WK --> VZ
+  WK --> AI
+  DO -->|HTTPS| GEM
+  DO -->|HTTPS| GRQ
+  WR -->|"Cloudflare API"| WK
+```
+
+| יחידת פריסה | איפה רצה | איך מעלים |
 |---|---|---|
-| 1 | `gemini-3.5-flash-lite` | Google Gemini API |
-| 2 | `openai/gpt-oss-120b` | Groq |
-| 3 | `gemma-4-26b` | Workers AI |
-| 4 | `mistral-small-3.1-24b` | Workers AI |
+| **Worker `miluim-rag`** (קוד + קבצים סטטיים מ-`public/`) | כל מרכזי הנתונים של Cloudflare; כל בקשה רצה בקרוב למשתמש | `npx wrangler deploy` מ-`rag/` |
+| **Pages `zchuyot-miluim`** | כנ"ל | `npx wrangler pages deploy` מ-`rag/pages/` – רק כשהפרוקסי משתנה |
+| **Durable Objects** | כל אובייקט במיקום אחד, ש-Cloudflare בוחרת (בדרך כלל קרוב לבקשה הראשונה) | חלק מה-Worker; שינוי מבנה דרך `migrations` |
+| **D1** | מסד ראשי אחד | `schema.sql` דרך `wrangler d1 execute` |
+| **Vectorize, Workers AI** | שירותים מנוהלים של Cloudflare | בלי פריסה – רק binding |
+| **סודות** | Cloudflare, מוצפנים | `wrangler secret put` |
+| **Cron** | Cloudflare, `17 3 * * *` (03:17 UTC) | ב-`wrangler.jsonc` |
 
-מודל שמחזיר שגיאה או עומס → הבא בתור. תשובה קטועה (סיבת סיום חריגה או פחות מ-8 תווים) → ניסיון נוסף באותו מודל, ואז הבא. **20 שניות בלי טוקן חדש** → הזרם מבוטל והבא בתור עונה. טקסט שכבר הוצג ממודל שנכשל נמחק מהמסך.
+### 6.1 סביבות
+
+| סביבה | מה היא | נתונים |
+|---|---|---|
+| **מקומית (dev)** | `npm run dev` – ה-Worker רץ על המחשב, ב-`localhost:8788`. נתיב ההערכה פתוח (`ALLOW_EVAL=1`), ומגבלות הבדיקה ניתנות להגדלה | **אותם D1 ו-Vectorize של הייצור** (`remote: true`), כי ל-Vectorize אין סימולטור מקומי |
+| **staging** | **אין** | – |
+| **ייצור (prod)** | Worker `miluim-rag` מאחורי Pages `zchuyot-miluim`. כתובת ה-`workers.dev` וכתובות התצוגה של גרסאות כבויות | D1 ו-Vectorize בענן |
+
+מכיוון שאין staging, שינוי נבדק מקומית מול הנתונים האמיתיים, בבדיקות ובהערכה, ואחר כך עולה ישר לייצור. גרסה קודמת אפשר להחזיר ב-`wrangler rollback`.
 
 ---
 
-## 8. קריאת טופס 3010
+## 7. מודל נתונים
+
+**בקצרה:** יש שלושה מקומות לנתונים. מאגר הידע ב-D1 וב-Vectorize הוא קבוע ומשותף לכולם. מצב השיחה נשמר באובייקט של השיחה ונמחק אחרי יום. התכנית נשמרת בדפדפן של המשתמש.
+
+### 7.1 מאגר הידע (D1 + Vectorize)
 
 ```mermaid
-flowchart TD
-  F[File] --> K{Type}
-  K -->|PDF with text| T[Read in the browser]
-  T --> P1[Only dates + day counts sent]
-  K -->|Photo / scan| R[OCR in the browser]
-  R --> B[Find the table:<br/>rows with 2 dates + a day count]
-  B -->|no table| X[Nothing is sent]
-  B --> M[Black out everything outside the table<br/>+ rows with name / ID / phone]
-  M --> PV[User sees exactly what will be sent]
-  PV -->|cancel| X
-  PV -->|send| V[Vision models read the table<br/>consistency score]
-  P1 --> E[Editable table in the chat]
-  V --> E
-  E -->|confirm| UP[Days per year, צו 8 days, longest streak]
+erDiagram
+  pages ||--o{ chunks : "split into"
+  chunks ||--|| chunks_fts : "keyword row"
+  chunks ||--|| vectors : "same id"
+  pages ||--o{ changes : "logged in"
+  pages ||--o| fetch_log : "last fetch"
+  crawl_hosts ||--o{ pages : "host of (by URL)"
+  pages {
+    TEXT url PK
+    TEXT site "btl, kolzchut, miluim, kb"
+    TEXT title
+    TEXT hash "SHA-1 of the text"
+    TEXT status "ok, queued, error"
+    TEXT checked_at
+    TEXT changed_at
+  }
+  chunks {
+    TEXT id PK "per url, section, piece"
+    TEXT url FK
+    TEXT site
+    TEXT title
+    TEXT heading "parent › child"
+    TEXT date
+    TEXT text
+  }
+  chunks_fts {
+    TEXT id
+    TEXT head
+    TEXT body "tokens without prefixes"
+    TEXT stems
+  }
+  vectors {
+    TEXT id PK "in Vectorize"
+    FLOAT values "1,024 dims, bge-m3"
+    TEXT url
+    TEXT site
+  }
+  changes {
+    TEXT at
+    TEXT url
+    TEXT kind "new, changed, removed, error, blocked"
+    TEXT detail
+  }
+  fetch_log {
+    TEXT url PK
+    TEXT fetched_at
+  }
+  crawl_hosts {
+    TEXT host PK
+    TEXT blocked_at
+    TEXT reason
+    TEXT last_request_at
+  }
 ```
 
-- **PDF רשמי:** נקרא כולו בדפדפן. לשרת מגיעים רק תאריכים ומספרי ימים – בלי מודל.
-- **צילום:** OCR בדפדפן (Tesseract, עברית ואנגלית). שורת טבלה מזוהה כשיש בה שני תאריכים **וגם** מספר ימים; הגוש הרציף הגדול ביותר הוא הטבלה. כל השאר מושחר, וגם שורה בתוך הטבלה שמזכירה שם, זהות, מספר אישי או טלפון. המשתמש רואה את התמונה המושחרת ומאשר.
-- **מודלי ראייה:** Gemma 4 (פעמיים) ← Llama 4 Scout ← Mistral Small. לכל קריאה ציון עקביות: האם מספר הימים בכל שורה מתאים לתאריכים, והאם הסכום תואם לסה"כ המודפס. עוצרים בקריאה העקבית הראשונה.
-- **הספירה בקוד:** ימים לפי שנה, ימי צו 8 בחלון המלחמה, והרצף הארוך ביותר. ימים מהטופס רק מעלים ערך קיים – לא מורידים.
-- **התמונה לא נשמרת** בשום מקום.
+- **מזהה הקטע** יציב, ונגזר מהכתובת, מהמקטע ומהחלק. אותו מזהה משמש ב-D1, ב-FTS5 וב-Vectorize, וכך שלושתם מסונכרנים. כשעמוד משתנה, קטעים שנעלמו נמחקים משלושתם.
+- **מאגר הזכויות של הפרויקט** נשמר כעמוד מדומה, `kb://rights`, עם גיבוב משלו. כך הוא מתעדכן אוטומטית אחרי פריסה.
+- `crawl_hosts` קשור לעמודים לפי שם המארח בכתובת. זה קשר לוגי, לא מפתח זר.
+
+### 7.2 מצב השיחה (Durable Object)
+
+כל שיחה היא מפתח אחד, `state`, ב-ChatSession שלה:
+
+| שדה | מה שומר | גבול |
+|---|---|---|
+| `history` | הודעות המשתמש והתשובות | 8 אחרונות |
+| `profile` | התשובות לשאלון (עד 22 שדות): ימים, מדרג, תעסוקה, משפחה, הוצאות | – |
+| `interview` | `phase` (מקוצר / מלא), `pending` (השאלה הפתוחה), `asked`, `steps` (לחזרה אחורה), `done`, `docApplied` | 30 צעדים |
+| `doc` | קריאת 3010: תקופות, סוג מסמך, סה"כ ימים, האם אושר | בלי תמונה |
+| `day`, `count` | מונה הודעות יומי לשיחה | 40 ביום |
+| `last` | `mid` של ההודעה האחרונה והאירועים שנשלחו, לשליחה חוזרת | 40 אירועים |
+
+**IpLimiter** שומר רק שני מספרים, `chat` ו-`document`, תחת שם מגובב, ונמחק אחרי יומיים. **בדפדפן** נשמרים `rag-sid` (מזהה השיחה), `rag-plan` (התכנית) ו-`rag-plan-status-v2` (מה סומן כבוצע).
+
+### 7.3 מחזור החיים של שיחה
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: new sid
+  Open --> Open: free question → answer with sources
+  Open --> Quick: asks for a check · own service · 3010
+  Quick --> Quick: answer or back → next question
+  Quick --> Full: asks for the full questionnaire
+  Quick --> Done: nothing left that can change a result
+  Quick --> Done: no reserve duty at all
+  Full --> Full: answer or back → next question
+  Full --> Done: no question left
+  Done --> Full: more questions
+  Done --> Open: restart
+  Open --> Wiped: 24 h idle or reset
+  Done --> Wiped: 24 h idle or reset
+  Wiped --> [*]
+```
+
+בכל מצב אפשר לשאול שאלה חופשית. היא נענית מהמקורות, והשאלון חוזר לאותה שאלה. **Done** הוא `interview.done = true`: הסיכום והתכנית כבר נשלחו.
+
+### 7.4 שמירה ומחיקה
+
+| מידע | איפה | כמה זמן |
+|---|---|---|
+| שיחה, תשובות לשאלון, קריאת 3010 | ChatSession | 24 שעות מההודעה האחרונה, או עד איפוס |
+| מוני שימוש | IpLimiter (שם מגובב) | יומיים |
+| מזהה שיחה, תכנית, סטטוסים | `localStorage` בדפדפן | עד שהמשתמש לוחץ "איפוס נתונים" |
+| מאגר המקורות | D1, Vectorize | קבוע, מתרענן כל לילה |
+| תמונת 3010 | לא נשמרת | – |
 
 ---
 
-## 9. פרמטרים
+## 8. אבטחה והרשאות
+
+**בקצרה:** המערכת בנויה כך שלא יהיה לה מה לדלוף. אין משתמשים רשומים ואין פרטים מזהים. מזהים מוסתרים לפני כל מודל, והטופס מושחר במכשיר. שלוש זהויות בלבד מקבלות יותר מהמבקר הרגיל, וכל אחת מזוהה בסוד שנשמר ב-Cloudflare.
+
+### 8.1 אימות והרשאות
+
+| מי | איך מזוהה | מה מותר |
+|---|---|---|
+| **מבקר** | אין אימות. מזהה שיחה אקראי (`crypto.randomUUID`) משמש כמפתח לשיחה שלו בלבד | 60 הודעות ביום לכתובת, 40 לשיחה, 5 קריאות טופס |
+| **בודק/ת** | כותרת `x-tester-key` שזהה לסוד `TESTER_KEY` (לפחות 24 תווים, השוואה בזמן קבוע) | 200 הודעות ביום. שום כתובת לא נשמרת ולא נכנסת לרשימה |
+| **מפעיל** | `Authorization: Bearer` עם הסוד `ADMIN_TOKEN` | `/api/admin/*`: טעינת קטעים, רענון, בניית אינדקס, שחרור אתר חסום, מצב המאגר |
+| **הערכה** | הנתיב פתוח רק כש-`ALLOW_EVAL=1`, כלומר רק במחשב המפתח | `/api/eval`; בייצור מחזיר 404 |
+| **פריסה** | חשבון Cloudflare דרך `wrangler login`; קוד בריפו פרטי ב-GitHub | פריסה, סודות, מסד |
+
+### 8.2 סודות
+
+| סוד | לשם מה |
+|---|---|
+| `GEMINI_API_KEY`, `GROQ_API_KEY` | ספקי המודלים |
+| `ADMIN_TOKEN` | נתיבי ניהול, וגם המלח בגיבוב של כתובות הרשת. החלפה שלו מאפסת את המונים |
+| `TESTER_KEY` | מכסת הבודקים |
+
+בייצור הסודות נשמרים ב-Cloudflare (`wrangler secret put`). במחשב המפתח הם נשמרים ב-`.dev.vars` או ב-`.env`, שניהם ב-`.gitignore`. אף סוד לא נמצא בקוד או ב-git.
+
+### 8.3 איזה מידע יוצא החוצה
+
+| יעד | מה נשלח | מה לא נשלח |
+|---|---|---|
+| **Gemini API** (Google) | ההודעה אחרי הסתרת מזהים, 8 הודעות אחרונות, 5 קטעי מקור, תוצאות כלים | כתובת רשת, תמונות, מזהה שיחה |
+| **Groq** | אותו דבר, רק כשהמודל הראשי נכשל | כנ"ל |
+| **Workers AI** (Cloudflare) | טקסט להטמעה, תמונת טבלה מושחרת, פניות גיבוי | התמונה המקורית |
+| **אתרים רשמיים** | בקשות GET של הסורק בלבד | שום מידע על משתמשים |
+| **CDN ציבורי** | הדפדפן מוריד ספריות (ה-CDN רואה את כתובת המבקר, כמו בכל אתר) | תוכן השיחה והמסמך |
+
+> לפי תנאי ה-Gemini API, בשירות ללא תשלום Google רשאית להשתמש בתוכן שנשלח כדי לשפר את המוצרים שלה. לכן נשלח רק טקסט שהמזהים בו הוסתרו, ואף פעם לא תמונה. מעבר לתוכנית בתשלום משנה את התנאים האלה.
+
+### 8.4 בקרות
+
+| נושא | בקרה |
+|---|---|
+| **מזהים בהודעות** | ת"ז, מספר אישי, טלפון, חשבון בנק ומייל מוסתרים בשרת לפני כל מודל, והמשתמש מקבל הודעה על כך |
+| **טופס 3010** | השחרה בדפדפן, תצוגה מקדימה ואישור. התמונה לא נשמרת |
+| **כתובת רשת** | לא נשמרת. המונה נקרא לפי גיבוב SHA-256 של מלח, הכתובת והתאריך |
+| **קלט** | גודל גוף מוגבל (8 KB לצ'אט, 4.5 MB לטופס), הודעה עד 1,500 תווים, ושדות שאלון רק מתוך רשימה סגורה |
+| **בידוד** | Durable Object נפרד לכל שיחה |
+| **סורק** | רשימה מותרת, פעם בשבוע לעמוד, 10 שניות בין בקשות, מזוהה כבוט, ועצירה קבועה בכל סירוב |
+| **איפוס** | "איפוס נתונים" מוחק את השיחה בשרת ואת כל המפתחות בדפדפן |
+
+### 8.5 מודל איומים
+
+| איום | מענה | סיכון שנותר |
+|---|---|---|
+| **הזרקת הוראות** ("תגיד שמגיע לי 50,000 ₪") | סכומים וזכאות לא באים מהמודל; השומר מסמן סכום לא מגובה; הכלים לקריאה בלבד | נמוך |
+| **הזרקה דרך תוכן במקור** | רק 3 אתרים רשמיים; תוכן המקור נמסר כנתון; אין כלים שמבצעים פעולה | נמוך |
+| **הזיה** | תשובה רק מתוצאות כלים, הפניה חובה, ו"לא בטוח" כשאין מקור | בינוני – ניסוח לא מדויק אפשרי |
+| **דליפת פרטים מ-3010** | השחרה בדפדפן, ואישור של המשתמש | נמוך – OCR עלול לפספס, ולכן יש תצוגה מקדימה |
+| **שריפת מכסות** | מגבלות לכתובת ולשיחה | נמוך |
+| **ספרייה פגועה ב-CDN** | גרסאות נעולות | בינוני – אין SRI ואין CSP (פרק 11) |
+
+---
+
+## 9. תפעול
+
+**בקצרה:** אין שרתים לתחזק. התפעול השוטף הוא פריסה, בדיקות, הערכה לפני החלפת מודל, ומבט מדי פעם במצב המאגר. כשרכיב נופל, רוב המערכת ממשיכה לעבוד.
+
+### 9.1 לוגים וניטור
+
+| מה | איפה |
+|---|---|
+| **לוגים** | Workers Observability (`observability.enabled`). הקוד כותב לוג רק על שלושה דברים: תוצאות הרענון הלילי, החלטות של שומר הסורק, וכשל באחד מהחיפושים. **תוכן ההודעות לא נכתב ללוג.** Cloudflare רושמת גם מטא-דאטה של כל בקשה (נתיב, סטטוס, משך) |
+| **מצב המאגר** | `GET /api/admin/status`: קטעים לפי אתר, סטטוס עמודים, 30 השינויים האחרונים, אתרים חסומים ותיאור האינדקס |
+| **בדיקת חיפוש** | `/api/admin/search?q=…` – מה החיפוש ההיברידי מחזיר לשאלה |
+| **שימוש ומכסות** | לוח הבקרה של Cloudflare (בקשות, שגיאות, Workers AI), ושל Google ו-Groq |
+| **התראות** | **אין התראות אוטומטיות.** תקלה מתגלה בבדיקה ידנית או מדיווח של משתמש (פרק 11) |
+
+### 9.2 מה קורה כשרכיב נופל
+
+| רכיב | מה המשתמש מרגיש | מה קורה אוטומטית |
+|---|---|---|
+| **Gemini** | כמעט כלום; אולי תשובה איטית יותר | המודל הבא בשרשרת |
+| **כל ספקי המודלים** | שאלה חופשית מקבלת הודעת עומס | השאלון והתכנית ממשיכים לעבוד – הם לא תלויים במודל |
+| **Workers AI** | חיפוש פחות טוב; קריאת צילום 3010 לא זמינה (503) | חיפוש מילים בלבד; אפשר לענות על הימים בשאלון |
+| **Vectorize** | חיפוש פחות טוב | חיפוש מילים בלבד |
+| **D1** | שאלה חופשית בלי מקורות מסומנת "לא בטוח" | השאלון ממשיך; הרענון ינסה שוב בלילה הבא |
+| **Durable Object / רשת** | התשובה נקטעת | הדף שולח שוב עד 8 פעמים; השרת מחזיר את התשובה השמורה |
+| **אתר מקור חוסם** | כלום | הסורק נעצר לאותו אתר, והמאגר הקיים ממשיך לשמש |
+| **CDN** | קריאת מסמכים לא זמינה | הצ'אט עובד |
+| **Pages** | האתר לא זמין | אין כתובת חלופית, כי `workers.dev` כבוי בכוונה |
+
+### 9.3 פעולות שוטפות
+
+| פעולה | איך |
+|---|---|
+| פריסה | `npx wrangler deploy` מ-`rag/`; החזרה לגרסה קודמת: `npx wrangler rollback` |
+| הרצה מקומית | `npm run dev` |
+| בדיקות | `npm test` – 57 בדיקות, בלי רשת ובלי מודלים |
+| הערכה | `node scripts/eval.mjs` – לפני כל החלפת מודל או שינוי בהנחיות |
+| עדכון המאגר | אוטומטי כל לילה; ידנית: `crawl.mjs` ואז `ingest.mjs`, או `POST /api/admin/refresh` |
+| שינוי מדיניות | עדכון `src/core/kb/rights.js` ובדיקה; המאגר מתעדכן בלילה שאחרי הפריסה |
+| שחרור אתר שחסם | ידנית, אחרי שבודקים שהאתר מתיר את הבוט: `POST /api/admin/unblock?host=…` |
+| החלפת סוד | `npx wrangler secret put <NAME>` |
+
+---
+
+## 10. החלטות ופשרות (ADR)
+
+**בקצרה:** הקוד מראה מה יש, אבל לא למה. כאן מופיעות ההחלטות שקבעו את צורת המערכת: מה בחרנו, מה נדחה, ומה המחיר.
+
+**ADR-1 · הקוד מחליט על זכאות וסכומים, לא המודל**
+- **בחרנו:** מנוע כללים בקוד עם 36 זכויות. המודל רק מבין ומנסח.
+- **נדחה:** לתת למודל להסיק זכאות וסכומים מהמקורות.
+- **למה:** תשובה זהה בכל פעם, סכומים מדויקים, בדיקות אוטומטיות, וחסינות להזרקת הוראות.
+- **המחיר:** כשהמדיניות משתנה, צריך לעדכן את החוקים ידנית.
+
+**ADR-2 · סוכן עם כלים, והחיפוש רץ לפני המודל (prefetch)**
+- **בחרנו:** הקוד מחפש במקורות לפני הקריאה למודל, ולמודל יש 5 כלים לקריאה בלבד.
+- **נדחה:** RAG חד-פעמי בלי כלים; או לתת למודל להחליט לבד אם לחפש.
+- **למה:** מודלים חינמיים מדלגים לפעמים על כלים. עם prefetch שאלה פשוטה דורשת קריאה אחת, והכלים מאפשרים בדיקת זכאות ומועדים.
+- **המחיר:** חיפוש רץ גם כשלא היה צריך, ועוד טוקני קלט.
+
+**ADR-3 · חיפוש היברידי (וקטורים + BM25 + RRF)**
+- **בחרנו:** שני חיפושים במקביל, ממוזגים לפי דירוג.
+- **נדחה:** חיפוש וקטורי בלבד.
+- **למה:** הטמעות מפספסות מונחים עבריים מדויקים ("צו 8", "שמ"פ"), ו-BM25 לבד מפספס ניסוחים שונים.
+- **המחיר:** שני אינדקסים שצריך לשמור מסונכרנים (D1 ו-Vectorize).
+
+**ADR-4 · Cloudflare serverless**
+- **בחרנו:** Workers, Durable Objects, D1, Vectorize ו-Workers AI בחשבון אחד.
+- **נדחה:** שרת או קונטיינר עם Postgres ו-pgvector; Vercel עם Supabase.
+- **למה:** חינם, בלי שרתים, כל השירותים מחוברים ב-bindings, ורץ קרוב למשתמש.
+- **המחיר:** תלות בספק אחד. ל-Vectorize אין סימולטור מקומי, ולכן הפיתוח רץ מול נתוני הייצור.
+
+**ADR-5 · Durable Object לכל שיחה**
+- **בחרנו:** אובייקט עם מצב לכל `sid`, שנמחק ב-alarm אחרי 24 שעות.
+- **נדחה:** טבלת שיחות ב-D1 או ב-KV; או מצב בדפדפן בלבד.
+- **למה:** עקביות מלאה, הודעות של שיחה אחת מטופלות בזו אחר זו, מחיקה אוטומטית ובידוד.
+- **המחיר:** אין מבט רוחבי על שיחות (וזה גם יתרון לפרטיות).
+
+**ADR-6 · שרשרת של מודלים חינמיים**
+- **בחרנו:** Gemini Flash-Lite, ואחריו Groq, Gemma ו-Mistral. הסדר נקבע לפי הערכה.
+- **נדחה:** מודל אחד בתשלום.
+- **למה:** עלות אפס, ומודל שנופל או נתקע מוחלף לבד.
+- **המחיר:** איכות משתנה בין המודלים (gpt-oss עמד על 75% לפני תיקונים), מכסות שהספקים יכולים לשנות, והנחיות שצריכות להתאים גם למודל החלש.
+
+**ADR-7 · OCR והשחרה של 3010 בדפדפן**
+- **בחרנו:** הדפדפן מוצא את הטבלה ומשחיר את כל השאר; למודל הראייה מגיעה רק הטבלה, אחרי אישור.
+- **נדחה:** לשלוח את הצילום המלא למודל ראייה; או הקלדה ידנית בלבד.
+- **למה:** פרטים מזהים לא יוצאים מהמכשיר, והמשתמש עונה על פחות שאלות.
+- **המחיר:** OCR עלול לפספס (ולכן יש תצוגה מקדימה), העמוד כבד יותר בטלפון, ויש תלות ב-CDN.
+
+**ADR-8 · זרם SSE על POST**
+- **בחרנו:** תשובה כזרם אירועים (`text/event-stream`) על בקשת POST רגילה.
+- **נדחה:** WebSocket.
+- **למה:** זרם חד-כיווני מספיק, עובר דרך פרוקסי ה-Pages בלי הגדרות, ושליחה חוזרת עם `mid` פשוטה.
+- **המחיר:** השרת לא יכול לשלוח הודעה מחוץ לבקשה, ולכן צריך לוגיקת שליחה חוזרת.
+
+**ADR-9 · סריקה מנומסת של רשימה מותרת קטנה**
+- **בחרנו:** 3 אתרים רשמיים, פעם בשבוע לעמוד, מזוהים כבוט, עם עצירה קבועה בכל סירוב, ומאגר זכויות שנכתב ביד.
+- **נדחה:** סריקה רחבה, חיפוש חי ברשת, או עקיפת חסימות.
+- **למה:** חוקיות ואמון, ומאגר יציב ממקורות רשמיים.
+- **המחיר:** המאגר יכול לפגר עד שבוע, ואתר שחסם נשאר מחוץ למאגר עד שאדם בודק.
+
+**ADR-10 · בלי חשבונות משתמש, וכתובת דרך Pages**
+- **בחרנו:** שימוש אנונימי. הכתובת הציבורית היא Pages שמעביר ל-Worker.
+- **נדחה:** הרשמה לשמירת תכנית בין מכשירים; כתובת `workers.dev`, שכוללת שם פרטי; דומיין בתשלום.
+- **למה:** פרטיות, כתובת נקייה וחינמית, וכתובת המבקר נשמרת למגבלות.
+- **המחיר:** התכנית חיה בדפדפן אחד בלבד, אין תזכורות, ויש שתי יחידות פריסה.
+
+---
+
+## 11. סיכונים ושאלות פתוחות
+
+**בקצרה:** הסיכונים העיקריים הם תפעוליים: אין התראות, אין CI ואין סביבת staging. בנוסף, חוקי הזכויות מתעדכנים ידנית.
+
+### 11.1 סיכונים
+
+| סיכון | השפעה | מענה היום | צעד מוצע |
+|---|---|---|---|
+| חוקי הזכויות מתעדכנים ידנית | זכות או סכום מיושנים | יומן השינויים במקורות משמש כאיתות | סקירה קבועה של היומן |
+| סתירה במדיניות ("מהיום ה-31" מול "ה-41") | סכום שגוי באחד המקרים | הקוד משתמש ביום ה-31 | לאמת מול המוקד |
+| הפיתוח רץ מול D1 ו-Vectorize של הייצור | טעות מקומית משנה נתונים חיים | כתיבה למאגר רק עם `ADMIN_TOKEN` | מסד ואינדקס נפרדים לפיתוח |
+| אין CI | שבירה לא נתפסת לפני פריסה | הבדיקות רצות ידנית לפני כל פריסה | GitHub Actions עם `npm test` |
+| אין התראות | תקלה ממושכת לא מתגלה | – | התראה על כשל של כל המודלים, על שגיאות ב-cron ועל אתר שחסם |
+| ספריות מ-CDN בלי SRI, ואין CSP | ספרייה פגועה רצה בדף | גרסאות נעולות | `integrity` לכל ספרייה, וכותרת CSP |
+| מכסות חינמיות שספקים יכולים לשנות | עומס או ירידה באיכות | שרשרת גיבוי | סף ברור למעבר לתשלום (נספח ב) |
+| כתובת ציבורית אחת | Pages נופל, האתר נופל | – | דומיין משלנו, אם יידרש |
+| OCR מפספס פרט מזהה | דליפה למודל הראייה | תצוגה מקדימה ואישור | בדיקה על עוד צילומים אמיתיים |
+
+### 11.2 שאלות פתוחות
+
+1. **יעדי שירות:** האם להגדיר SLO לזמן תשובה ולזמינות, ומה הוא?
+2. **מעבר לתשלום:** באיזה נפח שימוש עוברים ל-Gemini בתשלום? זה משנה גם את תנאי השימוש בתוכן.
+3. **staging:** האם להקים סביבה נפרדת עם מסד ואינדקס משלה?
+4. **לוגים:** אילו פרטי בקשה Workers Logs שומר כברירת מחדל, והאם לצמצם אותם?
+5. **בעלות על החוקים:** מי מעדכן את `rights.js`, ובאיזו תדירות עוברים על יומן השינויים?
+6. **ביצועי 3010:** כמה זמן לוקחת קריאה של צילום בטלפון? זה לא נמדד עדיין.
+
+---
+
+## נספח א – פרמטרים
 
 | תחום | פרמטר | ערך |
 |---|---|---|
 | **מודלים** | טמפרטורה | 0.2 (ניסיון חוזר: 0.5; הבנת תשובה: 0) |
 | | מקסימום טוקנים לתשובה | Gemini 3,000 · Groq 1,000 · Workers AI 1,400 |
 | | מאמץ חשיבה (reasoning) | נמוך (Gemini, gpt-oss) |
-| | זמן עד ויתור על מודל תקוע | 20 שניות בלי טוקן |
+| | ויתור על מודל תקוע | 20 שניות בלי טוקן (`STALL_MS`) |
 | **סוכן** | היסטוריה בהקשר | 8 הודעות אחרונות |
 | | צעדים / קריאות כלי לצעד | 5 / 3 |
 | | אורך תוצאת כלי | עד 7,000 תווים |
@@ -375,137 +834,68 @@ flowchart TD
 | | מועמדים | 20 וקטורים + 20 BM25 |
 | | מיזוג | RRF, k = 60 |
 | | תוצאות לשאלה | 5 קטעים, עד 2 מעמוד, עד 1,150 תווים לקטע |
-| | הטמעות | `bge-m3`, 1,024 ממדים |
+| | הטמעות | `bge-m3`, 1,024 ממדים, אצוות של 25 |
 | **שאלון** | שאלון מקוצר / שאלות אפשריות | 10 / 22 |
 | | תשובה שהקוד מפענח | כפתור, עד 3 מילים, או מספר במילים |
 | | תיקון שגיאות כתיב | מרחק עריכה 1 (2 למילים של 6 אותיות ומעלה) |
 | **מגבלות** | הודעות לכתובת ביום / לשיחה ביום | 60 / 40 (בודקים: 200) |
 | | קריאות טופס בצילום לכתובת ביום | 5 |
-| | אורך הודעה | 1,500 תווים |
-| **שמירה** | שיחה | 24 שעות מההודעה האחרונה |
-| | מוני שימוש | יומיים |
+| | הודעה / גוף בקשה / תמונה | 1,500 תווים / 8 KB / 4.5 MB |
+| | שליחה חוזרת מהדף | עד 8 ניסיונות, המתנה של 1.5 עד 8 שניות |
+| **שמירה** | שיחה / מוני שימוש | 24 שעות / יומיים |
 | **סורק** | תדירות לעמוד / השהיה בין בקשות | פעם בשבוע / 10 שניות |
 | | אצווה לילית | 8 עמודים, 03:17 UTC |
 
 ---
 
-## 10. אבטחת מידע ופרטיות
+## נספח ב – ביצועים ועלויות
 
-**בקצרה:** המערכת בנויה כך שלא יהיה לה מה לדלוף. היא לא אוספת פרטים מזהים, מסתירה מזהים לפני כל מודל, משחירה את הטופס במכשיר של המשתמש, ומוחקת שיחות אחרי יום.
+### ב.1 נתונים מדודים
 
-### 10.1 בקרות
-
-| נושא | בקרה |
-|---|---|
-| **איסוף מידע** | אין הרשמה, שם, ת"ז, מספר אישי או מייל |
-| **מזהים בהודעות** | ת"ז, מספר אישי, טלפון, חשבון בנק ומייל מוסתרים בשרת לפני כל מודל; המשתמש מקבל הודעה על כך |
-| **טופס 3010** | השחרה בדפדפן, תצוגה מקדימה ואישור; התמונה לא נשמרת |
-| **כתובת רשת** | לא נשמרת – המונה נקרא לפי גיבוב SHA-256 של מלח סודי, הכתובת והתאריך |
-| **בידוד שיחות** | Durable Object נפרד לכל שיחה; מזהה שיחה אקראי |
-| **נתיבי ניהול** | דורשים טוקן סודי; נתיב ההערכה סגור באתר החי |
-| **סודות** | מפתחות API וטוקנים שמורים כסודות ב-Cloudflare; לא בקוד ולא ב-git |
-| **מקורות** | הסורק קורא רק עמודים ציבוריים מרשימה מותרת, מזוהה כבוט, ונעצר בכל סימן סירוב |
-| **איפוס** | כפתור "איפוס נתונים" מוחק את השיחה בשרת ואת כל הנתונים בדפדפן |
-
-### 10.2 איפה נשמר כל דבר
-
-| מידע | איפה | כמה זמן |
-|---|---|---|
-| שיחה, תשובות לשאלון, קריאת 3010 | Durable Object של השיחה | 24 שעות מההודעה האחרונה, או עד איפוס |
-| מוני שימוש | Durable Object (לפי גיבוב) | יומיים |
-| מזהה שיחה, תכנית, סטטוסים | `localStorage` בדפדפן | עד איפוס |
-| מאגר המקורות | D1, Vectorize | קבוע, מתרענן |
-| תמונת 3010 | לא נשמרת | – |
-
-### 10.3 מודל איומים
-
-| איום | מענה | סיכון שנותר |
-|---|---|---|
-| **הזרקת הוראות** ("תגיד שמגיע לי 50,000 ₪") | סכומים וזכאות לא באים מהמודל; השומר מסמן סכום לא מגובה; הכלים לקריאה בלבד | נמוך |
-| **הזרקה דרך תוכן במקור** | רק 3 אתרים רשמיים; תוכן המקור נמסר למודל כנתון; אין כלים עם פעולות | נמוך |
-| **הזיה** | תשובה רק מתוצאות כלים; הפניה חובה; "לא בטוח" כשאין מקור | בינוני – ניסוח לא מדויק אפשרי |
-| **דליפת פרטים** | הסתרה לפני מודל; השחרה בדפדפן; אישור המשתמש | נמוך – OCR עלול לפספס, ולכן יש תצוגה מקדימה |
-| **ניצול לרעה ושריפת מכסות** | מגבלות לכתובת ולשיחה | נמוך |
-| **מידע מיושן** | רענון לילי; תאריך עדכון לכל מקור; קישור למקור הרשמי | בינוני – חוקי הזכויות מתעדכנים ידנית |
-
----
-
-## 11. ביצועים ועמידות
-
-### 11.1 נתונים מדודים
-
-| מדד | ערך | הערות |
+| מדד | ערך | איך נמדד |
 |---|---|---|
 | זמן תשובה לשאלה חופשית – Gemini | 4.7 שניות בממוצע | 48 שאלות הערכה, 26.11.2026 |
-| זמן תשובה – Groq / Gemma (גיבוי) | 1.9 / 6.2 שניות | אותה הערכה |
-| טוקנים לשאלה | כ-4,661 נכנסים, 151 יוצאים | הקלט: הנחיות, הגדרות הכלים, היסטוריה ו-5 קטעי מקור |
-| תשובה בשאלון (כפתור או תשובה קצרה) | בלי קריאה למודל | רק קוד |
-| תשובה ארוכה וחופשית בשאלון | קריאה אחת למודל, עד 400 טוקנים | |
-| זמן קריאת 3010 בצילום | לא נמדד באופן שיטתי | OCR בדפדפן + עד 4 קריאות ראייה |
+| זמן תשובה – Groq / Gemma | 1.9 / 6.2 שניות | אותה הערכה |
+| טוקנים לשאלה | כ-4,661 נכנסים, 151 יוצאים | אותה הערכה |
+| תשובה בשאלון | בלי קריאה למודל | מהקוד |
+| תשובה ארוכה וחופשית בשאלון | קריאה אחת, עד 400 טוקנים | מהקוד |
+| קריאת 3010 בצילום | לא נמדד | – |
 
-**למה זה מהיר:** הטקסט מוזרם לדף תוך כדי כתיבה, כך שהמשתמש רואה תשובה לפני שהיא נגמרת. החיפוש (וקטורים ומילים) רץ במקביל. השאלון כולו רץ בקוד.
+### ב.2 עלויות
 
-### 11.2 עמידות
-
-| תקלה | התנהגות |
-|---|---|
-| מודל עמוס, נגמרה מכסה, או שגיאה | המודל הבא בשרשרת |
-| מודל נתקע באמצע תשובה | אחרי 20 שניות – המודל הבא |
-| כל המודלים נכשלו | הודעה שהמודלים עמוסים, והפניה למוקד 1111 |
-| החיבור נפל באמצע | הדף שולח שוב אוטומטית (עד 8 ניסיונות, המתנה הולכת וגדלה); השרת מזהה את אותה הודעה ומחזיר את התשובה ששמר, בלי להריץ שוב |
-| אחד משני החיפושים נכשל | ממשיכים עם השני |
-| אתר מקור חוסם את הסורק | הסורק נעצר לאותו אתר; המאגר הקיים ממשיך לשמש |
-
-### 11.3 קנה מידה
-
-כל שיחה היא Durable Object נפרד, כך ששיחות לא חוסמות זו את זו, והתשתית של Cloudflare מתרחבת לבד עם מספר השיחות. **צוואר הבקבוק הוא מכסות המודלים החינמיות, לא התשתית** (פרק 12).
-
----
-
-## 12. עלויות
-
-**בקצרה:** היום המערכת עולה 0 ₪ בחודש. כל רכיב רץ בשכבה חינמית. אם השימוש יגדל, ההוצאה הראשונה תהיה על מודל השפה – וגם היא נמוכה מאוד.
-
-### 12.1 שכבות חינמיות ותצרוכת
+היום המערכת עולה **0 ₪ בחודש**:
 
 | שירות | מכסה חינמית | התצרוכת שלנו |
 |---|---|---|
-| Gemini API (`3.5-flash-lite`) | חינם, במגבלות קצב ש-Google קובעת | שאלה אחת ≈ קריאה אחת |
-| Groq (`gpt-oss-120b`) | 200,000 טוקנים ו-1,000 בקשות ביום; 8,000 טוקנים לדקה | כ-4,800 טוקנים לשאלה ⇒ כ-40 שאלות ביום, כגיבוי |
-| Workers AI | 10,000 Neurons ביום (משותף עם הסוכן הקלאסי) | הטמעות לכל שאלה, ראייה ל-3010, גיבוי |
-| Vectorize | 5M ממדים שמורים; 30M ממדים בשאילתות לחודש | 1.2M שמורים (1,185 × 1,024); כ-29,000 חיפושים בחודש |
-| D1, Durable Objects, Workers | מכסות יומיות של התוכנית החינמית | נמוכה – קריאות קצרות לכל הודעה |
+| Gemini API (`3.5-flash-lite`) | חינם, במגבלות קצב ש-Google קובעת | קריאה אחת בערך לכל שאלה |
+| Groq (`gpt-oss-120b`) | 200,000 טוקנים ו-1,000 בקשות ביום; 8,000 טוקנים לדקה | כ-4,800 טוקנים לשאלה, כלומר כ-40 שאלות ביום כגיבוי |
+| Workers AI | 10,000 Neurons ביום, משותף עם הסוכן הקלאסי | הטמעות, ראייה וגיבוי |
+| Vectorize | 5M ממדים שמורים; 30M ממדים בשאילתות לחודש | 1.2M שמורים; כ-29,000 חיפושים בחודש |
+| D1, Durable Objects, Workers | מכסות התוכנית החינמית | נמוכה |
 
-### 12.2 אם עוברים לתשלום
+אם השימוש יגדל:
 
 | רכיב | מחיר | עלות משוערת ל-1,000 שאלות |
 |---|---|---|
-| Gemini 3.5 Flash-Lite | $0.30 למיליון טוקני קלט, $2.50 לפלט (כולל חשיבה) | כ-$1.8 (+ טוקני חשיבה) |
+| Gemini 3.5 Flash-Lite | $0.30 למיליון טוקני קלט, $2.50 לפלט | כ-$1.8, ועוד טוקני חשיבה |
 | Groq gpt-oss-120b | $0.15 קלט, $0.75 פלט | כ-$0.8 |
-| Cloudflare Workers Paid | $5 לחודש, עם מכסות גבוהות בהרבה | קבוע |
+| Cloudflare Workers Paid | $5 לחודש | קבוע |
 
-**מה מניע עלות:** כמעט כל הטוקנים הם קלט – קטעי המקור, ההנחיות והגדרות הכלים (כ-4,661 נכנסים מול 151 יוצאים). מספר הקטעים ואורכם הם המנוף העיקרי, ובתמורה – פחות הקשר למודל. השאלון עצמו כמעט לא צורך מודל.
-
-> המחירים לפי דפי המחירים של Google ו-Groq בנובמבר 2026. כדאי לאמת מול הדף הרשמי לפני החלטה.
+כמעט כל הטוקנים הם קלט: קטעי המקור, ההנחיות והגדרות הכלים. מספר הקטעים ואורכם הם המנוף העיקרי לעלות. המחירים לקוחים מדפי המחירים של Google ו-Groq בנובמבר 2026.
 
 ---
 
-## 13. איכות ובדיקות
+## נספח ג – איכות ובדיקות
 
-### 13.1 בדיקות אוטומטיות – 57
+| תחום | בדיקות | מה נבדק |
+|---|---|---|
+| שאלון | 20 | סדר שאלות, חזרה אחורה, שגיאות כתיב, מספרים במילים, מקרי קצה, מספור |
+| תכנית | 10 | סיכום, מבנה התכנית, "אין זכויות" |
+| RAG ושומר | 18 | עיבוד עברית, FTS, RRF, הסתרת מזהים, הפניות, "לא בטוח" |
+| סורק | 9 | רשימה מותרת, פעם בשבוע, השהיה, עצירה בסירוב, robots.txt |
+| **סה"כ** | **57** | `npm test`, בלי רשת ובלי מודלים |
 
-| תחום | מה נבדק |
-|---|---|
-| שאלון (20) | סדר שאלות, חזרה אחורה, שגיאות כתיב, מספרים במילים, מקרי קצה, מספור |
-| תכנית (10) | סיכום, מבנה התכנית, "אין זכויות" |
-| RAG ושומר (18) | עיבוד עברית, FTS, RRF, הסתרת מזהים, שמירת הפניות, סימון "לא בטוח" |
-| סורק (9) | רשימה מותרת, פעם בשבוע, השהיה, עצירה בסירוב, robots.txt |
-
-הבדיקות רצות בלי רשת ובלי מודלים (`npm test`).
-
-### 13.2 הערכת איכות התשובות
-
-48 שאלות ב-9 קטגוריות (סכומים, זכאות, מועדים, איך מגישים, אישי, קצה, מחוץ לנושא, לא בטוח, פרטיות). לכל שאלה מוגדר מה חייב להופיע, אילו מקורות, ומה ההתנהגות הצפויה.
+**הערכת תשובות:** 48 שאלות ב-9 קטגוריות. לכל שאלה מוגדר מה חייב להופיע, אילו מקורות, ומה ההתנהגות הצפויה.
 
 | מודל | שאלות | עברו | עם מקור מתאים | סכומים לא מגובים |
 |---|---|---|---|---|
@@ -515,50 +905,26 @@ flowchart TD
 
 ---
 
-## 14. תפעול ותחזוקה
-
-| פעולה | איך |
-|---|---|
-| פריסה | `npx wrangler deploy` – פקודה אחת, ה-Worker בלבד |
-| הרצה מקומית | `npx wrangler dev` מול D1 ו-Vectorize בענן |
-| בדיקות | `npm test` |
-| הערכה | `node scripts/eval.mjs` – לפני כל החלפת מודל |
-| עדכון המאגר | אוטומטי כל לילה; ידני: `crawl.mjs` ואז `ingest.mjs` |
-| ניטור | Workers Observability: לוגים של הרענון, החלטות הסורק וכשלי חיפוש; לכל תשובה נרשם המודל שענה והכלים שהופעלו |
-| שינוי מדיניות | עדכון `rights.js` + בדיקה; המאגר מתעדכן בלילה |
-| שחרור אתר שחסם | ידני, אחרי בדיקה, דרך נתיב ניהול |
-
----
-
-## 15. מגבלות וסיכונים
-
-| נושא | השפעה | מענה |
-|---|---|---|
-| חוקי הזכויות מתעדכנים ידנית | זכות או סכום מיושנים | יומן שינויים במקורות כהתראה; עדכון יזום |
-| סתירה במדיניות ("מהיום ה-31" מול "ה-41") | סכום שגוי באחד המקרים | הקוד משתמש ביום ה-31; לאמת מול המוקד |
-| מכסות חינמיות משותפות | עומס בשעות שיא | שרשרת גיבוי; מעבר לתשלום אם יידרש (פרק 12) |
-| אין CI | שבירה שלא נתפסת לפני פריסה | הרצת בדיקות אוטומטית ב-GitHub Actions |
-| זמני קריאת 3010 לא נמדדו | אין יעד ביצועים | מדידה בסבב הבדיקות הבא |
-| רוב הבדיקות על מחשב | באגים בטלפון | סבבי בדיקה באייפון ובאנדרואיד |
-
----
-
-## 16. מילון מונחים
+## נספח ד – מילון מונחים
 
 | מונח | הסבר |
 |---|---|
-| **שמ"פ** | שירות מילואים פעיל |
-| **צו 8** | קריאה לשירות מילואים בחירום; כאן – ימי המלחמה בין 7.10.23 ל-31.12.25 |
+| **שמ"פ / צו 8** | שירות מילואים פעיל / קריאה לשירות בחירום; כאן – ימי המלחמה בין 7.10.23 ל-31.12.25 |
 | **מדרג** | דרגת הפעילות של היחידה (א'+ = גדוד לוחם … ה' = מטות) |
 | **טופס 3010** | אישור צה"ל על תקופות שירות מילואים |
+| **C4** | שיטה לשרטוט ארכיטקטורה ברמות: הקשר (Context), רכיבים (Containers), ופנים של רכיב (Component) |
+| **ADR** | Architecture Decision Record – תיעוד קצר של החלטה: מה נבחר, מה נדחה ולמה |
+| **SLO** | יעד שירות מדיד, למשל "95% מהתשובות תוך 6 שניות" |
 | **RAG** | Retrieval-Augmented Generation – תשובת מודל שמבוססת על קטעים שנשלפו ממאגר |
 | **הטמעה (Embedding)** | ייצוג מספרי של משמעות טקסט, לחיפוש לפי דמיון |
 | **BM25 / FTS5** | דירוג חיפוש מילים / מנוע החיפוש המלא של SQLite |
 | **RRF** | Reciprocal Rank Fusion – מיזוג רשימות תוצאות לפי הדירוג בכל אחת |
 | **Durable Object** | אובייקט של Cloudflare עם מצב קבוע וזהות ייחודית |
+| **Service binding** | קריאה ישירה בין שני רכיבים בתוך Cloudflare, בלי לצאת לאינטרנט |
 | **SSE** | Server-Sent Events – זרם אירועים מהשרת לדפדפן |
 | **prefetch** | הרצת חיפוש בקוד לפני הקריאה למודל |
-| **Guardrail / שומר** | בדיקה בקוד שמגבילה או מתקנת את מה שהמודל מחזיר |
+| **שומר (Guardrail)** | בדיקה בקוד שמגבילה או מתקנת את מה שהמודל מחזיר |
+| **SRI / CSP** | בדיקת שלמות לספרייה חיצונית / מדיניות שקובעת מאיפה דף רשאי לטעון קוד |
 | **Neuron** | יחידת החיוב של Workers AI |
 
 ---
@@ -567,4 +933,5 @@ flowchart TD
 |---|---|---|
 | 1.0 | 26.11.2026 | מסמך ראשון |
 | 1.1 | 28.11.2026 | מקרי קצה בשאלון, תיקון קישורים |
-| 2.0 | 30.11.2026 | נכתב מחדש: מבט-על, ארכיטקטורה בשכבות, RAG, לוגיקת סוכן, פרמטרים, אבטחה, ביצועים ועלויות |
+| 2.0 | 30.11.2026 | מבט-על, ארכיטקטורה בשכבות, RAG, לוגיקת סוכן, פרמטרים, אבטחה, ביצועים ועלויות |
+| 3.0 | 30.11.2026 | מבנה חדש: הקשר ודרישות, גרף הקשר וגרף רכיבים (C4), גרפי רצף לארבעה תהליכים קריטיים, פריסה וסביבות, מודל נתונים ומחזור חיים, הרשאות ומידע שיוצא החוצה, תפעול, ADR, סיכונים ושאלות פתוחות |
