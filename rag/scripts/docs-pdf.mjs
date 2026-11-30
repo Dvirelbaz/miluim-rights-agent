@@ -35,28 +35,40 @@ function page(md, lang) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 16mm 14mm 18mm; }
-  body { font: 10.5pt/1.55 Rubik, Arial, sans-serif; color: #151a2d; margin: 0; }
-  h1 { font-size: 21pt; color: #4338ca; margin: 0 0 6pt; line-height: 1.25; }
-  h2 { font-size: 14.5pt; color: #4338ca; border-bottom: 1.5pt solid #e4e6f1; padding-bottom: 3pt; margin: 18pt 0 6pt; break-after: avoid; }
-  h3 { font-size: 12pt; margin: 12pt 0 4pt; break-after: avoid; }
+  /* The site's "coffee and caramel" palette: espresso headings, caramel accents, cream panels. */
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  body { font: 10.3pt/1.55 Rubik, Arial, sans-serif; color: #2a1d15; margin: 0; }
+  h1 { font-size: 22pt; color: #4a2c19; margin: 0 0 4pt; line-height: 1.2; }
+  h2 { font-size: 14.5pt; color: #6b4226; border-bottom: 1.5pt solid #ead8c3; padding-bottom: 3pt; margin: 20pt 0 6pt; break-after: avoid; }
+  h3 { font-size: 11.8pt; color: #8a4b22; margin: 12pt 0 4pt; break-after: avoid; }
   p, li { margin: 3pt 0; }
   ul, ol { margin: 3pt 0 6pt; padding-${rtl ? 'right' : 'left'}: 18pt; padding-${rtl ? 'left' : 'right'}: 0; }
-  blockquote { margin: 0 0 10pt; padding: 6pt 10pt; background: #f1ecff; border-${rtl ? 'right' : 'left'}: 3pt solid #7c3aed; color: #3b3f55; border-radius: 4pt; }
+  blockquote { margin: 8pt 0 10pt; padding: 7pt 11pt; background: #fbf3ea; border-${rtl ? 'right' : 'left'}: 3pt solid #c0682e; color: #4a3527; border-radius: 4pt; }
   blockquote p { margin: 1pt 0; }
   hr { display: none; }
-  code { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 8.8pt; background: #f1f2f8; padding: 0 3pt; border-radius: 3pt; unicode-bidi: isolate; }
-  pre { direction: ltr; text-align: left; background: #f6f7fc; border: 1pt solid #e4e6f1; border-radius: 6pt; padding: 8pt 10pt; font-size: 8pt; line-height: 1.45; overflow: hidden; white-space: pre-wrap; break-inside: avoid; }
+  code { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 8.6pt; background: #f6eee5; padding: 0 3pt; border-radius: 3pt; direction: ltr; unicode-bidi: isolate; }
+  pre { direction: ltr; text-align: left; background: #fbf7f2; border: 1pt solid #ead8c3; border-radius: 6pt; padding: 8pt 10pt; font-size: 8pt; line-height: 1.45; overflow: hidden; white-space: pre-wrap; break-inside: avoid; }
   pre code { background: none; padding: 0; font-size: inherit; }
-  pre.mermaid { background: #fff; border: 1pt solid #e4e6f1; text-align: center; padding: 6pt; }
-  pre.mermaid svg { max-width: 100%; height: auto; max-height: 230mm; }
-  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: auto; }
+  pre.mermaid { background: #fff; border: 1pt solid #ead8c3; text-align: center; padding: 6pt; }
+  pre.mermaid svg { max-width: 100%; height: auto; max-height: 215mm; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.3pt; break-inside: auto; }
   tr { break-inside: avoid; }
-  th, td { border: 1pt solid #dfe2ee; padding: 4pt 6pt; vertical-align: top; text-align: start; }
-  th { background: #eef0fa; font-weight: 700; }
-  tr:nth-child(even) td { background: #fafbfe; }
-  a { color: #5b3fe0; text-decoration: none; }
+  th, td { border: 1pt solid #e8d9c8; padding: 4pt 6pt; vertical-align: top; text-align: start; }
+  th { background: #f4e6d6; color: #4a2c19; font-weight: 700; }
+  tr:nth-child(even) td { background: #fdfaf6; }
+  a { color: #a3521f; text-decoration: none; }
   strong { font-weight: 700; }
+  /* Cover page: title, subtitle and the document-control table; then the contents on a page of its own. */
+  .cover { min-height: 255mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .band { height: 9mm; border-radius: 4pt; background: linear-gradient(120deg, #e9a85a, #cf7436); margin-bottom: 14mm; }
+  .cover h1 { font-size: 30pt; }
+  .cover h2 { border: 0; font-size: 17pt; color: #c0682e; margin: 0 0 12mm; }
+  .cover table { font-size: 10pt; }
+  .cover table thead { display: none; }
+  .cover td:first-child { width: 32%; background: #f4e6d6; }
+  .toc { break-after: page; }
+  .toc ol, .toc ul { font-size: 11.5pt; line-height: 1.9; padding-${rtl ? 'right' : 'left'}: 28pt; }
+  .chapter-1 { break-before: page; }
 </style>
 </head>
 <body>
@@ -64,8 +76,19 @@ function page(md, lang) {
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script>
-  document.getElementById('doc').innerHTML = marked.parse(${JSON.stringify(body)});
-  mermaid.initialize({ startOnLoad: false, theme: 'neutral', fontFamily: 'Arial, sans-serif', themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '14px' }, flowchart: { htmlLabels: false, wrappingWidth: 260, padding: 12 } });
+  const doc = document.getElementById('doc');
+  doc.innerHTML = marked.parse(${JSON.stringify(body)});
+  // Everything before the first rule is the cover; between the first and second rule, the contents.
+  const parts = [[]];
+  for (const node of [...doc.childNodes]) { if (node.nodeName === 'HR') parts.push([]); else parts[parts.length - 1].push(node); }
+  const wrap = (nodes, cls) => { const s = document.createElement('section'); s.className = cls; nodes.forEach((n) => s.appendChild(n)); return s; };
+  if (parts.length > 2) {
+    const cover = wrap(parts[0], 'cover');
+    const band = document.createElement('div'); band.className = 'band'; cover.prepend(band);
+    doc.replaceChildren(cover, wrap(parts[1], 'toc'), ...parts.slice(2).flat());
+    doc.querySelector('.toc ~ h2')?.classList.add('chapter-1');
+  }
+  mermaid.initialize({ startOnLoad: false, theme: 'base', fontFamily: 'Arial, sans-serif', themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '14px', primaryColor: '#f8ecdf', primaryBorderColor: '#c0682e', primaryTextColor: '#2a1d15', lineColor: '#8a5a3a', secondaryColor: '#fdf7f0', tertiaryColor: '#fffaf5', clusterBkg: '#fdf8f3', clusterBorder: '#d9b99a', edgeLabelBackground: '#ffffff', actorBkg: '#f8ecdf', actorBorder: '#c0682e', noteBkgColor: '#fbf3ea' }, flowchart: { htmlLabels: false, wrappingWidth: 260, padding: 12 } });
   window.__ready = (async () => { await document.fonts.ready; await mermaid.run({ querySelector: 'pre.mermaid' }); return true; })();
 </script>
 </body>
@@ -92,15 +115,21 @@ async function chrome() {
   return { send, close };
 }
 
-const footer = (lang) => `<div style="font: 8px Arial, sans-serif; color: #8a90a6; width: 100%; padding: 0 14mm; display: flex; justify-content: space-between; direction: ${lang === 'he' ? 'rtl' : 'ltr'};">
-  <span>${lang === 'he' ? 'דיסקית – מסמך ארכיטקטורה · 26.11.2026' : 'Diskit – architecture · 26.11.2026'}</span>
-  <span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
+// Version and date come from the document-control table at the top of the Markdown.
+const meta = (md) => ({
+  version: (md.match(/\*\*(?:גרסת מסמך|Document version)\*\* \| ([^|\n]+)/) || [])[1]?.trim() || '',
+  date: (md.match(/\*\*(?:תאריך|Date)\*\* \| ([^|\n]+)/) || [])[1]?.trim() || '',
+});
+const footer = (lang, { version, date }) => `<div style="font: 8px Arial, sans-serif; color: #9a8573; width: 100%; padding: 0 15mm; display: flex; justify-content: space-between; direction: ${lang === 'he' ? 'rtl' : 'ltr'};">
+  <span>${lang === 'he' ? `דיסקית – מסמך ארכיטקטורה · גרסה ${version} · ${date}` : `Diskit – architecture document · version ${version} · ${date}`}</span>
+  <span style="direction: ltr;"><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
 
 const { send, close } = await chrome();
 try {
   for (const lang of ['he', 'en']) {
     const html = path.join(os.tmpdir(), `ARCHITECTURE.${lang}.html`);
-    fs.writeFileSync(html, page(fs.readFileSync(path.join(DOCS, `ARCHITECTURE.${lang}.md`), 'utf8'), lang));
+    const md = fs.readFileSync(path.join(DOCS, `ARCHITECTURE.${lang}.md`), 'utf8');
+    fs.writeFileSync(html, page(md, lang));
     await send('Page.navigate', { url: `file:///${html.replace(/\\/g, '/')}` });
     let ok = false;
     for (let i = 0; i < 60 && !ok; i++) {
@@ -111,7 +140,7 @@ try {
     const svgs = (await send('Runtime.evaluate', { expression: 'document.querySelectorAll("pre.mermaid svg").length', returnByValue: true })).result.value;
     const pdf = await send('Page.printToPDF', {
       printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true,
-      headerTemplate: '<div></div>', footerTemplate: footer(lang),
+      headerTemplate: '<div></div>', footerTemplate: footer(lang, meta(md)),
     });
     const out = path.join(DOCS, `ARCHITECTURE.${lang}.pdf`);
     fs.writeFileSync(out, Buffer.from(pdf.data, 'base64'));
