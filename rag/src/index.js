@@ -190,7 +190,10 @@ async function handle(request, env) {
     if (!fromText && !(await underIpLimit(request, env, 'document'))) return json({ error: 'daily_limit' }, 429);
     try {
       // Periods the person checked and corrected in the page ("confirmed") are taken as they are.
+      const t0 = Date.now();
       const reading = fromText ? { periods: fromText, docType: b.confirmed ? 'טופס 3010 (אושר)' : 'מסמך PDF', totalDays: null, trusted: b.confirmed === true } : await readServiceImage(env, b.image);
+      // One structured log line per reading: how it was read, never what it says.
+      console.log(JSON.stringify({ event: 'document', source: fromText ? (b.confirmed ? 'confirmed' : 'pdf_text') : 'image', model: reading.model || null, score: reading.score ?? null, trusted: !!reading.trusted, periods: reading.periods.length, ms: Date.now() - t0 }));
       if (!reading.periods.length) throw Object.assign(new Error('no_periods'), { code: 'no_periods' });
       const clean = { periods: reading.periods, docType: reading.docType, totalDays: reading.totalDays, trusted: reading.trusted };
       await stub(env, b.sid).fetch('https://do/document', { method: 'POST', body: JSON.stringify({ reading: clean }) });

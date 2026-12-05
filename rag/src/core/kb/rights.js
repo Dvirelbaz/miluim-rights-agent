@@ -42,6 +42,15 @@ function thresholdWithWar(p, n, label) {
 }
 // 2026 days paid "from day N" when counting continues from the war days.
 const paidDaysFrom = (p, startDay) => Math.max(0, Math.min(p.days2026, p.days2026 + war(p) - (startDay - 1)));
+// The 40-day daily grants: the IDF policy page ("מדיניות 2026") pays them for the days "from day 31" –
+// twice, including its binding footnote – while one heading there and Kol Zchut say "from day 41".
+// The engine follows the primary source (day 31) and shows the day-41 estimate next to it when they differ.
+function dailyGrantAmount(p, rate) {
+  const n = paidDaysFrom(p, 31);
+  const main = `כ-${ils(n * rate)} (${rate} ₪ × ${n} ימים, הערכה)`;
+  const n41 = paidDaysFrom(p, 41);
+  return n41 === n ? main : `${main}. לפי "כל זכות" התשלום מהיום ה-41 – כ-${ils(n41 * rate)}`;
+}
 // Role answers: 'combat' | 'combat_support' | 'hagmar' | 'rear' | 'unknown' (true/false from older versions).
 const isCombat = (v) => v === true || v === 'combat';
 const combatCond = (p, field, label, supportCounts) => {
@@ -177,8 +186,7 @@ export const RIGHTS = [
     amount: (p) => {
       const rate = byTier(p, { 'A+': 46, A: 39, B: 31, C: 31, D: 18, E: 11 });
       if (!rate || !known(p.days2026)) return '11–46 ₪ ליום מהיום ה-31, לפי מדרג';
-      const n = paidDaysFrom(p, 31);
-      return `כ-${ils(n * rate)} (${rate} ₪ × ${n} ימים, הערכה)`;
+      return dailyGrantAmount(p, rate);
     },
     steps: () => ['תשלום אוטומטי לחשבון הבנק הרשום בצה"ל', 'מועדי התשלום לפי מדיניות ייעודית שמפורסמת באתר המילואים'],
     documents: () => [],
@@ -194,8 +202,7 @@ export const RIGHTS = [
     amount: (p) => {
       const rate = byTier(p, { 'A+': 83, A: 71, B: 60, C: 60, D: 33, E: 21 });
       if (!rate || !known(p.days2026)) return '21–83 ₪ ליום, לפי מדרג';
-      const n = paidDaysFrom(p, 31);
-      return `כ-${ils(n * rate)} (${rate} ₪ × ${n} ימים, הערכה)`;
+      return dailyGrantAmount(p, rate);
     },
     steps: () => ['תשלום אוטומטי לחשבון הבנק הרשום בצה"ל', 'לוודא שפרטי הילדים מעודכנים במערכות צה"ל'],
     documents: () => [],

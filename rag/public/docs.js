@@ -4,18 +4,24 @@
 // masking of ID, account and phone numbers, and a quick keyword classification.
 // Only the masked text is sent on for AI analysis; the file itself never leaves the browser.
 
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+// Pinned versions with Subresource Integrity: the browser refuses a file whose hash differs, so a
+// changed or compromised CDN copy never runs. To upgrade a library, change the URL and its hash together:
+//   curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A
+// The workers, WASM and language data these libraries load by themselves are limited by the page's CSP (public/_headers).
+const PDFJS = { src: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', integrity: 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e' };
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const MAMMOTH = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
-const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const MAMMOTH = { src: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', integrity: 'sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz' };
+const TESSERACT = { src: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', integrity: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F' };
 
 export const MAX_FILE_MB = 15;
 export const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.txt';
 
 const loaded = {};
-function loadScript(src) {
+function loadScript({ src, integrity }) {
   loaded[src] ||= new Promise((resolve, reject) => {
     const s = document.createElement('script');
+    s.integrity = integrity;
+    s.crossOrigin = 'anonymous';
     s.src = src;
     s.onload = resolve;
     s.onerror = () => reject(new Error('script_failed'));
@@ -35,7 +41,8 @@ export async function extractText(file, onStep) {
     onStep('טוען קורא PDF');
     await loadScript(PDFJS);
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-    const doc = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    // isEvalSupported: false – no generated code for fonts, so the CSP needs no 'unsafe-eval'.
+    const doc = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
     let text = '';
     for (let i = 1; i <= Math.min(doc.numPages, 15); i++) {
       onStep(`קורא עמוד ${i} מתוך ${doc.numPages}`);

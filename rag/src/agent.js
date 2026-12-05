@@ -97,6 +97,7 @@ const stripCites = (s) => s.replace(CITE_RE, '').replace(/\n\n⚠️[\s\S]*$/, '
 export async function runAgent({ env, state, question, emit = () => {}, chainSpec, mode = env.AGENT_MODE || 'prefetch', signal, summary = false, side = false, smalltalk = false }) {
   const chain = availableChain(env, chainSpec);
   if (!chain.length) throw Object.assign(new Error('no model configured'), { code: 'not_configured' });
+  const t0 = Date.now();
   const cites = new Citations();
   const q = redactPII(String(question).slice(0, 1500));
   if (q !== String(question).slice(0, 1500)) emit({ type: 'notice', text: 'הסתרתי מספר מזהה/טלפון מההודעה – אין צורך לשלוח אותם.' });
@@ -183,7 +184,22 @@ export async function runAgent({ env, state, question, emit = () => {}, chainSpe
   state.history = state.history.slice(-HISTORY);
   const result = { type: 'final', text: g.text, sources: g.sources, unsure: g.unsure, declined: g.declined, ungrounded: g.ungrounded, model, tools: toolLog, usage, trace };
   emit(result);
+  console.log(JSON.stringify(answerTrace({ kind: summary ? 'summary' : side ? 'side' : smalltalk ? 'smalltalk' : 'question', model, toolLog, trace, usage, g, ms: Date.now() - t0 })));
   return result;
+}
+
+// One structured log line per answer (Workers Observability can filter and chart its fields).
+// Only how the answer was made – never the question, the answer text, the profile or the chat id.
+export function answerTrace({ kind, model, toolLog, trace, usage, g, ms }) {
+  const fallbacks = trace.filter((e) => e.type === 'fallback');
+  return {
+    event: 'answer', kind, model, ms,
+    steps: trace.filter((e) => e.step !== undefined).length,
+    tools: toolLog,
+    fallbacks: fallbacks.map((e) => `${e.model}:${e.code}`),
+    tokensIn: usage.prompt, tokensOut: usage.completion,
+    sources: g.sources.length, unsure: !!g.unsure, declined: !!g.declined, ungrounded: g.ungrounded.length,
+  };
 }
 
 function statusText(name, args) {

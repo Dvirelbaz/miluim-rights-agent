@@ -13,6 +13,8 @@
   "ungrounded": 0,
   "fellBack": 0,
   "avgMs": 2201,
+  "p50Ms": 1945,
+  "p95Ms": 2456,
   "avgPromptTokens": 4266,
   "avgCompletionTokens": 152,
   "byCat": {

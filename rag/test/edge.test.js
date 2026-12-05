@@ -95,3 +95,16 @@ test('the links given out: the tax refund page and the Keren regulations point a
   assert.ok(SOURCES.takanon2026.url.startsWith('https://www.miluim.idf.il/api/v1/Media/'));
   for (const u of [...Object.values(LINKS), ...Object.values(SOURCES).map((x) => x.url)]) assert.ok(!/api\.miluim|itc-refund-request/.test(u), u);
 });
+
+// The 40-day daily grants: day 31 (the IDF policy page) vs. day 41 (Kol Zchut). The engine pays from
+// day 31 and shows the day-41 estimate beside it, only when the two differ.
+test('40-day grants: paid from day 31, with the day-41 reading shown next to it', async () => {
+  const { RIGHTS } = await import('../src/core/kb/rights.js');
+  const personal = RIGHTS.find((r) => r.id === 'personal_expenses');
+  const p = { days2026: 50, tzav8Days: 0, tier: 'A+' };
+  const text = personal.amount(p);
+  assert.match(text, /^כ-920 ₪ \(46 ₪ × 20 ימים/);
+  assert.match(text, /מהיום ה-41 – כ-460 ₪/);
+  // After the war days every 2026 day is past day 41: one figure only.
+  assert.doesNotMatch(personal.amount({ days2026: 20, tzav8Days: 100, tier: 'A+' }), /ה-41/);
+});

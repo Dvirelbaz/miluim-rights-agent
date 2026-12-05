@@ -2,6 +2,8 @@
 // Usage:
 //   node scripts/eval.mjs --chain "groq:openai/gpt-oss-120b" --mode prefetch --label groq-oss120 [--delay 20000] [--only id1,id2] [--cats amounts,deadlines] [--limit 10]
 //   node scripts/eval.mjs --report        (rebuilds eval/report.md from eval/runs/*.json)
+//   --min-pass 90   exits with code 1 when the pass rate is below 90% (the CI quality gate)
+//   --every 3       every third question only (a cheaper sample across all categories)
 // Metrics per question: answer (all `must` groups present), citation (cites an expected URL),
 // behaviour (declines off-topic / says "not sure" / no PII), plus latency, tokens and fallbacks.
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
@@ -45,6 +47,9 @@ function summarize(results) {
   const pct = (k) => Math.round((results.filter((r) => r[k]).length / n) * 100);
   const answered = results.filter((r) => !r.error);
   const avg = (f) => (answered.length ? Math.round(answered.reduce((s, r) => s + f(r), 0) / answered.length) : 0);
+  // Latency percentiles (nearest rank) over the questions that got an answer.
+  const times = answered.map((r) => r.ms || 0).sort((a, b) => a - b);
+  const pctl = (p) => (times.length ? times[Math.min(times.length - 1, Math.ceil((p / 100) * times.length) - 1)] : 0);
   const byCat = {};
   for (const r of results) {
     byCat[r.cat] ||= { n: 0, pass: 0 };
@@ -57,6 +62,8 @@ function summarize(results) {
     ungrounded: results.reduce((s, r) => s + (r.ungrounded || 0), 0),
     fellBack: results.filter((r) => r.fallbacks?.length).length,
     avgMs: avg((r) => r.ms || 0),
+    p50Ms: pctl(50),
+    p95Ms: pctl(95),
     avgPromptTokens: avg((r) => r.usage?.prompt || 0),
     avgCompletionTokens: avg((r) => r.usage?.completion || 0),
     byCat,
@@ -76,9 +83,9 @@ async function report() {
     '',
     'Run names: no prefix = first round (before fixes); `v2-` = after citation/refusal/passage fixes; `v3-` = after the cut-off retry and prompt fix (current agent). All rounds rescored with the current scorer. `v2-groq-*` errors are Groq\'s free daily cap (200K tokens/day per model), not wrong answers: gpt-oss-120b passed 22/22 of the questions it answered. Workers AI was run on a 12-question sample only, because its daily quota is shared with the classic agent.',
     '',
-    '| config | chain | mode | n | pass % | answer % | citation % | behaviour % | errors | fell back | ungrounded ₪ | avg s | avg tokens in/out |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
-    ...runs.map((r) => `| ${r.label} | \`${r.chain}\` | ${r.mode} | ${r.summary.n} | **${r.summary.pass}** | ${r.summary.answer} | ${r.summary.citation} | ${r.summary.behaviour} | ${r.summary.errors} | ${r.summary.fellBack} | ${r.summary.ungrounded} | ${(r.summary.avgMs / 1000).toFixed(1)} | ${r.summary.avgPromptTokens}/${r.summary.avgCompletionTokens} |`),
+    '| config | chain | mode | n | pass % | answer % | citation % | behaviour % | errors | fell back | ungrounded ₪ | avg s | p50 / p95 s | avg tokens in/out |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...runs.map((r) => `| ${r.label} | \`${r.chain}\` | ${r.mode} | ${r.summary.n} | **${r.summary.pass}** | ${r.summary.answer} | ${r.summary.citation} | ${r.summary.behaviour} | ${r.summary.errors} | ${r.summary.fellBack} | ${r.summary.ungrounded} | ${(r.summary.avgMs / 1000).toFixed(1)} | ${((r.summary.p50Ms || 0) / 1000).toFixed(1)} / ${((r.summary.p95Ms || 0) / 1000).toFixed(1)} | ${r.summary.avgPromptTokens}/${r.summary.avgCompletionTokens} |`),
     '',
     '## Pass rate by category',
     '',
@@ -123,6 +130,8 @@ if (args.rescore) {
   let qs = questions;
   if (args.only) qs = qs.filter((q) => String(args.only).split(',').includes(q.id));
   if (args.cats) qs = qs.filter((q) => String(args.cats).split(',').includes(q.cat));
+  // --every 3: every third question – a smaller sample that still covers every category (used by CI).
+  if (args.every) qs = qs.filter((_, i) => i % Number(args.every) === 0);
   if (args.limit) qs = qs.slice(0, Number(args.limit));
   const cfg = { chain: args.chain, mode: args.mode || 'prefetch', label: args.label || `${args.chain}-${args.mode || 'prefetch'}` };
   const delay = Number(args.delay || 0);
@@ -141,4 +150,9 @@ if (args.rescore) {
   await writeFile(new URL(`${cfg.label}.json`, runsDir), JSON.stringify(run, null, 1));
   console.log('\nSUMMARY', JSON.stringify(summary));
   await report();
+  const minPass = Number(args['min-pass'] || 0);
+  if (minPass && summary.pass < minPass) {
+    console.error(`QUALITY GATE FAILED: pass ${summary.pass}% < ${minPass}%`);
+    process.exitCode = 1;
+  } else if (minPass) console.log(`quality gate passed: ${summary.pass}% ≥ ${minPass}%`);
 }
