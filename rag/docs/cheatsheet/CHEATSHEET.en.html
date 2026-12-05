@@ -206,7 +206,7 @@
       </table>
       <div class="lbl">Models – in order</div>
       <div class="flow"><span class="s">gemini-3.5-flash-lite</span><span class="a">→</span><span class="s">gpt-oss-120b (Groq)</span><span class="a">→</span><span class="s">gemma-4-26b</span><span class="a">→</span><span class="s">mistral-small-3.1</span></div>
-      <p class="muted" style="margin:1mm 0 0">error/overload → next · cut off → one more try, then next · 20 s without a token → next</p>
+      <p class="muted" style="margin:1mm 0 0">error/overload → next · cut off (also mid-word, or with no stop reason) → one more try, then next · 20 s without a token → next</p>
     </div>
 
     <div class="card">
@@ -250,6 +250,7 @@
       <h2><span class="k">11</span>Performance and resilience</h2>
       <table>
         <tr><td>Gemini / Groq / Gemma</td><td>4.7 / 1.9 / 6.2 seconds</td></tr>
+        <tr><td>Gemini – p50 / p95</td><td>4.5 / 7.1 seconds</td></tr>
         <tr><td>Tokens per question</td><td>~4,661 in · 151 out</td></tr>
         <tr><td>Questionnaire answer</td><td>no model</td></tr>
         <tr><td>Connection drops</td><td>auto resend (up to 8), no duplicates</td></tr>
@@ -278,6 +279,7 @@
         <li><b>59 tests</b> (<code>npm test</code>, no network, no models): questionnaire 20 · RAG and guard 19 · plan 11 · crawler 9.</li>
         <li><b>48 evaluation questions</b>, 9 categories: Gemini <b>96%</b> passed · 98% with a suitable source.</li>
         <li>Evaluation (<code>scripts/eval.mjs</code>) before any model change.</li>
+        <li><b>CI on GitHub:</b> tests on every change, and a 16-question gate at 85%. Runs: 94% · 88% (a cut-off answer found and fixed) · 100%.</li>
       </ul>
     </div>
 

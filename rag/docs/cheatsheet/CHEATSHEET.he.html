@@ -198,7 +198,7 @@
       </table>
       <div class="lbl">מודלים – לפי הסדר</div>
       <div class="flow"><span class="s">gemini-3.5-flash-lite</span><span class="a">←</span><span class="s">gpt-oss-120b (Groq)</span><span class="a">←</span><span class="s">gemma-4-26b</span><span class="a">←</span><span class="s">mistral-small-3.1</span></div>
-      <p class="muted" style="margin:1mm 0 0">שגיאה/עומס → הבא · קטועה → עוד ניסיון ואז הבא · 20 ש' בלי טוקן → הבא</p>
+      <p class="muted" style="margin:1mm 0 0">שגיאה/עומס → הבא · קטועה (גם באמצע מילה, או בלי סיבת עצירה) → עוד ניסיון ואז הבא · 20 ש' בלי טוקן → הבא</p>
     </div>
 
     <div class="card">
@@ -243,6 +243,7 @@
       <h2><span class="k">11</span>ביצועים ועמידות</h2>
       <table>
         <tr><td>Gemini / Groq / Gemma</td><td>4.7 / 1.9 / 6.2 שניות</td></tr>
+        <tr><td>Gemini – חציון / 95%</td><td>4.5 / 7.1 שניות</td></tr>
         <tr><td>טוקנים לשאלה</td><td>~4,661 נכנסים · 151 יוצאים</td></tr>
         <tr><td>תשובה בשאלון</td><td>בלי מודל</td></tr>
         <tr><td>ניתוק באמצע</td><td>שליחה חוזרת (עד 8), בלי כפילות</td></tr>
@@ -271,6 +272,7 @@
         <li><b>59 בדיקות</b> (<code>npm test</code>, בלי רשת ובלי מודלים): שאלון 20 · RAG ושומר 19 · תכנית 11 · סורק 9.</li>
         <li><b>48 שאלות הערכה</b>, 9 קטגוריות: Gemini <b>96%</b> עברו · 98% עם מקור מתאים.</li>
         <li>הערכה (<code>scripts/eval.mjs</code>) לפני כל החלפת מודל.</li>
+        <li><b>CI ב-GitHub:</b> בדיקות בכל שינוי, ושער של 16 שאלות עם סף 85%. ריצות: 94% · 88% (נמצאה תשובה קטועה ותוקנה) · 100%.</li>
       </ul>
     </div>
 
