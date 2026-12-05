@@ -9,9 +9,9 @@ name: rag-ci
 
 on:
   push:
-    paths: ['rag/**', '.github/workflows/rag-ci.yml']
+    paths: ['rag/**', '!rag/docs/**', '!rag/README.md', '.github/workflows/rag-ci.yml']
   pull_request:
-    paths: ['rag/**', '.github/workflows/rag-ci.yml']
+    paths: ['rag/**', '!rag/docs/**', '!rag/README.md', '.github/workflows/rag-ci.yml']
   workflow_dispatch:
 
 concurrency:

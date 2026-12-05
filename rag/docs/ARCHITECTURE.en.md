@@ -5,7 +5,7 @@
 |---|---|
 | **Document version** | 3.1 |
 | **Date** | 05.12.2026 |
-| **Code version** | commit `11c3af2` (branch `main`) · Worker `miluim-rag` version `d78740de` |
+| **Code version** | commit `79ad590` (branch `main`) · Worker `miluim-rag` version `d78740de` |
 | **Status** | reflects what runs live on this date |
 | **Address** | https://zchuyot-miluim.pages.dev |
 | **Code** | the `rag/` folder of the `miluim-rights-agent` repository |
@@ -642,8 +642,9 @@ A free question can be asked in any state. It is answered from the sources, and 
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | The model providers |
 | `ADMIN_TOKEN` | Admin routes, and also the salt in the hash of network addresses. Rotating it resets the counters |
 | `TESTER_KEY` | The testers' quota |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GEMINI_API_KEY` | The CI quality gate. The token is limited to four permissions: Workers Scripts, Workers AI, D1 and Vectorize |
 
-In production the secrets are stored in Cloudflare (`wrangler secret put`). On the developer's machine they live in `.dev.vars` or `.env`, both in `.gitignore`. No secret is in the code or in git.
+In production the secrets are stored in Cloudflare (`wrangler secret put`). The CI secrets are stored in GitHub (Settings → Secrets → Actions). They are given only to the two steps that need them, never to `npm ci`, and they show as `***` in the logs. On the developer's machine they live in `.dev.vars` or `.env`, both in `.gitignore`. No secret is in the code or in git.
 
 ### 8.3 What data leaves the system
 
@@ -718,7 +719,7 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 | Deploy | `npx wrangler deploy` from `rag/`; roll back: `npx wrangler rollback` |
 | Run locally | `npm run dev` |
 | Tests | `npm test` – 58 tests, no network and no models |
-| Continuous integration (CI) | GitHub Actions in `.github/workflows/rag-ci.yml`. Every change to `rag/` runs the tests. A push to main also runs a quality gate: a local Worker answers every third eval question (16 questions, 8 of the 9 categories), and the run fails below 85%. The report is kept as an artifact. The gate needs three repository secrets; without them it is skipped, not failed |
+| Continuous integration (CI) | GitHub Actions in `.github/workflows/rag-ci.yml`. Every change to `rag/` runs the tests. A push to main also runs a quality gate: a local Worker answers every third eval question (16 questions, 8 of the 9 categories), and the run fails below 85%. The report is kept as an artifact. The gate needs three repository secrets; without them it is skipped, not failed. The first run (05.12.2026) passed at 94% in about 3 minutes |
 | Eval | `node scripts/eval.mjs` – before any model change or prompt change. `--min-pass` turns it into a gate, and `--every` runs a sample |
 | Refresh the corpus | Automatic every night; by hand: `crawl.mjs` then `ingest.mjs`, or `POST /api/admin/refresh` |
 | Policy change | Update `src/core/kb/rights.js` and its test; the corpus updates the night after the deploy |
@@ -802,7 +803,7 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 | Risk | Impact | Response today | Decision |
 |---|---|---|---|
 | A policy contradiction ("from day 31" vs. "day 41") | A wrong amount in one of the cases | The code follows the IDF policy page, the primary source (day 31, including its binding footnote). When the Kol Zchut reading (day 41) gives a different amount, it is shown next to it | **Fixed in 3.1.** The user sees both readings, and a test keeps it that way |
-| A break or a quality drop is not caught before deploy | A bug or poor answers go live | GitHub Actions: the tests on every change, and an answer-quality gate (fails below 85%) | **Fixed in 3.1** |
+| A break or a quality drop is not caught before deploy | A bug or poor answers go live | GitHub Actions: the tests on every change, and an answer-quality gate (fails below 85%) | **Fixed in 3.1.** The first run passed at 94% |
 | A compromised CDN library | Foreign code runs in the page | SRI on every library, CSP and security headers | **Fixed in 3.1** |
 | No alerts | A long outage goes unnoticed | A structured log line per answer and per 3010 reading, filterable in Workers Logs | **Accepted.** No users depend on the site. An alert will be added if they do |
 | Development runs against production D1 and Vectorize | A local mistake changes live data | Writing to the corpus needs `ADMIN_TOKEN`. Development and CI only read | **Accepted.** A separate database and index if more developers join |
@@ -901,13 +902,14 @@ Almost all tokens are input: the source passages, the instructions and the tool 
 | Crawler | 9 | allowlist, once a week, delay, stop on refusal, robots.txt |
 | **Total** | **58** | `npm test`, no network and no models |
 
-**In CI:** the tests run on every change. A push to main also runs a sample of 16 eval questions (every third), with an 85% threshold.
+**In CI:** the tests run on every change. A push to main also runs a sample of 16 eval questions (every third), with an 85% threshold. The first run (05.12.2026) passed 15 of 16 (94%), with p50 4.1 s, p95 5.6 s and no unbacked amounts. The one failure was a Google overload reply (503), not a wrong answer: the eval tests the model without fallbacks, while the live site moves to the next model.
 
 **Answer eval:** 48 questions in 9 categories. Each question defines what must appear, which sources, and the expected behaviour.
 
 | Model | Questions | Passed | With a matching source | Unbacked amounts |
 |---|---|---|---|---|
 | **Gemini 3.5 Flash-Lite (main)** | 48 | **96%** | 98% | 1 |
+| Gemini 3.5 Flash-Lite – CI run (sample) | 16 | 94% | 94% | 0 |
 | Gemma 4 (sample) | 12 | 100% | 100% | 0 |
 | gpt-oss-120b (before fixes) | 48 | 75% | 79% | 0 |
 
@@ -942,5 +944,5 @@ Almost all tokens are input: the source passages, the instructions and the tool 
 | 1.0 | 26.11.2026 | First document |
 | 1.1 | 28.11.2026 | Questionnaire edge cases, link fixes |
 | 2.0 | 30.11.2026 | Overview, layered architecture, RAG, agent logic, parameters, security, performance and costs |
-| 3.1 | 05.12.2026 | Risk round: CI with a quality gate, a structured log line per answer and per 3010 reading, p50 and p95 latency, SRI and CSP, the day-31/41 rule shown both ways, and a "Decision" column in the risk table |
+| 3.1 | 05.12.2026 | Risk round: CI with a quality gate, a structured log line per answer and per 3010 reading, p50 and p95 latency, SRI and CSP, the day-31/41 rule shown both ways, a "Decision" column in the risk table, and the first CI run's result (94%) |
 | 3.0 | 30.11.2026 | New structure: context and requirements, context and container diagrams (C4), sequence diagrams for four critical processes, deployment and environments, data model and life cycle, permissions and data leaving the system, operations, ADRs, risks and open questions |
