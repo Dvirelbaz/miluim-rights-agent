@@ -41,14 +41,16 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The secrets are given only to the two steps that need them – never to npm ci, whose packages run install scripts.
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - name: Secrets present?
         id: ready
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$GEMINI_API_KEY" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -65,9 +67,13 @@ jobs:
           cache: npm
           cache-dependency-path: rag/package-lock.json
       - if: steps.ready.outputs.ok == 'true'
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Start the Worker locally (eval route on)
         if: steps.ready.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           printf 'ALLOW_EVAL=1\nGEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" > .dev.vars
           npx wrangler dev --port 8788 --ip 127.0.0.1 > wrangler.log 2>&1 &
