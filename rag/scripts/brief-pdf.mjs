@@ -1,7 +1,7 @@
-// Builds the 3-page architecture brief (docs/brief/BRIEF.{he,en}.md) as PDFs – the same pipeline as
+// Builds the 3-page architecture brief (docs/brief/architecture.{he,en}.md) as PDFs – the same pipeline as
 // docs-pdf.mjs in a dense layout: Markdown → HTML (marked), Mermaid drawn in the page, printed by a
 // headless Chrome with a fresh, throw-away profile (the user's own Chrome and its data are never touched).
-// Usage (from rag/): node scripts/brief-pdf.mjs   → docs/brief/BRIEF.{he,en}.pdf (prints the page count)
+// Usage (from rag/): node scripts/brief-pdf.mjs   → docs/brief/architecture.{he,en}.pdf (prints the page count)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,7 +25,7 @@ function page(md, lang) {
   const end = rtl ? 'left' : 'right';
   const body = md
     // the link to the other language's Markdown is dropped in print
-    .replace(/ · \[(English|עברית)\]\(BRIEF\.(he|en)\.md\)/g, '')
+    .replace(/ · \[(English|עברית)\]\(architecture\.(he|en)\.md\)/g, '')
     .replace(/```mermaid\n([\s\S]*?)```/g, (_, code) => `\n<pre class="mermaid">${esc(code)}</pre>\n`);
   return `<!doctype html>
 <html lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}">
@@ -98,8 +98,8 @@ const send = (method, params = {}) => new Promise((res, rej) => { const n = ++id
 try {
   await send('Page.enable');
   for (const lang of ['he', 'en']) {
-    const md = fs.readFileSync(path.join(DIR, `BRIEF.${lang}.md`), 'utf8');
-    const html = path.join(os.tmpdir(), `BRIEF.${lang}.html`);
+    const md = fs.readFileSync(path.join(DIR, `architecture.${lang}.md`), 'utf8');
+    const html = path.join(os.tmpdir(), `architecture.${lang}.html`);
     fs.writeFileSync(html, page(md, lang));
     await send('Page.navigate', { url: `file:///${html.replace(/\\/g, '/')}` });
     let ok = false;
@@ -107,14 +107,14 @@ try {
       await sleep(500);
       try { ok = (await send('Runtime.evaluate', { expression: 'window.__ready', awaitPromise: true, returnByValue: true })).result.value === true; } catch { /* loading */ }
     }
-    if (!ok) throw new Error(`BRIEF.${lang}: page did not finish rendering`);
+    if (!ok) throw new Error(`architecture.${lang}: page did not finish rendering`);
     const svgs = (await send('Runtime.evaluate', { expression: 'document.querySelectorAll("pre.mermaid svg").length', returnByValue: true })).result.value;
     const pdf = await send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true, headerTemplate: '<div></div>', footerTemplate: footer(lang) });
     const bytes = Buffer.from(pdf.data, 'base64');
-    const out = path.join(DIR, `BRIEF.${lang}.pdf`);
+    const out = path.join(DIR, `architecture.${lang}.pdf`);
     fs.writeFileSync(out, bytes);
     const pages = (bytes.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-    console.log(`BRIEF.${lang}: ${out} (${pages} pages, ${svgs} diagrams, ${Math.round(bytes.length / 1024)} KB)`);
+    console.log(`architecture.${lang}: ${out} (${pages} pages, ${svgs} diagrams, ${Math.round(bytes.length / 1024)} KB)`);
   }
 } finally {
   ws.close();

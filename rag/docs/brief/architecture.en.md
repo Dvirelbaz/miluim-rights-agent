@@ -1,7 +1,7 @@
 # Diskit – an AI agent for IDF reservists' rights
 ## Architecture overview
 
-**Live:** zchuyot-miluim.pages.dev · **Infrastructure:** Cloudflare Workers, fully serverless · **Cost:** ₪0 a month · **Current as of:** December 2026 · [עברית](BRIEF.he.md)
+**Live:** zchuyot-miluim.pages.dev · **Infrastructure:** Cloudflare Workers, fully serverless · **Cost:** ₪0 a month · **Current as of:** December 2026 · [עברית](architecture.he.md)
 
 > **In short:** I built a Hebrew AI agent that tells IDF reservists what they are entitled to and what to do about it. It answers only from official sources, with a citation for every claim. It runs a short eligibility check, one question at a time, and ends with a personal work plan. It also reads a photographed form 3010, after the personal details on it are blacked out on the device itself.
 >

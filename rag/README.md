@@ -5,7 +5,7 @@
 
 📐 **מסמך ארכיטקטורה (3.1):** [docs/ARCHITECTURE.he.md](docs/ARCHITECTURE.he.md) (עברית) · [docs/ARCHITECTURE.en.md](docs/ARCHITECTURE.en.md) (English) · PDF באותה תיקייה · צ'יט שיט של שני עמודים: `docs/CHEATSHEET.he.pdf`, `docs/CHEATSHEET.en.pdf`
 
-📄 **סקירת ארכיטקטורה בשלושה עמודים:** [docs/brief/BRIEF.he.md](docs/brief/BRIEF.he.md) · [docs/brief/BRIEF.en.md](docs/brief/BRIEF.en.md) · PDF באותה תיקייה (נבנה ב-`node scripts/brief-pdf.mjs`)
+📄 **סקירת ארכיטקטורה בשלושה עמודים:** [docs/brief/architecture.he.md](docs/brief/architecture.he.md) · [docs/brief/architecture.en.md](docs/brief/architecture.en.md) · PDF באותה תיקייה (נבנה ב-`node scripts/brief-pdf.mjs`)
 
 הכתובת שייכת לפרויקט Cloudflare Pages קטן ב-`pages/`, שמעביר כל בקשה ל-Worker `miluim-rag` דרך חיבור פנימי של Cloudflare. כתובת ה-workers.dev של ה-Worker כבויה (`workers_dev: false`), כי היא כוללת את השם של דביר. אם קונים דומיין בעתיד, מחברים אותו לפרויקט ה-Pages.
 
