@@ -1,5 +1,5 @@
 # CI for the RAG agent (rag/ only – the classic agent is a separate product).
-#  1. tests   – every push and pull request that touches rag/: 58 unit tests, no network, no models.
+#  1. tests   – every push and pull request that touches rag/: 59 unit tests, no network, no models.
 #  2. eval    – the answer-quality gate: a running Worker answers every third eval question (16) with the
 #               main model, and the job fails below 85% (the full run is 96%). Runs on pushes to main that
 #               change the agent's code or questions, and by hand (Actions → rag-ci → Run workflow).

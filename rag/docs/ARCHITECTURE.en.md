@@ -5,7 +5,7 @@
 |---|---|
 | **Document version** | 3.1 |
 | **Date** | 05.12.2026 |
-| **Code version** | commit `79ad590` (branch `main`) · Worker `miluim-rag` version `d78740de` |
+| **Code version** | commit `92d62eb` (branch `main`) · Worker `miluim-rag` version `bcae55c6` |
 | **Status** | reflects what runs live on this date |
 | **Address** | https://zchuyot-miluim.pages.dev |
 | **Code** | the `rag/` folder of the `miluim-rights-agent` repository |
@@ -50,7 +50,7 @@ Appendices: A. Parameters · B. Performance and costs · C. Quality and testing 
 | **A chain of 4 free models** | Zero cost, and a model that fails is replaced automatically | ADR-6 |
 | **Form 3010 is redacted in the browser** | Identifying details never leave the device | ADR-7 |
 
-**In numbers:** 36 rights in the engine · 1,185 source passages · 96% correct answers on 48 eval questions · 58 automated tests · 4.7 seconds per answer on average · ₪0 a month.
+**In numbers:** 36 rights in the engine · 1,185 source passages · 96% correct answers on 48 eval questions · 59 automated tests · 4.7 seconds per answer on average · ₪0 a month.
 
 ---
 
@@ -83,7 +83,7 @@ Appendices: A. Parameters · B. Performance and costs · C. Quality and testing 
 | **Availability** | The site answers even when a model provider is down | A chain of 4 models, giving up on a stalled model after 20 s, and resends from the page (up to 8 attempts) | No SLA. Free tiers promise no availability |
 | **Security and privacy** | No identifying data, and no way to manipulate amounts | No sign-up, IDs hidden before any model, redaction in the browser, deletion after 24 h, eligibility in code | Chapter 8 |
 | **Cost** | ₪0 a month | Free tiers only | ₪0 (Appendix B) |
-| **Correctness** | Exact amounts and dates | A rules engine in code and a guard that checks the answer | 96% in the eval, 58 tests, and a quality gate in CI (Appendix C) |
+| **Correctness** | Exact amounts and dates | A rules engine in code and a guard that checks the answer | 96% in the eval, 59 tests, and a quality gate in CI (Appendix C) |
 | **Usability** | Works on a phone, in Hebrew, right to left | One page without a framework, answer buttons | Tested in rounds on iPhone and desktop |
 
 ---
@@ -718,7 +718,7 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). The 
 |---|---|
 | Deploy | `npx wrangler deploy` from `rag/`; roll back: `npx wrangler rollback` |
 | Run locally | `npm run dev` |
-| Tests | `npm test` – 58 tests, no network and no models |
+| Tests | `npm test` – 59 tests, no network and no models |
 | Continuous integration (CI) | GitHub Actions in `.github/workflows/rag-ci.yml`. Every change to `rag/` runs the tests. A push to main also runs a quality gate: a local Worker answers every third eval question (16 questions, 8 of the 9 categories), and the run fails below 85%. The report is kept as an artifact. The gate needs three repository secrets; without them it is skipped, not failed. The first run (05.12.2026) passed at 94% in about 3 minutes |
 | Eval | `node scripts/eval.mjs` – before any model change or prompt change. `--min-pass` turns it into a gate, and `--every` runs a sample |
 | Refresh the corpus | Automatic every night; by hand: `crawl.mjs` then `ingest.mjs`, or `POST /api/admin/refresh` |
@@ -898,11 +898,11 @@ Almost all tokens are input: the source passages, the instructions and the tool 
 |---|---|---|
 | Questionnaire | 20 | question order, going back, typos, numbers in words, edge cases, numbering |
 | Plan | 11 | summary, plan structure, "no rights", grant amounts from day 31 and from day 41 |
-| RAG and guard | 18 | Hebrew processing, FTS, RRF, hiding IDs, citations, "not sure" |
+| RAG and guard | 19 | Hebrew processing, FTS, RRF, hiding IDs, citations, "not sure", catching a cut-off answer |
 | Crawler | 9 | allowlist, once a week, delay, stop on refusal, robots.txt |
-| **Total** | **58** | `npm test`, no network and no models |
+| **Total** | **59** | `npm test`, no network and no models |
 
-**In CI:** the tests run on every change. A push to main also runs a sample of 16 eval questions (every third), with an 85% threshold. The first run (05.12.2026) passed 15 of 16 (94%), with p50 4.1 s, p95 5.6 s and no unbacked amounts. The one failure was a Google overload reply (503), not a wrong answer: the eval tests the model without fallbacks, while the live site moves to the next model.
+**In CI:** the tests run on every change. A push to main also runs a sample of 16 eval questions (every third), with an 85% threshold. The first run (05.12.2026) passed 15 of 16 (94%), with p50 4.1 s, p95 5.6 s and no unbacked amounts. The one failure was a Google overload reply (503), not a wrong answer: the eval tests the model without fallbacks, while the live site moves to the next model. The second run passed at only 88% and exposed two real faults. First, Gemini stopped mid-word after 18 tokens with no unusual finish reason; the code now catches a short answer cut mid-word, or a stream with no finish reason, and retries. Second, a correct answer cited Kol Zchut, which carries the same amounts, but the question accepted only Bituach Leumi; its source list was widened. After the fix the third run passed at 100%.
 
 **Answer eval:** 48 questions in 9 categories. Each question defines what must appear, which sources, and the expected behaviour.
 

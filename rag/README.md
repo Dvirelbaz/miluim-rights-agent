@@ -52,7 +52,7 @@ node scripts/eval.mjs --chain "gemini:gemini-3.5-flash-lite" --every 3 --min-pas
 ```
 
 ## CI (GitHub Actions)
-`.github/workflows/rag-ci.yml` (בשורש הריפו): כל שינוי ב-`rag/` מריץ את 58 הבדיקות. דחיפה ל-main (או הרצה ידנית ב-Actions → rag-ci → Run workflow) מריצה גם **שער איכות**: Worker מקומי עונה על כל שאלה שלישית בהערכה (16 שאלות), והריצה נכשלת מתחת ל-85%. השער צריך שלושה סודות ב-Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GEMINI_API_KEY`. בלעדיהם הוא מדולג ולא נכשל.
+`.github/workflows/rag-ci.yml` (בשורש הריפו): כל שינוי ב-`rag/` מריץ את 59 הבדיקות. דחיפה ל-main (או הרצה ידנית ב-Actions → rag-ci → Run workflow) מריצה גם **שער איכות**: Worker מקומי עונה על כל שאלה שלישית בהערכה (16 שאלות), והריצה נכשלת מתחת ל-85%. השער צריך שלושה סודות ב-Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GEMINI_API_KEY`. בלעדיהם הוא מדולג ולא נכשל.
 
 ## לוגים
 כל תשובה כותבת שורת JSON אחת (`event: answer`: מודל, זמן, צעדים, כלים, מעברים לגיבוי, טוקנים, מקורות, "לא בטוח"), וכל קריאת 3010 שורה (`event: document`). אין בהן תוכן של הודעות או מסמכים. רואים אותן ב-Workers Logs או ב-`npx.cmd wrangler tail`.
