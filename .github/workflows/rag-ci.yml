@@ -1,0 +1,92 @@
+# CI for the RAG agent (rag/ only – the classic agent is a separate product).
+#  1. tests   – every push and pull request that touches rag/: 58 unit tests, no network, no models.
+#  2. eval    – the answer-quality gate: a running Worker answers every third eval question (16) with the
+#               main model, and the job fails below 85% (the full run is 96%). Runs on pushes to main that
+#               change the agent's code or questions, and by hand (Actions → rag-ci → Run workflow).
+#               Needs three repository secrets; without them it is skipped, not failed:
+#               CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GEMINI_API_KEY.
+name: rag-ci
+
+on:
+  push:
+    paths: ['rag/**', '.github/workflows/rag-ci.yml']
+  pull_request:
+    paths: ['rag/**', '.github/workflows/rag-ci.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: rag-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: rag
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+
+  eval:
+    needs: tests
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Secrets present?
+        id: ready
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$GEMINI_API_KEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::eval skipped – add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and GEMINI_API_KEY as repository secrets to turn it on"
+          fi
+        working-directory: .
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rag/package-lock.json
+      - if: steps.ready.outputs.ok == 'true'
+        run: npm ci
+      - name: Start the Worker locally (eval route on)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          printf 'ALLOW_EVAL=1\nGEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" > .dev.vars
+          npx wrangler dev --port 8788 --ip 127.0.0.1 > wrangler.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://127.0.0.1:8788/ > /dev/null && exit 0
+            sleep 2
+          done
+          cat wrangler.log; exit 1
+      - name: Quality gate
+        if: steps.ready.outputs.ok == 'true'
+        run: node scripts/eval.mjs --chain "gemini:gemini-3.5-flash-lite" --label ci-gemini --every 3 --delay 4000 --min-pass 85
+      - name: Keep the report
+        if: always() && steps.ready.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: |
+            rag/eval/report.md
+            rag/eval/runs/ci-gemini.json
+      - name: Remove the secrets file
+        if: always() && steps.ready.outputs.ok == 'true'
+        run: rm -f .dev.vars
