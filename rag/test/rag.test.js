@@ -134,3 +134,15 @@ test('profile: "בגדוד לוחם" (with a prefix) means tier A+', async () =>
   const p = extractProfile('עשיתי 45 ימים השנה בגדוד לוחם, נשוי עם 2 ילדים קטנים');
   assert.deepEqual(p, { days2026: 45, tier: 'A+', partner: 'married', kidsUnder14: 2 });
 });
+
+test('cut-off answers are caught: mid-word, no stop reason, unusual stop – complete answers are not', async () => {
+  const { isCutOff } = await import('../src/llm.js');
+  const a = (text, finishReason = 'stop', toolCalls = []) => ({ text, finishReason, toolCalls });
+  assert.equal(isCutOff(a('תנאי הסף לקבלת מענק לעצמאים ובעלי עס'), true), true); // seen in CI
+  assert.equal(isCutOff(a('אני'), true), true);
+  assert.equal(isCutOff(a('תנאי הסף הם 21 ימים ברצף או 30 ימים במצטבר [1].', null), true), true); // stream ended early
+  assert.equal(isCutOff(a('תנאי הסף הם 21 ימים ברצף או 30 ימים במצטבר [1].', 'length'), true), true);
+  assert.equal(isCutOff(a('תנאי הסף הם 21 ימים ברצף או 30 ימים במצטבר [1].'), true), false);
+  assert.equal(isCutOff(a('', 'tool_calls', [{ name: 'search_sources' }]), true), false);
+  assert.equal(isCutOff(a('שלום! במה אפשר לעזור?', null), false), false); // Workers AI reports no stop reason
+});

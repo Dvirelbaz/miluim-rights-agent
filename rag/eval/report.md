@@ -1,6 +1,6 @@
 # Eval report – miluim RAG agent
 
-Generated 2026-12-05 09:47 UTC from `eval/runs/*.json`. Questions: `eval/questions.json`.
+Generated 2026-12-05 12:23 UTC from `eval/runs/*.json`. Questions: `eval/questions.json`.
 
 Run names: no prefix = first round (before fixes); `v2-` = after citation/refusal/passage fixes; `v3-` = after the cut-off retry and prompt fix (current agent). All rounds rescored with the current scorer. `v2-groq-*` errors are Groq's free daily cap (200K tokens/day per model), not wrong answers: gpt-oss-120b passed 22/22 of the questions it answered. Workers AI was run on a 12-question sample only, because its daily quota is shared with the classic agent.
 

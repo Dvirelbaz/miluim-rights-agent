@@ -171,6 +171,20 @@ async function chatWorkers(env, m, { messages, tools, onDelta, maxTokens = 1400,
 
 const STALL_MS = 20000;
 
+// Is a text answer cut off? It is when the model stopped for an unusual reason (recitation / safety /
+// length), when a streamed answer ended with no stop reason at all, when it is a word or two ("אני"),
+// or when a short answer stops in the middle of a word – Gemini once ended "…לעצמאים ובעלי עס" after
+// 18 tokens with no warning, and the guard then marked the whole answer "not sure".
+export function isCutOff(out, streamed) {
+  if (out.toolCalls.length) return false;
+  const t = out.text.trim();
+  if (!t) return false; // an empty answer is an error of its own
+  if (t.length < 8) return true;
+  if (streamed && !out.finishReason) return true;
+  if (out.finishReason && !/^(stop|tool_calls|function_call|eos|end_turn)$/i.test(out.finishReason)) return true;
+  return t.length < 80 && /\p{L}$/u.test(t);
+}
+
 // ───────── one call, with fallback down the chain ─────────
 
 export async function chat(env, chain, opts, log = () => {}) {
@@ -182,9 +196,7 @@ export async function chat(env, chain, opts, log = () => {}) {
       // mid-sentence: try the same model once more, then fall back to the next one.
       for (let attempt = 0; attempt < 2; attempt++) {
         out = m.provider === 'workers' ? await chatWorkers(env, m, opts) : await chatOpenAI(env, m, attempt ? { ...opts, temperature: 0.5 } : opts);
-        // A reply of a word or two ("אני") is cut off too, whatever the model says about why it stopped.
-        const tooShort = !out.toolCalls.length && out.text.trim().length > 0 && out.text.trim().length < 8;
-        if (tooShort || (!out.toolCalls.length && out.finishReason && !/^(stop|tool_calls|function_call|eos|end_turn)$/i.test(out.finishReason))) {
+        if (isCutOff(out, m.provider !== 'workers')) {
           log({ type: 'cut_off', model: m.spec, finish: out.finishReason, attempt });
           opts.onReset?.();
           out = null;
