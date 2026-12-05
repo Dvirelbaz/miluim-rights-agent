@@ -244,6 +244,8 @@ ChatSession is the only complex component, so its modules are listed here:
 
 **The model chain:** `gemini-3.5-flash-lite` → `openai/gpt-oss-120b` (Groq) → `gemma-4-26b` → `mistral-small-3.1-24b` (both on Workers AI). The order was chosen by the eval and is set in the `MODEL_CHAIN` variable. A provider without a key is skipped.
 
+**Cut-off answers:** every text answer is checked before it is delivered (`isCutOff` in `llm.js`). It counts as cut off when the model stopped for an unusual reason (length, safety, recitation), when the stream ended with no stop reason at all, when it is a word or two, or when it is short and ends mid-word. The text already streamed is then cleared from the screen and the same model is asked again, at temperature 0.5. If the second answer is cut off too, the next model in the chain takes over. The check was added after Gemini once stopped mid-word after 18 tokens while reporting a normal finish (Appendix C).
+
 ### 4.3 The knowledge layer (RAG)
 
 | Source | Pages | Passages | How it is collected |
@@ -832,6 +834,7 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). The 
 | | Max tokens per answer | Gemini 3,000 · Groq 1,000 · Workers AI 1,400 |
 | | Reasoning effort | low (Gemini, gpt-oss) |
 | | Giving up on a stalled model | 20 s without a token (`STALL_MS`) |
+| | Cut-off answer | an unusual or missing stop reason, under 8 characters, or under 80 characters ending in a letter. One retry with the same model, then the next one |
 | **Agent** | History in context | last 8 messages |
 | | Steps / tool calls per step | 5 / 3 |
 | | Tool result length | up to 7,000 characters |
@@ -944,5 +947,5 @@ Almost all tokens are input: the source passages, the instructions and the tool 
 | 1.0 | 26.11.2026 | First document |
 | 1.1 | 28.11.2026 | Questionnaire edge cases, link fixes |
 | 2.0 | 30.11.2026 | Overview, layered architecture, RAG, agent logic, parameters, security, performance and costs |
-| 3.1 | 05.12.2026 | Risk round: CI with a quality gate, a structured log line per answer and per 3010 reading, p50 and p95 latency, SRI and CSP, the day-31/41 rule shown both ways, a "Decision" column in the risk table, and the first CI run's result (94%) |
+| 3.1 | 05.12.2026 | Risk round: CI with a quality gate, a structured log line per answer and per 3010 reading, p50 and p95 latency, SRI and CSP, the day-31/41 rule shown both ways, a "Decision" column in the risk table, the CI runs' results, and catching an answer cut off mid-word (chapter 4.2) |
 | 3.0 | 30.11.2026 | New structure: context and requirements, context and container diagrams (C4), sequence diagrams for four critical processes, deployment and environments, data model and life cycle, permissions and data leaving the system, operations, ADRs, risks and open questions |
