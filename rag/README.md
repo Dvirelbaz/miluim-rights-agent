@@ -48,7 +48,14 @@ node scripts/ask.mjs search "מענק עוסקים"
 node scripts/ask.mjs chat "כמה מחזירים על כביש 6?"
 node scripts/eval.mjs --chain "groq:openai/gpt-oss-120b" --label groq --delay 20000
 node scripts/eval.mjs --report        # eval/report.md
+node scripts/eval.mjs --chain "gemini:gemini-3.5-flash-lite" --every 3 --min-pass 85   # שער איכות: נכשל מתחת ל-85%
 ```
+
+## CI (GitHub Actions)
+`.github/workflows/rag-ci.yml` (בשורש הריפו): כל שינוי ב-`rag/` מריץ את 58 הבדיקות. דחיפה ל-main (או הרצה ידנית ב-Actions → rag-ci → Run workflow) מריצה גם **שער איכות**: Worker מקומי עונה על כל שאלה שלישית בהערכה (16 שאלות), והריצה נכשלת מתחת ל-85%. השער צריך שלושה סודות ב-Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GEMINI_API_KEY`. בלעדיהם הוא מדולג ולא נכשל.
+
+## לוגים
+כל תשובה כותבת שורת JSON אחת (`event: answer`: מודל, זמן, צעדים, כלים, מעברים לגיבוי, טוקנים, מקורות, "לא בטוח"), וכל קריאת 3010 שורה (`event: document`). אין בהן תוכן של הודעות או מסמכים. רואים אותן ב-Workers Logs או ב-`npx.cmd wrangler tail`.
 מפתחות: בקובץ `rag/.env` (לא עולה ל-GitHub; wrangler קורא אותו כשאין `.dev.vars`): `ADMIN_TOKEN`, `ALLOW_EVAL=1`, `GROQ_API_KEY`, `GEMINI_API_KEY`. בפרודקשן: `npx.cmd wrangler secret put GROQ_API_KEY` (בלי `ALLOW_EVAL`).
 
 ## בחירת המודל (הערכה, 26.11.2026)

@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Document version** | 3.0 |
-| **Date** | 30.11.2026 |
-| **Code version** | commit `07f53ac` (branch `main`) · Worker `miluim-rag` version `97f94680` |
+| **Document version** | 3.1 |
+| **Date** | 05.12.2026 |
+| **Code version** | commit `11c3af2` (branch `main`) · Worker `miluim-rag` version `d78740de` |
 | **Status** | reflects what runs live on this date |
 | **Address** | https://zchuyot-miluim.pages.dev |
 | **Code** | the `rag/` folder of the `miluim-rights-agent` repository |
@@ -50,7 +50,7 @@ Appendices: A. Parameters · B. Performance and costs · C. Quality and testing 
 | **A chain of 4 free models** | Zero cost, and a model that fails is replaced automatically | ADR-6 |
 | **Form 3010 is redacted in the browser** | Identifying details never leave the device | ADR-7 |
 
-**In numbers:** 36 rights in the engine · 1,185 source passages · 96% correct answers on 48 eval questions · 57 automated tests · 4.7 seconds per answer on average · ₪0 a month.
+**In numbers:** 36 rights in the engine · 1,185 source passages · 96% correct answers on 48 eval questions · 58 automated tests · 4.7 seconds per answer on average · ₪0 a month.
 
 ---
 
@@ -78,12 +78,12 @@ Appendices: A. Parameters · B. Performance and costs · C. Quality and testing 
 
 | Requirement | What is needed | How it is met | Status today |
 |---|---|---|---|
-| **Latency** | A free question answered within seconds; the questionnaire without waiting | Streamed text (SSE), parallel search, a questionnaire that runs in code without a model | 4.7 s on average (Gemini, 48 questions, 26.11.2026). The questionnaire makes no model call. No formal SLO yet |
+| **Latency** | A free question answered within seconds; the questionnaire without waiting | Streamed text (SSE), parallel search, a questionnaire that runs in code without a model | 4.7 s on average, p50 4.5 s and p95 7.1 s (Gemini, 48 questions). In production every answer is timed in the log. The questionnaire makes no model call. No formal SLO yet |
 | **Load** | Tens to hundreds of users a day, without capacity planning | A separate Durable Object per chat; Workers scale by themselves | The bottleneck is the free model quotas, not the infrastructure. No load test was run |
 | **Availability** | The site answers even when a model provider is down | A chain of 4 models, giving up on a stalled model after 20 s, and resends from the page (up to 8 attempts) | No SLA. Free tiers promise no availability |
 | **Security and privacy** | No identifying data, and no way to manipulate amounts | No sign-up, IDs hidden before any model, redaction in the browser, deletion after 24 h, eligibility in code | Chapter 8 |
 | **Cost** | ₪0 a month | Free tiers only | ₪0 (Appendix B) |
-| **Correctness** | Exact amounts and dates | A rules engine in code and a guard that checks the answer | 96% in the eval, 57 tests (Appendix C) |
+| **Correctness** | Exact amounts and dates | A rules engine in code and a guard that checks the answer | 96% in the eval, 58 tests, and a quality gate in CI (Appendix C) |
 | **Usability** | Works on a phone, in Hebrew, right to left | One page without a framework, answer buttons | Tested in rounds on iPhone and desktop |
 
 ---
@@ -168,7 +168,7 @@ flowchart TB
 
 **Document reader** (`public/docs.js`, `public/service.js`)
 - **Responsibility:** reads a PDF, Word file or photo of form 3010; finds the table, redacts, previews, and offers an editable table.
-- **Technology:** pdf.js, mammoth and Tesseract.js (Hebrew and English), all running in the browser and loaded from a CDN at pinned versions.
+- **Technology:** pdf.js, mammoth and Tesseract.js (Hebrew and English), all running in the browser and loaded from a CDN at pinned versions with Subresource Integrity (SRI).
 - **Interfaces:** `POST /api/document`, with a redacted image or with periods only.
 
 **Pages** `zchuyot-miluim`
@@ -498,10 +498,11 @@ flowchart TB
 | Environment | What it is | Data |
 |---|---|---|
 | **Local (dev)** | `npm run dev` – the Worker runs on the developer's machine at `localhost:8788`. The eval route is open (`ALLOW_EVAL=1`) and the test limits can be raised | **The same D1 and Vectorize as production** (`remote: true`), because Vectorize has no local simulator |
+| **CI** | GitHub Actions: the tests on every change to `rag/`, and on a push to main also a local Worker that answers a sample of the eval questions (section 9.3) | Read-only use of the same D1 and Vectorize |
 | **Staging** | **None** | – |
 | **Production** | Worker `miluim-rag` behind Pages `zchuyot-miluim`. The `workers.dev` address and per-version preview URLs are off | D1 and Vectorize in the cloud |
 
-Since there is no staging, a change is checked locally against the real data, with the tests and the eval, and then goes straight to production. A previous version can be restored with `wrangler rollback`.
+Since there is no staging, a change is checked locally against the real data, with the tests and the eval, again in CI, and then goes straight to production. A previous version can be restored with `wrangler rollback`.
 
 ---
 
@@ -666,6 +667,7 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 | **Input** | Body size limited (8 KB for chat, 4.5 MB for a form), messages up to 1,500 characters, questionnaire fields only from a closed list |
 | **Isolation** | A separate Durable Object per chat |
 | **Crawler** | An allowlist, once a week per page, 10 s between requests, identified as a bot, and a permanent stop on any refusal |
+| **The page** | A CSP header: code only from the site and the two CDNs, no eval, no framing and no forms posting elsewhere; Subresource Integrity (SRI) on every external library; plus nosniff, Referrer-Policy and Permissions-Policy |
 | **Reset** | "Reset data" deletes the chat on the server and every key in the browser |
 
 ### 8.5 Threat model
@@ -677,7 +679,7 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 | **Hallucination** | Answers only from tool results, citations required, "not sure" without a source | Medium – imprecise wording is possible |
 | **Leaking details from a 3010** | Redaction in the browser and the user's approval | Low – OCR may miss, hence the preview |
 | **Burning quotas** | Per-address and per-chat limits | Low |
-| **A compromised CDN library** | Pinned versions | Medium – no SRI and no CSP (chapter 11) |
+| **A compromised CDN library** | Pinned versions, SRI that blocks a changed file, and a CSP that limits where code loads from | Low |
 
 ---
 
@@ -689,11 +691,11 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 
 | What | Where |
 |---|---|
-| **Logs** | Workers Observability (`observability.enabled`). The code logs only three things: the nightly refresh results, the crawl guard's decisions, and a failure of one of the searches. **Message content is never written to the log.** Cloudflare also records each request's metadata (path, status, duration) |
+| **Logs** | Workers Observability (`observability.enabled`). The code writes one JSON line per answer (`event: answer`): the kind of question, model, time, steps, tools, fallbacks, tokens, number of sources, and whether it was marked "not sure". A similar line is written for every form 3010 reading (`event: document`): how it was read, model, score, number of periods and time. Besides these it logs the nightly refresh results, the crawl guard's decisions, and a failure of one of the searches. **Message and document content is never written to the log** – it records how an answer was built, never what was asked. Cloudflare also records each request's metadata (path, status, duration) |
 | **Corpus status** | `GET /api/admin/status`: passages per site, page statuses, the last 30 changes, blocked sites and the index description |
 | **Search check** | `/api/admin/search?q=…` – what the hybrid search returns for a question |
 | **Usage and quotas** | The Cloudflare dashboard (requests, errors, Workers AI), and the Google and Groq consoles |
-| **Alerts** | **There are no automatic alerts.** A failure is found by a manual check or a user report (chapter 11) |
+| **Alerts** | **There are no automatic alerts**, a deliberate choice at the current scale (chapter 11). A failure is found by filtering the log lines in Workers Logs (for example a non-empty `fallbacks`, or `unsure: true`), or by a user report |
 
 ### 9.2 What happens when a component fails
 
@@ -715,8 +717,9 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 |---|---|
 | Deploy | `npx wrangler deploy` from `rag/`; roll back: `npx wrangler rollback` |
 | Run locally | `npm run dev` |
-| Tests | `npm test` – 57 tests, no network and no models |
-| Eval | `node scripts/eval.mjs` – before any model change or prompt change |
+| Tests | `npm test` – 58 tests, no network and no models |
+| Continuous integration (CI) | GitHub Actions in `.github/workflows/rag-ci.yml`. Every change to `rag/` runs the tests. A push to main also runs a quality gate: a local Worker answers every third eval question (16 questions, 8 of the 9 categories), and the run fails below 85%. The report is kept as an artifact. The gate needs three repository secrets; without them it is skipped, not failed |
+| Eval | `node scripts/eval.mjs` – before any model change or prompt change. `--min-pass` turns it into a gate, and `--every` runs a sample |
 | Refresh the corpus | Automatic every night; by hand: `crawl.mjs` then `ingest.mjs`, or `POST /api/admin/refresh` |
 | Policy change | Update `src/core/kb/rights.js` and its test; the corpus updates the night after the deploy |
 | Unblock a site that refused | By hand, after checking that the site allows the bot: `POST /api/admin/unblock?host=…` |
@@ -792,30 +795,31 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 
 ## 11. Risks and open questions
 
-**In short:** the main risks are operational: no alerts, no CI and no staging environment. In addition, the rights rules are updated by hand.
+**In short:** version 3.1 fixed four risks: CI with a quality gate, a structured log line per answer, SRI and CSP, and the day-31 vs. day-41 contradiction. The other risks are accepted on purpose, because this is a personal project without the load of real users. Each one says what would make us come back to it.
 
 ### 11.1 Risks
 
-| Risk | Impact | Response today | Suggested step |
+| Risk | Impact | Response today | Decision |
 |---|---|---|---|
-| The rights rules are updated by hand | An outdated right or amount | The source change log acts as a signal | A regular review of the log |
-| A policy contradiction ("from day 31" vs. "day 41") | A wrong amount in one of the cases | The code uses day 31 | Confirm with the call center |
-| Development runs against production D1 and Vectorize | A local mistake changes live data | Writing to the corpus needs `ADMIN_TOKEN` | A separate database and index for development |
-| No CI | A break is not caught before deploy | Tests are run by hand before every deploy | GitHub Actions with `npm test` |
-| No alerts | A long outage goes unnoticed | – | Alerts on all models failing, cron errors and a blocking site |
-| CDN libraries without SRI, and no CSP | A compromised library runs in the page | Pinned versions | `integrity` on every library, and a CSP header |
-| Free quotas the providers can change | Overload or lower quality | The fallback chain | A clear threshold for moving to paid (Appendix B) |
-| A single public address | If Pages is down, the site is down | – | A domain of our own, if needed |
-| OCR misses an identifying detail | A leak to the vision model | Preview and approval | Testing on more real photos |
+| A policy contradiction ("from day 31" vs. "day 41") | A wrong amount in one of the cases | The code follows the IDF policy page, the primary source (day 31, including its binding footnote). When the Kol Zchut reading (day 41) gives a different amount, it is shown next to it | **Fixed in 3.1.** The user sees both readings, and a test keeps it that way |
+| A break or a quality drop is not caught before deploy | A bug or poor answers go live | GitHub Actions: the tests on every change, and an answer-quality gate (fails below 85%) | **Fixed in 3.1** |
+| A compromised CDN library | Foreign code runs in the page | SRI on every library, CSP and security headers | **Fixed in 3.1** |
+| No alerts | A long outage goes unnoticed | A structured log line per answer and per 3010 reading, filterable in Workers Logs | **Accepted.** No users depend on the site. An alert will be added if they do |
+| Development runs against production D1 and Vectorize | A local mistake changes live data | Writing to the corpus needs `ADMIN_TOKEN`. Development and CI only read | **Accepted.** A separate database and index if more developers join |
+| No staging environment | A change meets production for the first time live | Tests and a quality gate against a local Worker, and `wrangler rollback` | **Accepted.** Fits the current scale |
+| The rights rules are updated by hand | An outdated right or amount | The source change log acts as a signal, and every change to `rights.js` has a test | **Accepted.** A rules engine in code is a deliberate choice (ADR-1). The log is reviewed whenever the project is touched |
+| Free quotas the providers can change | Overload or lower quality | A chain of 4 models | **Accepted.** The threshold for moving to paid is in Appendix B |
+| A single public address | If Pages is down, the site is down | – | **Accepted.** A domain of our own only if needed |
+| OCR misses an identifying detail | A leak to the vision model | Preview and the user's approval | **Open.** Next step: an eval set of photos for redaction |
 
 ### 11.2 Open questions
 
-1. **Service objectives:** should there be an SLO for latency and availability, and what should it be?
+1. **Service objectives:** there is measurement now – p50 4.5 s and p95 7.1 s in the eval, and `ms` in every log line. Should there be a formal objective, for example 95% of answers within 10 seconds?
 2. **Moving to paid:** at what usage do we move to paid Gemini? That also changes the terms for content use.
-3. **Staging:** should there be a separate environment with its own database and index?
+3. **Staging:** should there be a separate environment with its own database and index, if more developers join?
 4. **Logs:** which request details does Workers Logs keep by default, and should they be reduced?
 5. **Owning the rules:** who updates `rights.js`, and how often is the change log reviewed?
-6. **3010 performance:** how long does reading a photo take on a phone? This has not been measured yet.
+6. **3010 performance:** how long does reading a photo take on a phone? The `ms` field of the `document` line measures only the server side. OCR on a phone has not been measured yet.
 
 ---
 
@@ -855,6 +859,8 @@ In production the secrets are stored in Cloudflare (`wrangler secret put`). On t
 | Metric | Value | How measured |
 |---|---|---|
 | Free-question response time – Gemini | 4.7 s on average | 48 eval questions, 26.11.2026 |
+| p50 and p95 – Gemini | 4.5 and 7.1 s | the same eval (`p50Ms`, `p95Ms` in the report) |
+| Response time in production | logged for every answer | the `ms` field of the `answer` log line |
 | Response time – Groq / Gemma | 1.9 / 6.2 s | the same eval |
 | Tokens per question | about 4,661 in, 151 out | the same eval |
 | An answer in the questionnaire | no model call | from the code |
@@ -890,10 +896,12 @@ Almost all tokens are input: the source passages, the instructions and the tool 
 | Area | Tests | What is tested |
 |---|---|---|
 | Questionnaire | 20 | question order, going back, typos, numbers in words, edge cases, numbering |
-| Plan | 10 | summary, plan structure, "no rights" |
+| Plan | 11 | summary, plan structure, "no rights", grant amounts from day 31 and from day 41 |
 | RAG and guard | 18 | Hebrew processing, FTS, RRF, hiding IDs, citations, "not sure" |
 | Crawler | 9 | allowlist, once a week, delay, stop on refusal, robots.txt |
-| **Total** | **57** | `npm test`, no network and no models |
+| **Total** | **58** | `npm test`, no network and no models |
+
+**In CI:** the tests run on every change. A push to main also runs a sample of 16 eval questions (every third), with an 85% threshold.
 
 **Answer eval:** 48 questions in 9 categories. Each question defines what must appear, which sources, and the expected behaviour.
 
@@ -934,4 +942,5 @@ Almost all tokens are input: the source passages, the instructions and the tool 
 | 1.0 | 26.11.2026 | First document |
 | 1.1 | 28.11.2026 | Questionnaire edge cases, link fixes |
 | 2.0 | 30.11.2026 | Overview, layered architecture, RAG, agent logic, parameters, security, performance and costs |
+| 3.1 | 05.12.2026 | Risk round: CI with a quality gate, a structured log line per answer and per 3010 reading, p50 and p95 latency, SRI and CSP, the day-31/41 rule shown both ways, and a "Decision" column in the risk table |
 | 3.0 | 30.11.2026 | New structure: context and requirements, context and container diagrams (C4), sequence diagrams for four critical processes, deployment and environments, data model and life cycle, permissions and data leaving the system, operations, ADRs, risks and open questions |
